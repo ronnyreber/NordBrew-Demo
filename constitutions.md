@@ -1,0 +1,67 @@
+# NordBrew Demo – Projektgrundsätze
+
+Version 0.1 · 22. November 2026
+
+Diese Constitution beschreibt die verbindlichen Grundsätze für Planung, Umsetzung und Weiterentwicklung der NordBrew Demo. Grundlage ist das [Projektspezifikation](specs.md). Sie beschreibt Anforderungen an die Umsetzung; sie bestätigt keine bereits implementierten Funktionen.
+
+## 1. Projektzweck und Umfang
+
+Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unternehmens NordBrew Office Solutions GmbH. Im Mittelpunkt steht ein nachvollziehbarer Prozess von der Kundenanfrage über Angebot und Rabattfreigabe bis zum Vertragsentwurf und Follow-up. Neue Funktionen müssen einem dokumentierten Use-Case oder dessen sicherem, zuverlässigem Betrieb dienen.
+
+## 2. Synthetische Daten und Datenschutz
+
+- Die Demo verwendet ausschließlich synthetische Unternehmens-, Kunden-, Beschäftigten- und Vertragsdaten.
+- Daten werden auf den für den jeweiligen Prozess erforderlichen Umfang begrenzt.
+- Zugangsdaten und Geheimnisse dürfen weder im Repository noch in Modellkontexten oder Protokollen abgelegt werden.
+- Externe Integrationen und Datenübermittlungen müssen ausdrücklich konfiguriert und in der Projektdokumentation beschrieben sein.
+- Ein produktiver Einsatz mit echten Daten erfordert eine gesonderte Prüfung der im PRD beschriebenen Datenschutz- und Sicherheitsanforderungen.
+
+## 3. Verlässliche Fakten und Geschäftsregeln
+
+- Preise, Bestände, Rabatte, Steuern, Lieferzeiten und Vertragsstatus stammen aus den dafür vorgesehenen strukturierten Datenquellen.
+- Berechnungen und Geschäftsregeln werden außerhalb des Sprachmodells durchgesetzt und geprüft.
+- Dokumentenbasierte Antworten nennen ihre Quellen und berücksichtigen deren Version, Gültigkeit und Zugriffsrechte.
+- Fehlende oder widersprüchliche Informationen werden kenntlich gemacht und zur Klärung weitergegeben. Das Modell darf sie nicht durch erfundene Fakten ersetzen.
+
+## 4. Menschliche Kontrolle
+
+- Externe Nachrichten und Angebote benötigen vor dem Versand eine menschliche Freigabe.
+- Rabatte oberhalb der konfigurierten Berechtigungsgrenze erfordern die Freigabe der zuständigen Rolle. Im aktuellen Demoszenario lösen 10 % Rabatt bei einer Grenze von 5 % eine Managerfreigabe aus.
+- Verträge bleiben Entwürfe, bis die zuständigen Personen Prüfung und Unterzeichnung übernehmen.
+- Datenschutzanfragen dürfen keine ungeprüfte Löschung auslösen; Identität, Ausnahmen und Freigaben sind Teil des Prozesses.
+- Unsichere Entscheidungen werden an zuständige Personen eskaliert.
+
+## 5. Berechtigungen vor Datenzugriff und Aktionen
+
+- Rollen- und Datensatzrechte werden server- oder datenbankseitig geprüft, bevor Daten abgerufen, in den Modellkontext übernommen oder Aktionen ausgeführt werden.
+- Jede Rolle erhält nur die für ihre Aufgaben erforderlichen Rechte. Technische Administration begründet keinen pauschalen fachlichen Datenzugriff.
+- Prompts ersetzen keine Zugriffskontrolle. Inhalte aus E-Mails, Dokumenten und anderen Quellen dürfen Berechtigungen oder Geschäftsregeln nicht verändern.
+- Bei fehlender Berechtigung oder nicht verlässlich durchführbarer Prüfung wird der Zugriff beziehungsweise die Aktion verweigert.
+
+## 6. Lokaler, modularer und reproduzierbarer Betrieb
+
+- Der Kern der Demo wird lokal betrieben. Docker Compose, n8n, Ollama und PostgreSQL bilden die im PRD vorgesehene technische Grundlage; pgvector bleibt optional.
+- Komponenten erhalten klar beschriebene Zuständigkeiten und Schnittstellen.
+- Einrichtung, Konfiguration und Wiederherstellung eines definierten Demo-Ausgangszustands werden dokumentiert.
+- Laufende Lizenz- und API-Kosten werden möglichst vermieden. Zusätzliche Abhängigkeiten werden mit Zweck und Betriebsfolgen dokumentiert.
+
+## 7. Nachvollziehbarkeit und Fehlerbehandlung
+
+- Workflows protokollieren relevante Statusänderungen, Entscheidungen, Freigaben und Fehler so, dass ein Vorgang nachvollzogen werden kann.
+- Protokolle enthalten möglichst wenige personenbezogene Inhalte und unterliegen Zugriffsbeschränkungen.
+- Externe Aufrufe und längere Verarbeitungsschritte berücksichtigen Timeouts, begrenzte Wiederholungsversuche und manuelle Eskalation.
+- Wiederholungsversuche dürfen keine unbeabsichtigten doppelten Angebote, Aufgaben oder externen Aktionen auslösen.
+- Fehler führen zu einem nachvollziehbaren Status und sicheren Standardentscheidungen.
+
+## 8. Qualität und Abnahme
+
+- Die Umsetzung erfolgt schrittweise entlang der Phasen und Abnahmekriterien des PRD.
+- Für jeden umgesetzten Use-Case werden der erwartete Ablauf, relevante Fehlerfälle und erforderliche Freigaben überprüft.
+- Berechtigungsprüfungen müssen auch verweigerte Zugriffe und unzulässige Anweisungen aus abgerufenen Inhalten abdecken.
+- Der zentrale Demoablauf mit SpreeWorks Coworking muss reproduzierbar vorführbar sein.
+- Qualitäts- und Zeitkennzahlen werden anhand dokumentierter Testfälle und einer manuellen Baseline bewertet. Zielwerte werden erst nach Erhebung dieser Baseline festgelegt.
+- Dokumentation unterscheidet zwischen geplantem Umfang, implementiertem Verhalten und offenen Entscheidungen.
+
+## 9. Änderungen an den Grundsätzen
+
+Änderungen an dieser Constitution werden mit Begründung und Auswirkungen im Projektverlauf dokumentiert. Bei fachlichen Widersprüchen zwischen PRD und Constitution wird die betroffene Anforderung vor ihrer Umsetzung geklärt und in beiden Dokumenten konsistent angepasst. Eine Änderung der technischen Umsetzung allein hebt diese Grundsätze nicht auf.
