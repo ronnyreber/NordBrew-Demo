@@ -6,7 +6,7 @@ Diese Constitution beschreibt die verbindlichen Grundsätze für Planung, Umsetz
 
 ## 1. Projektzweck und Umfang
 
-Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unternehmens NordBrew Office Solutions GmbH. Im Mittelpunkt steht ein nachvollziehbarer Prozess von der Kundenanfrage über Angebot und Rabattfreigabe bis zum Vertragsentwurf und Follow-up. Neue Funktionen müssen einem dokumentierten Use-Case oder dessen sicherem, zuverlässigem Betrieb dienen.
+Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unternehmens NordBrew Coffee GmbH. Im Mittelpunkt steht ein nachvollziehbarer Prozess von der Kundenanfrage über Angebot und Rabattfreigabe bis zum Vertragsentwurf und Follow-up. Neue Funktionen müssen einem dokumentierten Use-Case oder dessen sicherem, zuverlässigem Betrieb dienen.
 
 ## 2. Synthetische Daten und Datenschutz
 
