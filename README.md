@@ -1,6 +1,6 @@
 # NordBrew Demo
 
-Eine lokal betriebene Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fiktiven NordBrew Office Solutions GmbH. NordBrew verkauft und vermietet professionelle Kaffeemaschinen für Büros, Coworking-Spaces und kleinere Hotels sowie Bohnen, Zubehör und Serviceleistungen.
+Eine lokal betriebene Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fiktiven NordBrew Coffee GmbH. NordBrew verkauft und vermietet professionelle Kaffeemaschinen für Büros, Coworking-Spaces und kleinere Hotels sowie Bohnen, Zubehör und Serviceleistungen.
 
 Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage über Lead-Qualifizierung, Angebot und Rabattfreigabe bis zu Vertragsentwürfen und Follow-ups. Ein interner Wissensassistent soll aktuelle Produktinformationen und dokumentierte Unternehmensregeln zugänglich machen.
 

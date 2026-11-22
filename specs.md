@@ -20,21 +20,19 @@ Ziel ist eine lokal betriebene Demonstrationsplattform für KI-gestützte Gesch�
 
 - Alle Demo-Daten synthetisch; keine echten Kunden-, Beschäftigten- oder Vertragsdaten.
 
-### 2.1 Konkretes Geschäftsmodell: NordBrew Office Solutions GmbH (fiktiv)
+### 2.1 Konkretes Geschäftsmodell: NordBrew Coffee GmbH (fiktiv)
 
 NordBrew ist ein fiktiver B2B-Anbieter für Kaffeeversorgung am Arbeitsplatz in Berlin und Brandenburg. Das Unternehmen verkauft und vermietet professionelle Kaffeevollautomaten an Büros, Coworking-Spaces und kleinere Hotels. Ergänzend bietet es Bohnen, Filter, Reinigung, Wartung und Serviceverträge an. Als Orientierung dienen reale Produktkategorien professioneller Kaffeeanbieter wie JURA Professional und WMF Professional; NordBrew, die nachstehenden Produktnamen, Preise, Verfügbarkeiten und Konditionen sind vollständig erfunden.
 
 ### 2.2 Beispiel-Produktkatalog (synthetische Demo-Daten)
 
-- NB Compact 20: Kaffeevollautomat für Büros mit ca. 10–25 Mitarbeitenden; Kaufpreis 2.490 € netto; alternativ 89 € netto/Monat bei 36 Monaten; Lagerbestand 12 Geräte.
-
-- NB Office 50: Kaffeevollautomat für ca. 25–60 Mitarbeitende; Kaufpreis 4.990 € netto; alternativ 169 € netto/Monat bei 36 Monaten; Lagerbestand 4 Geräte.
-
-- NB Pro 100: Gerät für größere Standorte; Kaufpreis 8.900 € netto; alternativ 299 € netto/Monat bei 36 Monaten; Lagerbestand 0, Lieferzeit laut Demo-Daten 21 Tage.
-
-- NordBrew Espresso Blend: 1-kg-Bohnenpaket zu 21,90 € netto; Lagerbestand 340 Packungen.
-
-- Service Plus: Wartung und bevorzugter Support zu 39 € netto/Monat je Gerät; jährliche Verlängerung gemäß Mustervertrag.
+| Produkt / Service | Beschreibung / Zielgruppe | Kaufpreis netto | Miete / Servicepreis netto | Laufzeit / Verlängerung | Lagerbestand / Lieferzeit |
+| --- | --- | --- | --- | --- | --- |
+| NB Compact 20 | Kaffeevollautomat für Büros mit ca. 10–25 Mitarbeitenden | 2.490 € | 89 € / Monat | Miete: 36 Monate | 12 Geräte |
+| NB Office 50 | Kaffeevollautomat für ca. 25–60 Mitarbeitende | 4.990 € | 169 € / Monat | Miete: 36 Monate | 4 Geräte |
+| NB Pro 100 | Gerät für größere Standorte | 8.900 € | 299 € / Monat | Miete: 36 Monate | 0 Geräte; Lieferzeit laut Demo-Daten: 21 Tage |
+| NordBrew Espresso Blend | 1-kg-Bohnenpaket | 21,90 € / Packung | — | — | 340 Packungen |
+| Service Plus | Wartung und bevorzugter Support | — | 39 € / Monat je Gerät | Jährliche Verlängerung gemäß Mustervertrag | — |
 
 ### 2.3 Beispielkunden und konkrete Geschäftssituation
 
