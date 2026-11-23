@@ -1,6 +1,6 @@
 # NordBrew Demo
 
-Eine lokal betriebene Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fiktiven NordBrew Coffee GmbH. NordBrew verkauft und vermietet professionelle Kaffeemaschinen für Büros, Coworking-Spaces und kleinere Hotels sowie Bohnen, Zubehör und Serviceleistungen.
+Eine Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fiktiven NordBrew Coffee GmbH. NordBrew verkauft und vermietet professionelle Kaffeemaschinen für Büros, Coworking-Spaces und kleinere Hotels sowie Bohnen, Zubehör und Serviceleistungen.
 
 Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage über Lead-Qualifizierung, Angebot und Rabattfreigabe bis zu Vertragsentwürfen und Follow-ups. Ein interner Wissensassistent soll aktuelle Produktinformationen und dokumentierte Unternehmensregeln zugänglich machen.
 
@@ -19,7 +19,7 @@ Das Projekt befindet sich in der Konzeptphase. Die Anforderungen und nächsten A
 
 ## Geplante technische Grundlage
 
-Docker Desktop / Compose für den lokalen Betrieb, n8n für Workflows, Ollama für lokale Sprachmodelle und PostgreSQL für strukturierte Daten. Für dokumentenbasierte Wissenssuche ist pgvector optional vorgesehen. Eine Web-/Chat-Oberfläche soll Fragen, Aufgaben und Freigaben bündeln.
+Docker Desktop / Compose für die selbst betriebenen Dienste, n8n für Workflows und Ollama für lokale Sprachmodelle. Strukturierte Geschäftsdaten werden in Google Spreadsheets geführt, weil sie im Alltag ohne eigene Oberfläche bearbeitbar sind. Ein ausschließlich lokaler Betrieb ist keine Vorgabe; maßgeblich sind Datenschutzkonformität und geringe laufende Kosten. Eine Web-/Chat-Oberfläche soll Fragen, Aufgaben und Freigaben bündeln.
 
 ## Einstieg und Mitarbeit
 

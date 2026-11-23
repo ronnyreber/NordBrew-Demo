@@ -8,7 +8,7 @@ Es gelten die [Projektgrundsätze](constitutions.md). [tasks.md](tasks.md) enth�
 
 ## 1. Executive Summary
 
-Ziel ist eine lokal betriebene Demonstrationsplattform für KI-gestützte Geschäftsprozesse eines deutschen B2B-Unternehmens. Sie verbindet Lead-to-Contract-Automatisierung, einen internen Wissensassistenten, rollenbasierte Zugriffe, Datenschutzmechanismen und messbare Prozessqualität. Das Portfolio soll sowohl Sales-/Revenue-Operations- als auch AI-Operations-Kompetenzen sichtbar machen.
+Ziel ist eine Demonstrationsplattform für KI-gestützte Geschäftsprozesse eines deutschen B2B-Unternehmens, betrieben mit lokaler Modellinferenz und datenschutzkonformen Cloud-Diensten. Sie verbindet Lead-to-Contract-Automatisierung, einen internen Wissensassistenten, rollenbasierte Zugriffe, Datenschutzmechanismen und messbare Prozessqualität. Das Portfolio soll sowohl Sales-/Revenue-Operations- als auch AI-Operations-Kompetenzen sichtbar machen.
 
 ## 2. Simuliertes Unternehmen und Ausgangslage
 
@@ -104,7 +104,7 @@ Berichtslinien: Die Teamleitungen und die Administration berichten an die Gesch�
 
 Workflows greifen über eigene technische Dienstkonten mit auf ihre Aufgabe begrenzten Tabellen- und Feldrechten auf Daten zu, nicht unter der Identität der Administration. Dadurch können Workflows Tabellen anreichern, ohne dass natürliche Personen pauschalen Zugriff auf die betroffenen Daten erhalten.
 
-Autorisierung wird server- bzw. datenbankseitig durchgesetzt, nicht allein per Prompt. Ergänzend werden Datensatzzuordnung, Least Privilege, Zugriffstests und Audit-Logs vorgesehen. PostgreSQL Row-Level Security ist eine mögliche Implementierung.
+Autorisierung wird server- bzw. datenbankseitig durchgesetzt, nicht allein per Prompt. Ergänzend werden Datensatzzuordnung, Least Privilege, Zugriffstests und Audit-Logs vorgesehen. Bei den Google Spreadsheets wird der Zugriff über Drive-Freigaben je Rolle und über die Dienstkonten der Workflows durchgesetzt; eine Datenbank mit Row-Level Security bleibt als späterer Schritt möglich.
 
 ## 5. Use-Case-Katalog
 
@@ -236,19 +236,22 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 
 | Baustein | Aufgabe |
 | --- | --- |
-| Docker Desktop / Compose | Lokaler Betrieb und reproduzierbare Konfiguration |
+| Docker Desktop / Compose | Reproduzierbare Konfiguration der selbst betriebenen Dienste |
 | n8n | Workflow-Orchestrierung, Trigger, Integrationen und Freigabeschritte |
 | Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung |
-| PostgreSQL | CRM-Datensätze, Aufgaben, Rollen, Logs, strukturierte Wissensdaten |
-| pgvector (optional) | Vektorsuche für RAG-Dokumente |
+| Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand und Lieferanten; von Mitarbeitenden direkt bearbeitbar |
+| Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
+| Vektorindex (optional) | Suche über Wissensdokumente für RAG |
 | Web-/Chat-Oberfläche | Nutzerinteraktion, Aufgaben, Freigaben, Wissensfragen |
 | Autorisierungsschicht | Identität, Rollen, Datensatzfilter und kontrollierte Tool-Zugriffe |
 
-Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigungsprüfung → n8n/Anwendungslogik → Datenbank oder freigegebene Wissenssuche → Ollama → validierte Ausgabe → Freigabe/Aktion → Audit-Log.
+Entscheidung vom 23. November 2026: Die strukturierten Geschäftsdaten liegen in Google Spreadsheets, nicht in einer lokalen Datenbank. Begründung ist die alltagstaugliche Bearbeitbarkeit durch Mitarbeitende ohne eigene Oberfläche. Eine Datenbank wie PostgreSQL bleibt als späterer Schritt möglich, etwa wenn Datenmengen, Nebenläufigkeit oder Row-Level Security es erfordern.
+
+Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigungsprüfung → n8n/Anwendungslogik → Tabellen oder freigegebene Wissenssuche → Ollama → validierte Ausgabe → Freigabe/Aktion → Audit-Log.
 
 ## 8. Persistentes Wissen und Aktualität
 
-- Strukturierte Fakten wie Preis, Bestand und Vertragsstatus aus PostgreSQL abfragen; keine statischen LLM-Antworten als Datenquelle.
+- Strukturierte Fakten wie Preis, Bestand und Vertragsstatus aus den führenden Tabellen abfragen; keine statischen LLM-Antworten als Datenquelle.
 
 - Unstrukturierte Dokumente in einer kuratierten Wissensbasis speichern, indexieren und über RAG mit Quellenverweisen abrufen.
 
@@ -260,7 +263,7 @@ Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigung
 
 - Privacy by Design: Datenminimierung, Zweckbindung, Aufbewahrungs-/Löschkonzept und Zugriffskontrolle.
 
-- Lokale Modellinferenz reduziert externe Übermittlungen, ersetzt aber keine DSGVO-Prüfung.
+- Lokale Modellinferenz über Ollama reduziert externe Übermittlungen, ersetzt aber keine DSGVO-Prüfung. Cloud-Modelle werden nur bei fachlicher Notwendigkeit eingesetzt und erfordern vorab Rechtsgrundlage, Datenminimierung und Auftragsverarbeitung.
 
 - Keine unkontrollierte Weitergabe von Geheimnissen oder personenbezogenen Daten an externe APIs.
 
@@ -272,7 +275,7 @@ Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigung
 
 ## 10. Nichtfunktionale Anforderungen
 
-- Lokal und möglichst ohne laufende Lizenz-/API-Kosten für den persönlichen Demo-Einsatz.
+- Möglichst ohne laufende Lizenz- und API-Kosten für den persönlichen Demo-Einsatz. Ein ausschließlich lokaler Betrieb ist keine Vorgabe.
 
 - Modular, wiederholbar und mit Docker Compose startbar.
 

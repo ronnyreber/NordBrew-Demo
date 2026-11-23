@@ -24,7 +24,7 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 
 Voraussetzung: MVP-Umfang, Datenmodell und Zugriffskonzept sind geklärt.
 
-- [ ] T-09: Lokale Dienste für n8n, Ollama und PostgreSQL mit Docker Compose einrichten. Konfiguration, Start und Stopp dokumentieren; Zugangsdaten getrennt verwalten.
+- [ ] T-09: Dienste für n8n und Ollama mit Docker Compose einrichten und die Google-Spreadsheet-Anbindung über ein Dienstkonto konfigurieren. Konfiguration, Start und Stopp dokumentieren; Zugangsdaten getrennt verwalten.
 - [ ] T-10: Datenbankschema, Rollen und Datensatzrechte umsetzen. Vor der Anbindung an KI-Workflows erlaubte und verweigerte Zugriffe prüfen.
 - [ ] T-11: Reproduzierbare synthetische Testdaten entsprechend specs.md erzeugen und einen dokumentierten Rücksetzvorgang bereitstellen.
 - [ ] T-12: Grundlegende Protokollierung, Timeouts, begrenzte Wiederholungsversuche und manuelle Eskalation einrichten. Doppelte Aktionen bei Wiederholungen verhindern.
@@ -46,7 +46,7 @@ Die Phasen beschreiben den Ausbauumfang. Berechtigungen, Datenschutz und erforde
 | Phase | Lieferumfang | Abnahmekriterium |
 | --- | --- | --- |
 | 0 · Konzept | PRD, Demo-Datenmodell, Rollen, Prozessdiagramm | Ein konsistentes End-to-End-Szenario dokumentiert |
-| 1 · Fundament | Docker, n8n, Ollama, PostgreSQL, Testdaten | Dienste erreichbar; Demo-Datensatz vorhanden |
+| 1 · Fundament | Docker, n8n, Ollama, Google Spreadsheets, Testdaten | Dienste erreichbar; Demo-Datensatz vorhanden |
 | 2 · MVP | E-Mail-Triage, Lead-Anlage, Aufgaben | Ein Lead läuft reproduzierbar durch den Prozess |
 | 3 · Sales-Prozess | Angebot, Rabattfreigabe, Follow-up, Vertragsentwurf | Genehmigungen und Audit-Logs funktionieren |
 | 4 · Wissensassistent | Produkt-/Bestandsabfragen, RAG, Quellen | Aktuelle Fakten und Dokumentquellen unterscheidbar |
