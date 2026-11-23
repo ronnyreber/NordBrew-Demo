@@ -23,6 +23,6 @@ Docker Desktop / Compose für die selbst betriebenen Dienste, n8n für Workflows
 
 ## Einstieg und Mitarbeit
 
-Lies zunächst die Projektgrundsätze und die Spezifikation. Die unmittelbar nächsten Schritte stehen am Anfang von tasks.md: Geschäftsmodell und MVP eingrenzen, Datenmodell und Berechtigungen entwerfen sowie den Demoablauf konkretisieren. KI-Agenten erhalten zusätzlich agent-instructions.md als Projektkontext.
+Lies zunächst die Projektgrundsätze und die Spezifikation. Die unmittelbar nächsten Schritte stehen am Anfang von tasks.md: offene Punkte im Team abstimmen, MVP-Umfang eingrenzen sowie Datenmodell und Berechtigungen entwerfen. KI-Agenten erhalten zusätzlich agent-instructions.md als Projektkontext.
 
 Das Portfolio soll Sales-/Revenue-Operations- und AI-Operations-Kompetenzen anhand reproduzierbarer Abläufe, nachvollziehbarer Entscheidungen und messbarer Prozessqualität zeigen.

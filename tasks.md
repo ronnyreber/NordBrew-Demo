@@ -15,33 +15,12 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 - [ ] T-02: MVP-Umfang und Reihenfolge der Use-Cases festlegen. Ausgangspunkt ist Phase 2 mit UC-01, UC-02 und UC-08; spätere Erweiterungen gesondert einplanen.
 - [ ] T-03: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen.
 - [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren.
-- [ ] T-05: Prozessdiagramm für SpreeWorks erstellen, einschließlich Rabattfreigabe, Fehlerfällen und Zuständigkeiten. Die Anforderungen aus specs.md als Abnahmepunkte zuordnen.
-- [ ] T-06: Ollama-Modell und RAG-Ansatz auswählen sowie Hardwarebedarf und Leistung anhand einer kleinen lokalen Probe prüfen.
-- [ ] T-07: Art der simulierten E-Mail-, WhatsApp- und Signaturintegrationen festlegen. Für den MVP benötigte Schnittstellen und Simulationsgrenzen dokumentieren.
-- [ ] T-08: Testdaten, Qualitätsmaßstäbe und manuelle Baseline-Zeiten definieren. Messbare Zielwerte anschließend festlegen.
 
-## Fundament aufbauen
-
-Voraussetzung: MVP-Umfang, Datenmodell und Zugriffskonzept sind geklärt.
-
-- [ ] T-09: Dienste für n8n und Ollama mit Docker Compose einrichten und die Google-Spreadsheet-Anbindung über ein Dienstkonto konfigurieren. Konfiguration, Start und Stopp dokumentieren; Zugangsdaten getrennt verwalten.
-- [ ] T-10: Datenbankschema, Rollen und Datensatzrechte umsetzen. Vor der Anbindung an KI-Workflows erlaubte und verweigerte Zugriffe prüfen.
-- [ ] T-11: Reproduzierbare synthetische Testdaten entsprechend specs.md erzeugen und einen dokumentierten Rücksetzvorgang bereitstellen.
-- [ ] T-12: Grundlegende Protokollierung, Timeouts, begrenzte Wiederholungsversuche und manuelle Eskalation einrichten. Doppelte Aktionen bei Wiederholungen verhindern.
-
-## MVP und weitere Ausbaustufen
-
-- [ ] T-13: UC-01 E-Mail-Triage, UC-02 Lead-Qualifizierung und UC-08 Aufgabenmanagement umsetzen. Einen Lead wiederholbar vom Eingang bis zur Aufgabe verarbeiten; Dubletten, Fehlerfälle und Versandfreigabe prüfen.
-- [ ] T-14: UC-04 Angebotserstellung, UC-10 Rabattfreigabe, UC-06 Follow-up und UC-05 Vertragsentwürfe umsetzen. SpreeWorks mit zwei NB Office 50 und 10 % Rabatt durchspielen; Berechnung, Freigabe und Audit-Log prüfen.
-- [ ] T-15: UC-07 Wissensassistent mit direkten Produkt-/Bestandsabfragen und dokumentenbasiertem RAG umsetzen. Quellen, Gültigkeit, Unsicherheit und Datensatzrechte prüfen.
-- [ ] T-16: UC-03 Account-Anreicherung anhand freigegebener Quellen oder Demo-Daten ergänzen. Herkunft und Aktualität der Informationen nachweisen.
-- [ ] T-17: UC-09 Datenschutzanfragen einschließlich Identitätsprüfung, Fristen, Ausnahmen und Freigaben umsetzen. Rollenrechte über alle Workflows hinweg prüfen und Angriffe über abgerufene Inhalte testen.
-- [ ] T-18: Live-Demo, Architektur, Datenflüsse, Use-Case-Steckbriefe und Testprotokolle dokumentieren. Baseline und gemessene Ergebnisse gegenüberstellen; Grenzen der Demo benennen.
-- [ ] T-19 (optional): Eigenlösung mit Salesforce-/HubSpot-KI-Funktionen vergleichen. Aktuellen Funktionsumfang und Lizenzlage gesondert verifizieren.
+Weitere Aufgaben werden erst nach T-00b aufgenommen. Umsetzung, Prozessdiagramme, Modellauswahl, Integrationen und Testkriterien hängen an der finalen Use-Case-Liste; sie vorher zu notieren würde Arbeit festschreiben, die möglicherweise entfällt. Der geplante Ausbauumfang steht stattdessen in den Phasen weiter unten.
 
 ## Phasen und Abnahmekriterien
 
-Die Phasen beschreiben den Ausbauumfang. Berechtigungen, Datenschutz und erforderliche Freigaben gelten bereits ab dem ersten betroffenen Workflow; ihre Prüfung wird in Phase 5 vertieft.
+Die Phasen beschreiben den Ausbauumfang, nicht den Aufgabenstand. Berechtigungen, Datenschutz und erforderliche Freigaben gelten bereits ab dem ersten betroffenen Workflow; ihre Prüfung wird in Phase 5 vertieft.
 
 | Phase | Lieferumfang | Abnahmekriterium |
 | --- | --- | --- |
@@ -55,7 +34,7 @@ Die Phasen beschreiben den Ausbauumfang. Berechtigungen, Datenschutz und erforde
 
 ## Noch offene Entscheidungen aus dem PRD
 
-Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. Die Aufgaben T-02 bis T-08 konkretisieren ihre Bearbeitung. Geschäftsmodell und Produktkatalog sind mit T-01 bestätigt.
+Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. T-02 bis T-04 konkretisieren die ersten drei; die übrigen werden nach der finalen Use-Case-Liste zu Aufgaben. Geschäftsmodell und Produktkatalog sind mit T-01 bestätigt.
 
 - Minimaler Umfang des MVP und Priorisierung der Use-Cases.
 
