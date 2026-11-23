@@ -54,12 +54,14 @@ Die Rabattregeln liegen im Blatt `Rabatte` desselben Spreadsheets, damit Preise 
 | RM-01 | Kaffeevollautomat | Auftragswert unter 5.000 € | 5 % | 5 % | Teamleitung Sales |
 | RM-02 | Kaffeevollautomat | Auftragswert 5.000 bis 15.000 € | 10 % | 5 % | Teamleitung Sales |
 | RM-03 | Kaffeevollautomat | Auftragswert über 15.000 € | 15 % | 5 % | Geschäftsführung |
-| RM-04 | Bohnen | Abnahme ab 50 Packungen pro Quartal | 8 % | 5 % | Teamleitung Sales |
-| RM-05 | Zubehör | keine Einschränkung | 5 % | 5 % | Teamleitung Sales |
+| RM-04 | Bohnen | Abnahme 20 bis 49 Packungen pro Quartal | 3 % | 5 % | Teamleitung Sales |
+| RM-05 | Bohnen | Abnahme 50 bis 99 Packungen pro Quartal | 8 % | 5 % | Teamleitung Sales |
+| RM-06 | Bohnen | Abnahme ab 100 Packungen pro Quartal | 12 % | 5 % | Teamleitung Sales |
+| RM-07 | Zubehör | keine Einschränkung | 5 % | 5 % | Teamleitung Sales |
 
-Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, die Spalten `menge_von` und `menge_bis` die Mengengrenzen. Damit erfolgt die Regelauswahl ohne Auslegung des Bedingungstexts. RM-04 nutzt `menge_von` = 50 und eine offene Obergrenze; bei den übrigen Regeln bleiben die Mengenspalten leer und sind damit ohne Mengenbedingung gültig.
+Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, die Spalten `menge_von` und `menge_bis` die Mengengrenzen. Damit erfolgt die Regelauswahl ohne Auslegung des Bedingungstexts. Die Bohnenstaffel RM-04 bis RM-06 bildet die Mengengrenzen lückenlos und ohne Überlappung ab; unter 20 Packungen greift keine Regel und es gilt der Listenpreis. Bei den übrigen Regeln bleiben die Mengenspalten leer und sind damit ohne Mengenbedingung gültig.
 
-Auf den Wartungsvertrag wird kein Rabatt gewährt. Der Preis ist über alle Verträge konstant, damit Serviceumsatz und Leistungsumfang vergleichbar bleiben. Die frühere Service-Regel ist deshalb entfallen und die Zubehör-Regel auf RM-05 umnummeriert, sodass die IDs lückenlos bleiben.
+Auf den Wartungsvertrag wird kein Rabatt gewährt. Der Preis ist über alle Verträge konstant, damit Serviceumsatz und Leistungsumfang vergleichbar bleiben. Eine Service-Regel enthält die Matrix deshalb nicht.
 
 Anwendung auf das Demoszenario: Zwei NB Office 50 ergeben 9.980 € netto und fallen damit unter RM-02. Der Wunsch nach 10 % liegt innerhalb des zulässigen Höchstrabatts, überschreitet aber die Freigabegrenze von 5 % und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales.
 
@@ -86,7 +88,7 @@ Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bew
 | Lagerartikel mit Mindestbestand und Nachbestellmenge | 13 | Lagerbestand, Blatt `Lagerbestand` |
 | Lieferanten und Hersteller | 8 | Lieferanten und Einkauf, Blatt `Lieferanten` |
 | Einkaufspreise je Lieferant und Produkt | 14 | Lieferanten und Einkauf, Blatt `Einkaufspreise` |
-| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 5 | Produktkatalog, Blatt `Rabatte` |
+| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 7 | Produktkatalog, Blatt `Rabatte` |
 
 **Noch nicht angelegt:** Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter.
 
