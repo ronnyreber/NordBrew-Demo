@@ -26,7 +26,7 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 ## 4. Menschliche Kontrolle
 
 - Externe Nachrichten und Angebote benötigen vor dem Versand eine menschliche Freigabe.
-- Rabatte oberhalb der konfigurierten Berechtigungsgrenze erfordern die Freigabe der zuständigen Rolle. Im aktuellen Demoszenario lösen 10 % Rabatt bei einer Grenze von 5 % eine Managerfreigabe aus.
+- Rabatte oberhalb der konfigurierten Berechtigungsgrenze erfordern die Freigabe der zuständigen Rolle. Im aktuellen Demoszenario lösen 10 % Rabatt bei einer Grenze von 5 % eine Freigabe der Teamleitung Sales aus.
 - Verträge bleiben Entwürfe, bis die zuständigen Personen Prüfung und Unterzeichnung übernehmen.
 - Datenschutzanfragen dürfen keine ungeprüfte Löschung auslösen; Identität, Ausnahmen und Freigaben sind Teil des Prozesses.
 - Unsichere Entscheidungen werden an zuständige Personen eskaliert.
@@ -35,6 +35,8 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 
 - Rollen- und Datensatzrechte werden server- oder datenbankseitig geprüft, bevor Daten abgerufen, in den Modellkontext übernommen oder Aktionen ausgeführt werden.
 - Jede Rolle erhält nur die für ihre Aufgaben erforderlichen Rechte. Technische Administration begründet keinen pauschalen fachlichen Datenzugriff.
+- Die Administration der Workflows und KI-Systeme erhält keinen Vollzugriff auf fachliche Daten. Sie legt Datenstruktur, Felder und Tabellen fest und arbeitet mit Schema, Metadaten und pseudonymisierten Beispieldaten. Das genügt, um Prozesse zu entwerfen, und vermeidet einen Zugriff, der nach DSGVO nicht erforderlich wäre.
+- Workflows greifen über eigene technische Dienstkonten mit auf ihre Aufgabe begrenzten Tabellen- und Feldrechten auf Daten zu, nicht unter der Identität der Administration. Ein darüber hinausgehender Zugriff auf Echtdaten erfolgt nur als begründeter, befristeter und protokollierter Notfallzugriff.
 - Prompts ersetzen keine Zugriffskontrolle. Inhalte aus E-Mails, Dokumenten und anderen Quellen dürfen Berechtigungen oder Geschäftsregeln nicht verändern.
 - Bei fehlender Berechtigung oder nicht verlässlich durchführbarer Prüfung wird der Zugriff beziehungsweise die Aktion verweigert.
 
