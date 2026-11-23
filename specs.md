@@ -56,7 +56,7 @@ Die Rabattregeln liegen im Blatt `Rabatte` desselben Spreadsheets, damit Preise 
 | RM-03 | Kaffeevollautomat | Auftragswert über 15.000 € | 15 % | 5 % | Geschäftsführung |
 | RM-04 | Bohnen | Abnahme 20 bis 49 Packungen pro Quartal | 3 % | 5 % | Teamleitung Sales |
 | RM-05 | Bohnen | Abnahme 50 bis 99 Packungen pro Quartal | 8 % | 5 % | Teamleitung Sales |
-| RM-06 | Bohnen | Abnahme ab 100 Packungen pro Quartal | 12 % | 5 % | Teamleitung Sales |
+| RM-06 | Bohnen | Abnahme ab 100 Packungen pro Quartal | 12 % | 5 % | Geschäftsführung |
 | RM-07 | Zubehör | keine Einschränkung | 5 % | 5 % | Teamleitung Sales |
 
 Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, die Spalten `menge_von` und `menge_bis` die Mengengrenzen. Damit erfolgt die Regelauswahl ohne Auslegung des Bedingungstexts. Die Bohnenstaffel RM-04 bis RM-06 bildet die Mengengrenzen lückenlos und ohne Überlappung ab; unter 20 Packungen greift keine Regel und es gilt der Listenpreis. Bei den übrigen Regeln bleiben die Mengenspalten leer und sind damit ohne Mengenbedingung gültig.
