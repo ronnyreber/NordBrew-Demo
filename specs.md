@@ -12,7 +12,7 @@ Ziel ist eine lokal betriebene Demonstrationsplattform für KI-gestützte Gesch�
 
 ## 2. Simuliertes Unternehmen und Ausgangslage
 
-- Fiktives B2B-Dienstleistungsunternehmen mit ca. 30 Mitarbeitenden: 20 Sales, 5 Customer Success, 5 Operations/Administration.
+- Fiktives B2B-Dienstleistungsunternehmen mit 17 Mitarbeitenden: 1 Geschäftsführung, 1 Administration der Workflows und KI-Systeme, 2 Teamleitungen, 5 Sales, 1 Einkauf, 2 Kundendienst, 5 Service/Technik. Die Organisation ist in Abschnitt 4 beschrieben.
 
 - Beispielbestand: 500 Kundenkonten, laufende Leads, Angebote, Verträge, Produkt-/Leistungskatalog und interne Richtlinien.
 
@@ -38,11 +38,13 @@ NordBrew ist ein fiktiver B2B-Anbieter für Kaffeeversorgung am Arbeitsplatz in 
 
 Kunde: SpreeWorks Coworking GmbH (fiktiv), zwei Standorte mit insgesamt 85 Nutzenden. Kontakt: Lea Berger, Office Management (fiktiv). Anfrage: „Wir benötigen bis zum 15. Januar zwei Maschinen für je ca. 40 Personen, inklusive Wartung und Bohnenlieferung. Können Sie 10 % Rabatt anbieten?“
 
-Der Assistent erkennt den Bedarf und gleicht ihn mit dem Katalog ab: Zwei NB Office 50 sind aus dem simulierten Lagerbestand von vier Stück lieferbar. Listenpreis für zwei Kaufgeräte: 9.980 € netto, zuzüglich optionaler Leistungen. Die Anfrage nach 10 % Rabatt überschreitet die angenommene Freigabegrenze von 5 % für Sales Representatives und erzeugt deshalb eine Genehmigungsaufgabe für den Sales Manager. Erst nach Freigabe wird ein Angebotsentwurf erstellt. Preise, Rabatte, Lieferzeiten und Steuern werden über Regeln und Datenbankwerte berechnet, nicht vom LLM erfunden.
+Der Assistent erkennt den Bedarf und gleicht ihn mit dem Katalog ab: Zwei NB Office 50 sind aus dem simulierten Lagerbestand von vier Stück lieferbar. Listenpreis für zwei Kaufgeräte: 9.980 € netto, zuzüglich optionaler Leistungen. Die Anfrage nach 10 % Rabatt überschreitet die angenommene Freigabegrenze von 5 % für Sales und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales. Erst nach Freigabe wird ein Angebotsentwurf erstellt. Preise, Rabatte, Lieferzeiten und Steuern werden über Regeln und Datenbankwerte berechnet, nicht vom LLM erfunden.
 
 ### 2.4 Weitere simulierte Datensätze
 
-Für die Demo werden etwa 500 Accounts, 1.200 Kontakte, 150 offene Leads, 80 Opportunities, 60 Angebote, 35 Verträge, 25 Produkte/Services, 200 Aufgaben und 40 Wissensdokumente generiert. Dazu gehören Preisliste mit Gültigkeitsdatum, Bestandsbewegungen, Rabattmatrix, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter. Alle Namen und Kontaktdaten werden synthetisch erzeugt.
+Der Datenbestand ist auf 17 Mitarbeitende ausgelegt: etwa 120 Accounts, 300 Kontakte, 40 offene Leads, 25 Opportunities, 20 offene Angebote, 60 laufende Verträge, 90 beim Kunden installierte Geräte, 25 Produkte/Services, 8 Lieferanten/Hersteller, 50 Kundendienst-Tickets, 150 Aufgaben und 40 Wissensdokumente. Dazu gehören Preisliste mit Gültigkeitsdatum, Bestandsbewegungen, Rabattmatrix, Servicebedingungen, Wartungsplan, Datenschutzrichtlinie und Produktdatenblätter. Alle Namen und Kontaktdaten werden synthetisch erzeugt.
+
+Die Größenordnung ist bewusst so gewählt, dass Arbeitsmengen zur Personalstärke passen: 60 Verträge mit 90 Geräten ergeben bei quartalsweiser Wartung etwa 18 Termine pro Techniker und Quartal, 120 Accounts etwa 24 Accounts je Sales-Mitarbeitenden.
 
 ### 2.5 Warum dieses Geschäftsmodell geeignet ist
 
@@ -73,12 +75,34 @@ Es verbindet Lead-to-Contract-Prozesse mit wiederkehrenden Bestellungen, echten 
 
 ## 4. Nutzerrollen und Berechtigungen
 
+### 4.1 Organisation und Aufgaben
+
+Berichtslinien: Die Teamleitungen und die Administration berichten an die Geschäftsführung. Sales und Einkauf berichten an die Teamleitung Sales, Kundendienst und Service an die Teamleitung Kundendienst und Service. Die Administration arbeitet unternehmensweit und ist der Geschäftsführung unterstellt.
+
+| Rolle | Anzahl | Aufgaben |
+| --- | --- | --- |
+| Geschäftsführung (CEO) | 1 | Unternehmensführung und Strategie, Buchhaltung, Gehälter, Rechnungsfreigabe und -zahlung, Compliance-Prüfung möglicher Neukunden |
+| Administration Workflows und KI | 1 | Zentrale Steuerung der automatisierten Workflows und KI-Systeme, Compliance-Einstellungen, Logging, Onboarding neuer Nutzender; erhält tägliche Performance-Reports und unmittelbare Störungsmeldungen |
+| Teamleitung Sales | 1 | Steuerung und Überwachung von Sales und Einkauf; erhält Status-Reports zur Team-Performance |
+| Teamleitung Kundendienst und Service | 1 | Steuerung und Überwachung von Kundendienst und Service; erhält Status-Reports zur Team-Performance |
+| Sales | 5 | Lead-Aufnahme und -Qualifizierung, Angebote erstellen, Verträge versenden, Kundeninteraktionen dokumentieren, Angebote nachfassen, Bestellungen freigeben, Reakquise bei Kündigung oder Storno; Zugriff auf die interne Wissensdatenbank |
+| Einkauf | 1 | Bestellungen entgegennehmen, Waren für Installationen beschaffen, Lagerbestände für Automaten und Bohnen verwalten, bei Unterschreiten der Mindestbestände nachbestellen, Einkaufskonditionen verhandeln, Lieferanten und Hersteller suchen und bewerten |
+| Kundendienst | 2 | Tickets bearbeiten, Rückfragen von Bestandskunden zu Automaten beantworten, spontane Wartungs- und Reparaturaufträge aufnehmen und mit dem Service koordinieren, Kündigungen, Stornierungen und Retouren aufnehmen; Zugriff auf die interne Wissensdatenbank |
+| Service und Technik | 5 | Auslieferung und Erstinstallation inklusive Kalibrierung und Einweisung, quartalsweise Wartungstermine mit Reparatur, Neukalibrierung und Reinigung vor Ort, Austausch defekter Geräte gegen Ersatzgeräte, Transport defekter Geräte zum Hersteller |
+
+### 4.2 Berechtigungen
+
 | Rolle | Beispielzugriff |
 | --- | --- |
-| Sales Representative | Eigene Leads, Accounts, Aufgaben und Angebote |
-| Sales Manager | Teamdaten, Freigaben und Teamkennzahlen |
-| Operations Manager | Prozesskonfiguration, berechtigte operative Auswertungen |
-| Administrator | Technische Benutzer-/Rollenverwaltung; kein pauschaler fachlicher Datenzugriff |
+| Geschäftsführung | Unternehmensweite Auswertungen, Rechnungs- und Zahlungsfreigaben, Compliance-Entscheidungen zu Neukunden |
+| Administration Workflows und KI | Workflow- und Modellkonfiguration, Datenstruktur und Tabellendefinition, Compliance-Einstellungen, Logs, Benutzer- und Rollenverwaltung; kein Vollzugriff auf fachliche Kunden-, Vertrags- und Beschäftigtendaten, sondern Schema, Metadaten und pseudonymisierte Beispieldaten |
+| Teamleitung | Daten und Kennzahlen des eigenen Teams, Freigaben im eigenen Verantwortungsbereich |
+| Sales | Eigene Leads, Accounts, Aufgaben, Angebote und Verträge; lesender Zugriff auf Katalog, Preise und Bestände |
+| Einkauf | Lagerbestände, Bestellungen, Lieferanten und Einkaufskonditionen; von Kundenseite nur Bestellinhalt, Liefermenge, Lieferadresse und Liefertermin, keine Angebots- und Vertragskonditionen |
+| Kundendienst | Tickets, Verträge und Geräte der Bestandskunden im eigenen Zuständigkeitsbereich |
+| Service und Technik | Einsatzaufträge, Gerätedaten und Standortinformationen der zugewiesenen Termine sowie der Leistungsanspruch des Kunden; keine Preise, Rabatte oder Vertragskonditionen |
+
+Workflows greifen über eigene technische Dienstkonten mit auf ihre Aufgabe begrenzten Tabellen- und Feldrechten auf Daten zu, nicht unter der Identität der Administration. Dadurch können Workflows Tabellen anreichern, ohne dass natürliche Personen pauschalen Zugriff auf die betroffenen Daten erhalten.
 
 Autorisierung wird server- bzw. datenbankseitig durchgesetzt, nicht allein per Prompt. Ergänzend werden Datensatzzuordnung, Least Privilege, Zugriffstests und Audit-Logs vorgesehen. PostgreSQL Row-Level Security ist eine mögliche Implementierung.
 
@@ -140,13 +164,73 @@ Kontrolle: Identitätsprüfung, Ausnahmen, Fristen und Freigaben; keine ungeprü
 
 ### UC-10 · Genehmigungsworkflow
 
-Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Manager-Freigabe anfordern.
+Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
 
 Kontrolle: Geschäftsregeln außerhalb des LLM erzwingen.
 
+### UC-11 · Compliance-Prüfung Neukunden
+
+Ablauf: Vor Angebotsabgabe die definierten Prüfkriterien auf einen neuen Account anwenden und das Ergebnis mit Begründung und Quellen zur Entscheidung der Geschäftsführung vorlegen.
+
+Kontrolle: Prüfumfang, Entscheidungswege und Sperrwirkung sind noch nicht festgelegt (siehe tasks.md, T-00). Die Entscheidung bleibt bei der Geschäftsführung; eine ablehnende Bewertung darf nicht automatisch nach außen kommuniziert werden.
+
+### UC-12 · Bestellung und Beschaffung
+
+Ablauf: Nach freigegebener Bestellung die benötigten Geräte, Bohnen und Zubehörteile gegen den Lagerbestand prüfen, Beschaffung oder Kommissionierung veranlassen und einen Liefertermin vorschlagen.
+
+Kontrolle: Bestandsbuchungen deterministisch durchführen; Doppelbestellungen bei Wiederholungsversuchen verhindern; Einkauf sieht nur Bestellinhalt und Lieferdaten.
+
+### UC-13 · Bestandsüberwachung und Nachbestellung
+
+Ablauf: Lagerbestände gegen definierte Mindestbestände prüfen und bei Unterschreitung einen Nachbestellvorschlag mit Menge und Lieferant erzeugen.
+
+Kontrolle: Mindestbestände und Bestellmengen aus Regeln und Datenbankwerten; Bestellung an Lieferanten erst nach Freigabe des Einkaufs.
+
+### UC-14 · Lieferanten und Einkaufskonditionen
+
+Ablauf: Konditionen bestehender Lieferanten gegenüberstellen, Verhandlungsspielraum aufzeigen und Anfragen an mögliche neue Lieferanten vorbereiten.
+
+Kontrolle: Nur dokumentierte Konditionen verwenden; keine erfundenen Preise oder Lieferzeiten; externer Versand nur nach Freigabe.
+
+### UC-15 · Kundendienst-Tickets
+
+Ablauf: Eingehende Serviceanfragen von Bestandskunden klassifizieren, dem Vertrag und Gerät zuordnen, den Leistungsanspruch feststellen und einen Antwortentwurf erzeugen.
+
+Kontrolle: Leistungsanspruch aus Vertragsdaten, nicht aus dem Modell; Versandfreigabe durch den Kundendienst; Unsicherheitsfälle eskalieren.
+
+### UC-16 · Wartungs- und Einsatzplanung
+
+Ablauf: Fällige Quartalswartungen und spontane Reparaturaufträge erkennen, zu Einsatzaufträgen bündeln und Technikern mit Termin und Standort zuweisen.
+
+Kontrolle: Fälligkeiten und Zuständigkeiten regelbasiert ermitteln; Terminbestätigung gegenüber Kunden nach Freigabe; Techniker sehen keine kaufmännischen Konditionen.
+
+### UC-17 · Ersatzgeräte, Reparaturen und Retouren
+
+Ablauf: Gerätedefekt aufnehmen, Ersatzgerät aus dem Bestand reservieren, Rücktransport zum Hersteller und Wiedereingang nachvollziehbar dokumentieren.
+
+Kontrolle: Gerätestatus und Bestandsbewegungen deterministisch führen; Zuordnung von Gerät, Standort und Vertrag prüfen.
+
+### UC-18 · Kündigung, Storno und Reakquise
+
+Ablauf: Kündigungen, Stornierungen und Retouren aufnehmen, Fristen und Vertragsstatus prüfen und dem zuständigen Sales-Mitarbeitenden einen begründeten Reakquise-Vorschlag vorlegen.
+
+Kontrolle: Fristen und Vertragsstatus aus der Datenbank; Kündigungseingang wird nicht durch den Reakquise-Versuch verzögert oder verändert; Kontaktpräferenzen und Versandfreigabe beachten.
+
+### UC-19 · Workflow-Monitoring und Betriebsreport
+
+Ablauf: Workflow-Durchläufe, Fehler, Laufzeiten und Freigabestände auswerten, einen Tagesreport für die Administration erzeugen und bei Störungen unmittelbar benachrichtigen.
+
+Kontrolle: Reports enthalten möglichst wenige personenbezogene Inhalte; Störungsmeldungen sind von Tagesreports getrennt und dürfen nicht durch Wiederholungsversuche vervielfacht werden.
+
+### UC-20 · Team-Performance-Report
+
+Ablauf: Kennzahlen des jeweiligen Teams aggregieren und als Status-Report für die zuständige Teamleitung bereitstellen.
+
+Kontrolle: Aggregation erfolgt über die Datensatzrechte der jeweiligen Teamleitung; Berichtsinhalte sind reproduzierbar und auf die Quelldaten zurückführbar.
+
 ## 6. End-to-End-Demoszenario
 
-SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bohnenversorgung an. Das System erkennt die Anfrage, gleicht den Kunden ab, legt eine Opportunity an und prüft Lagerbestand sowie gültige Preisliste. Der Sales Representative fragt den Assistenten nach Lieferbarkeit und Rabattregeln. Die gewünschten 10 % Rabatt lösen eine Manager-Freigabe aus (eigene Grenze: 5 %). Danach entsteht ein Angebotsentwurf; nach Prüfung ein Vertragsentwurf. Bei ausbleibender Antwort wird ein Follow-up vorgeschlagen. Sämtliche Schritte werden rollenabhängig sichtbar und protokolliert.
+SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bohnenversorgung an. Das System erkennt die Anfrage, gleicht den Kunden ab, legt eine Opportunity an und prüft Lagerbestand sowie gültige Preisliste. Der zuständige Sales-Mitarbeitende fragt den Assistenten nach Lieferbarkeit und Rabattregeln. Die gewünschten 10 % Rabatt lösen eine Freigabe durch die Teamleitung Sales aus (eigene Grenze: 5 %). Danach entsteht ein Angebotsentwurf; nach Prüfung ein Vertragsentwurf. Bei ausbleibender Antwort wird ein Follow-up vorgeschlagen. Sämtliche Schritte werden rollenabhängig sichtbar und protokolliert.
 
 ## 7. Technische Zielarchitektur
 

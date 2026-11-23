@@ -1,6 +1,13 @@
 # Aufgaben und Umsetzungsplan
 
-Stand: 22. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+
+## Mit Basti abzustimmen (vor weiterer Konkretisierung)
+
+- [ ] T-00: Compliance-Prüfung möglicher Neukunden (UC-11) inhaltlich festlegen. Zu klären: Prüfkriterien (zum Beispiel Bonität, Sanktions- und Embargolisten, Branchenausschlüsse, Mindestauftragswert), Datenquellen für die Demo, Entscheidungsweg und Wirkung eines negativen Ergebnisses (harte Sperre des Angebots oder Freigabeaufgabe für die Geschäftsführung). Ergebnis anschließend in specs.md UC-11 übernehmen.
+- [ ] T-00b: Finale Liste der Use-Cases für die Demo festlegen. Der Katalog in specs.md umfasst nach der Rollenkonkretisierung UC-01 bis UC-20; zu entscheiden ist, welche davon umgesetzt, welche nur dokumentiert und welche gestrichen werden.
+- [x] T-00c: Zugriffsumfang der Administration entscheiden. Entschieden am 23. November 2026: kein Vollzugriff auf fachliche Daten. Die Administration legt Datenstruktur und Tabellen fest und arbeitet mit Schema, Metadaten und pseudonymisierten Beispieldaten; Workflows nutzen eigene technische Dienstkonten, weitergehender Zugriff nur als protokollierter Notfallzugriff. Festgehalten in constitutions.md Abschnitt 5 und specs.md Abschnitt 4.2.
+- [ ] T-00d: Reporting-Ansatz entscheiden. Zu klären: feste Standard-Reports, Self-Service-Auswertungen oder Beantwortung über den Wissensassistenten; Zustellweg und Zeitplan der Reports für UC-19 und UC-20.
 
 ## Als Nächstes: Konzept und MVP festlegen
 
