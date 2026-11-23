@@ -13,8 +13,9 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 
 - [x] T-01: NordBrew-Geschäftsmodell und Produktkatalog validieren. Bestätigt am 23. November 2026: Produktkatalog mit Kauf-, Miet- und Servicepreisen, Lagerbestände mit Mindestbestand, Einkaufspreise je Lieferant sowie die Rabattmatrix mit Wert- und Mengengrenzen. Die Höchstrabatte bleiben über alle Kategorien oberhalb der Einkaufspreise. Am selben Tag nachgezogen: Leistungsinhalt des Wartungsvertrags, Wartung als Bestandteil der Miete, Rabattmatrix durchgängig auf das Auftragsvolumen umgestellt und die Bestellhistorie als eigenes Spreadsheet angelegt. Offen bleibt die Bestätigung der angenommenen internen Wartungskosten von 70 € je Termin, von denen die Rentabilitätsrechnung des NB Compact 20 abhängt.
 - [ ] T-02: MVP-Umfang und Reihenfolge der Use-Cases festlegen. Ausgangspunkt ist Phase 2 mit UC-01, UC-02 und UC-08; spätere Erweiterungen gesondert einplanen.
-- [ ] T-03: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen.
-- [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren.
+- [ ] T-03: Website mit Anfrage- beziehungsweise Bestellformular aufsetzen. Sie ist die Eingangsquelle der Demo: eine abgeschickte Anfrage löst die Lead-Verarbeitung aus und macht den Ablauf vorführbar, ohne eine E-Mail erfinden zu müssen. Zu klären: Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Übergabe an n8n, Hosting für die Vorführung, Schutz gegen automatisierte Einsendungen sowie Pflichtangaben und Einwilligung nach DSGVO. Der Code liegt im Unterordner `website`.
+- [ ] T-04: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen.
+- [ ] T-05: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren.
 
 Weitere Aufgaben werden erst nach T-00b aufgenommen. Umsetzung, Prozessdiagramme, Modellauswahl, Integrationen und Testkriterien hängen an der finalen Use-Case-Liste; sie vorher zu notieren würde Arbeit festschreiben, die möglicherweise entfällt. Der geplante Ausbauumfang steht stattdessen in den Phasen weiter unten.
 
@@ -34,7 +35,7 @@ Die Phasen beschreiben den Ausbauumfang, nicht den Aufgabenstand. Berechtigungen
 
 ## Noch offene Entscheidungen aus dem PRD
 
-Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. T-02 bis T-04 konkretisieren die ersten drei; die übrigen werden nach der finalen Use-Case-Liste zu Aufgaben. Geschäftsmodell und Produktkatalog sind mit T-01 bestätigt.
+Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. T-02 konkretisiert den ersten Punkt, T-05 den zweiten; die übrigen werden nach der finalen Use-Case-Liste zu Aufgaben. Geschäftsmodell und Produktkatalog sind mit T-01 bestätigt.
 
 - Minimaler Umfang des MVP und Priorisierung der Use-Cases.
 
