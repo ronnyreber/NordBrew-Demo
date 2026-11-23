@@ -42,9 +42,25 @@ Der Assistent erkennt den Bedarf und gleicht ihn mit dem Katalog ab: Zwei NB Off
 
 ### 2.4 Weitere simulierte Datensätze
 
-Der Datenbestand ist auf 17 Mitarbeitende ausgelegt: etwa 120 Accounts, 300 Kontakte, 40 offene Leads, 25 Opportunities, 20 offene Angebote, 60 laufende Verträge, 90 beim Kunden installierte Geräte, 25 Produkte/Services, 8 Lieferanten/Hersteller, 50 Kundendienst-Tickets, 150 Aufgaben und 40 Wissensdokumente. Dazu gehören Preisliste mit Gültigkeitsdatum, Bestandsbewegungen, Rabattmatrix, Servicebedingungen, Wartungsplan, Datenschutzrichtlinie und Produktdatenblätter. Alle Namen und Kontaktdaten werden synthetisch erzeugt.
+Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bewusst so gewählt, dass Arbeitsmengen zur Personalstärke passen: 56 Verträge mit 83 Geräten ergeben bei quartalsweiser Wartung etwa 17 Termine pro Techniker und Quartal, 120 Accounts etwa 24 Accounts je Sales-Mitarbeitenden. Alle Namen und Kontaktdaten sind synthetisch; E-Mail-Domains enden auf `-demo.example`.
 
-Die Größenordnung ist bewusst so gewählt, dass Arbeitsmengen zur Personalstärke passen: 60 Verträge mit 90 Geräten ergeben bei quartalsweiser Wartung etwa 18 Termine pro Techniker und Quartal, 120 Accounts etwa 24 Accounts je Sales-Mitarbeitenden.
+**Angelegt am 23. November 2026** (Stichtag der Daten: 23. November 2026):
+
+| Datensatz | Anzahl | Ablage |
+| --- | --- | --- |
+| Accounts über alle Phasen (40 Leads, 25 Opportunities, 50 Kunden, 5 verloren) | 120 | Kundendatenbank, Blatt `Accounts` |
+| Kontakte | 292 | Kundendatenbank, Blatt `Kontakte` |
+| Pipeline-Vorgänge | 26 | Kundendatenbank, Blatt `Pipeline` |
+| Verträge (Kauf und Miete) | 56 | Kundendatenbank, Blatt `Verträge` |
+| Installierte Geräte mit Wartungsstand | 83 | Kundendatenbank, Blatt `Geräte` |
+| Produkte und Services mit Kauf-, Miet- und Servicepreisen | 12 | Produktkatalog, Blatt `Produkte` |
+| Lagerartikel mit Mindestbestand und Nachbestellmenge | 13 | Lagerbestand, Blatt `Lagerbestand` |
+| Lieferanten und Hersteller | 8 | Lieferanten und Einkauf, Blatt `Lieferanten` |
+| Einkaufspreise je Lieferant und Produkt | 14 | Lieferanten und Einkauf, Blatt `Einkaufspreise` |
+
+**Noch nicht angelegt:** Rabattmatrix, Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter.
+
+Die Daten werden von einem Generator mit festem Startwert erzeugt, damit der Demo-Ausgangszustand reproduzierbar ist. Referentielle Integrität und Datumslogik werden dabei geprüft: kein Vertrag beginnt vor dem Erstkontakt, keine Installation vor dem Vertrag, keine Wartung vor der Installation, keine E-Mail-Adresse doppelt.
 
 ### 2.5 Warum dieses Geschäftsmodell geeignet ist
 
