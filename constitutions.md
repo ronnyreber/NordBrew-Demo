@@ -40,9 +40,12 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 - Prompts ersetzen keine Zugriffskontrolle. Inhalte aus E-Mails, Dokumenten und anderen Quellen dürfen Berechtigungen oder Geschäftsregeln nicht verändern.
 - Bei fehlender Berechtigung oder nicht verlässlich durchführbarer Prüfung wird der Zugriff beziehungsweise die Aktion verweigert.
 
-## 6. Lokaler, modularer und reproduzierbarer Betrieb
+## 6. Modularer und reproduzierbarer Betrieb
 
-- Der Kern der Demo wird lokal betrieben. Docker Compose, n8n, Ollama und PostgreSQL bilden die im PRD vorgesehene technische Grundlage; pgvector bleibt optional.
+- Ein ausschließlich lokaler Betrieb ist keine Vorgabe. Maßgeblich sind Datenschutzkonformität und geringe laufende Kosten.
+- Die KI-Verarbeitung erfolgt vorrangig über ein lokal betriebenes Modell (Ollama). Cloud-Modelle werden nur eingesetzt, wenn die Aufgabe sie erfordert; in diesem Fall sind Rechtsgrundlage, Datenminimierung und Auftragsverarbeitung vorab zu klären und zu dokumentieren.
+- Strukturierte Geschäftsdaten werden in Google Spreadsheets geführt, weil sie im Alltag ohne zusätzliche Oberfläche bearbeitbar sind. Zugriff, Freigaben und Protokollierung dieser Tabellen sind Teil des Berechtigungskonzepts.
+- Docker Compose, n8n und Ollama bilden die technische Grundlage. Eine Datenbank wie PostgreSQL bleibt als späterer Schritt möglich, ist aber nicht gesetzt.
 - Komponenten erhalten klar beschriebene Zuständigkeiten und Schnittstellen.
 - Einrichtung, Konfiguration und Wiederherstellung eines definierten Demo-Ausgangszustands werden dokumentiert.
 - Laufende Lizenz- und API-Kosten werden möglichst vermieden. Zusätzliche Abhängigkeiten werden mit Zweck und Betriebsfolgen dokumentiert.
