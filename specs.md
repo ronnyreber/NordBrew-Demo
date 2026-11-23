@@ -45,6 +45,23 @@ Führende Quelle ist das Spreadsheet „NordBrew – Produktkatalog“, Blatt `P
 
 Der Wartungsvertrag umfasst quartalsweise Wartung und Reinigung sowie Reparaturen ohne Zusatzkosten, bei einer Mindestlaufzeit von 12 Monaten. Er ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet „NordBrew – Lagerbestand“; die Differenz ist für Aufträge reserviert.
 
+### 2.2.1 Rabattmatrix
+
+Die Rabattregeln liegen im Blatt `Rabatte` desselben Spreadsheets, damit Preise und Preisgrenzen gemeinsam gepflegt werden. Sie sind Daten, keine Konstanten im Workflow: `max_rabatt` begrenzt den Rabatt, `freigabe_ab` legt fest, ab welchem Rabatt eine Freigabe nötig ist, und `freigabe_rolle` nennt die zuständige Rolle.
+
+| Regel | Kategorie | Bedingung | Max. Rabatt | Freigabe ab | Freigabe durch |
+| --- | --- | --- | --- | --- | --- |
+| RM-01 | Kaffeevollautomat | Auftragswert unter 5.000 € | 5 % | 5 % | Teamleitung Sales |
+| RM-02 | Kaffeevollautomat | Auftragswert 5.000 bis 15.000 € | 10 % | 5 % | Teamleitung Sales |
+| RM-03 | Kaffeevollautomat | Auftragswert über 15.000 € | 15 % | 5 % | Geschäftsführung |
+| RM-04 | Bohnen | Abnahme ab 50 Packungen pro Quartal | 8 % | 5 % | Teamleitung Sales |
+| RM-05 | Service | Wartungsvertrag mit Laufzeit ab 36 Monaten | 10 % | 5 % | Teamleitung Sales |
+| RM-06 | Zubehör | keine Einschränkung | 5 % | 5 % | Teamleitung Sales |
+
+Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, sodass die Regelauswahl ohne Auslegung des Bedingungstexts erfolgt. Für RM-04 und RM-05 bleiben sie leer; ihre Bedingungen beziehen sich auf Menge beziehungsweise Laufzeit und sind noch nicht als eigene Felder abgebildet.
+
+Anwendung auf das Demoszenario: Zwei NB Office 50 ergeben 9.980 € netto und fallen damit unter RM-02. Der Wunsch nach 10 % liegt innerhalb des zulässigen Höchstrabatts, überschreitet aber die Freigabegrenze von 5 % und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales.
+
 ### 2.3 Beispielkunden und konkrete Geschäftssituation
 
 Kunde: SpreeWorks Coworking GmbH (fiktiv), zwei Standorte mit insgesamt 85 Nutzenden. Kontakt: Lea Berger, Office Management (fiktiv). Anfrage: „Wir benötigen bis zum 15. Januar zwei Maschinen für je ca. 40 Personen, inklusive Wartung und Bohnenlieferung. Können Sie 10 % Rabatt anbieten?“
@@ -68,8 +85,9 @@ Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bew
 | Lagerartikel mit Mindestbestand und Nachbestellmenge | 13 | Lagerbestand, Blatt `Lagerbestand` |
 | Lieferanten und Hersteller | 8 | Lieferanten und Einkauf, Blatt `Lieferanten` |
 | Einkaufspreise je Lieferant und Produkt | 14 | Lieferanten und Einkauf, Blatt `Einkaufspreise` |
+| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 6 | Produktkatalog, Blatt `Rabatte` |
 
-**Noch nicht angelegt:** Rabattmatrix, Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter.
+**Noch nicht angelegt:** Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter.
 
 Die Daten werden von einem Generator mit festem Startwert erzeugt, damit der Demo-Ausgangszustand reproduzierbar ist. Referentielle Integrität und Datumslogik werden dabei geprüft: kein Vertrag beginnt vor dem Erstkontakt, keine Installation vor dem Vertrag, keine Wartung vor der Installation, keine E-Mail-Adresse doppelt.
 
