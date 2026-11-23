@@ -43,25 +43,40 @@ Führende Quelle ist das Spreadsheet „NordBrew – Produktkatalog“, Blatt `P
 | PR-033 | Untergestell NB | Zubehör | 289,00 € | — | — | Stück | 7 von 9 |
 | PR-034 | Festwasseranschluss-Set | Zubehör | 149,00 € | — | — | Set | 18 von 22 |
 
-Der Wartungsvertrag umfasst quartalsweise Wartung und Reinigung sowie Reparaturen ohne Zusatzkosten, bei einer Mindestlaufzeit von 12 Monaten. Er ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet „NordBrew – Lagerbestand“; die Differenz ist für Aufträge reserviert.
+Der Wartungsvertrag ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet „NordBrew – Lagerbestand“; die Differenz ist für Aufträge reserviert.
+
+**Leistungsinhalt des Wartungsvertrags.** Der Vertrag läuft 12 Monate und wird beim Kauf von Geräten abgeschlossen. NordBrew wartet in dieser Zeit alle vom Kunden gekauften Kaffeevollautomaten quartalsweise, also viermal je Vertragsjahr, mit Reinigung und Kalibrierung. Zusätzlich ist eine Reparatur je Vertragsjahr kostenfrei, sofern der Schaden nicht mutwillig herbeigeführt wurde. Jeder Reparaturauftrag wird angenommen und vor Ort eingeschätzt. Entscheidet der Techniker auf mutwillige Beschädigung, wird die Reparatur dem Kunden in Rechnung gestellt; die Entscheidung wird mit Begründung am Gerät dokumentiert.
+
+**Miete statt Servicepaket.** Bei Mietverträgen bleibt das Gerät Eigentum von NordBrew. Die quartalsweise Wartung ist deshalb Teil der Miete und wird nicht zusätzlich berechnet; ein Wartungsvertrag wird für Mietgeräte nicht abgeschlossen. In den Vertragsdaten tragen Mietverträge den Wert `in Miete enthalten` und einen Serviceanteil von 0,00 €.
+
+**Rentabilität der Mietverträge.** Über eine Mindestlaufzeit von 36 Monaten, gerechnet mit dem günstigsten Einkaufspreis, zwölf Wartungsterminen zu angenommenen 70 € internen Kosten und einer Reparatur zu angenommenen 250 €:
+
+| Gerät | Mietumsatz 36 Monate | Einkauf | Wartung und Reparatur | Deckungsbeitrag | mit Höchstrabatt |
+| --- | --- | --- | --- | --- | --- |
+| NB Compact 20 | 3.204 € | 1.420 € | 1.090 € | 694 € (22 %) | 534 € (18 %, RM-01) |
+| NB Office 50 | 6.084 € | 2.890 € | 1.090 € | 2.104 € (35 %) | 1.496 € (27 %, RM-02) |
+| NB Pro 100 | 10.764 € | 5.240 € | 1.090 € | 4.434 € (41 %) | 3.358 € (35 %, RM-02) |
+
+Alle drei Geräte tragen sich damit, und der Restwert für eine erneute Vermietung nach Vertragsende ist nicht eingerechnet. Empfindlich ist allein der NB Compact 20: bei Höchstrabatt liegt die Grenze bei etwa 114 € internen Kosten je Wartungstermin. Liegt der tatsächliche Aufwand darüber, ist die Monatsmiete anzuheben. Der angenommene Satz von 70 € je Termin ist noch zu bestätigen.
 
 ### 2.2.1 Rabattmatrix
 
 Die Rabattregeln liegen im Blatt `Rabatte` desselben Spreadsheets, damit Preise und Preisgrenzen gemeinsam gepflegt werden. Sie sind Daten, keine Konstanten im Workflow: `max_rabatt` begrenzt den Rabatt, `freigabe_ab` legt fest, ab welchem Rabatt eine Freigabe nötig ist, und `freigabe_rolle` nennt die zuständige Rolle.
 
-| Regel | Kategorie | Bedingung | Max. Rabatt | Freigabe ab | Freigabe durch |
+Alle Regeln knüpfen an dasselbe Merkmal an: das Auftragsvolumen netto einer Bestellung. Bei Kauf ist das der Kaufpreis der bestellten Geräte, bei Miete die monatliche Nettomiete multipliziert mit der Laufzeit von mindestens 36 Monaten. Damit muss der Workflow nicht zwischen Kauf und Miete unterscheiden. Der gewährte Rabatt wirkt auf die jeweilige Preisbasis, bei Miete also auf die Monatsmiete.
+
+| Regel | Gilt für | Auftragsvolumen | Max. Rabatt | Freigabe ab | Freigabe durch |
 | --- | --- | --- | --- | --- | --- |
-| RM-01 | Kaffeevollautomat | Auftragswert unter 5.000 € | 5 % | 5 % | Teamleitung Sales |
-| RM-02 | Kaffeevollautomat | Auftragswert 5.000 bis 15.000 € | 10 % | 5 % | Teamleitung Sales |
-| RM-03 | Kaffeevollautomat | Auftragswert über 15.000 € | 15 % | 5 % | Geschäftsführung |
-| RM-04 | Bohnen | Abnahme 20 bis 49 Packungen pro Quartal | 3 % | 5 % | Teamleitung Sales |
-| RM-05 | Bohnen | Abnahme 50 bis 99 Packungen pro Quartal | 8 % | 5 % | Teamleitung Sales |
-| RM-06 | Bohnen | Abnahme ab 100 Packungen pro Quartal | 12 % | 5 % | Geschäftsführung |
-| RM-07 | Zubehör | keine Einschränkung | 5 % | 5 % | Teamleitung Sales |
+| RM-01 | Automaten oder gemischte Bestellung | unter 5.000 € | 5 % | 5 % | Teamleitung Sales |
+| RM-02 | Automaten oder gemischte Bestellung | 5.000 bis 15.000 € | 10 % | 5 % | Teamleitung Sales |
+| RM-03 | Automaten oder gemischte Bestellung | über 15.000 € | 15 % | 5 % | Geschäftsführung |
+| RM-04 | Bohnen ohne Automaten | 400 bis 999,99 € | 3 % | 5 % | Teamleitung Sales |
+| RM-05 | Bohnen ohne Automaten | 1.000 bis 1.999,99 € | 8 % | 5 % | Teamleitung Sales |
+| RM-06 | Bohnen ohne Automaten | ab 2.000 € | 12 % | 5 % | Geschäftsführung |
 
-Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, die Spalten `menge_von` und `menge_bis` die Mengengrenzen. Damit erfolgt die Regelauswahl ohne Auslegung des Bedingungstexts. Die Bohnenstaffel RM-04 bis RM-06 bildet die Mengengrenzen lückenlos und ohne Überlappung ab; unter 20 Packungen greift keine Regel und es gilt der Listenpreis. Bei den übrigen Regeln bleiben die Mengenspalten leer und sind damit ohne Mengenbedingung gültig.
+Die Regelauswahl folgt der Zusammensetzung der Bestellung: Enthält sie mindestens einen Automaten, zählt das gesamte Auftragsvolumen einschließlich Bohnen und Zubehör, und es greifen RM-01 bis RM-03. Enthält sie ausschließlich Bohnen, greifen RM-04 bis RM-06. Die Spalten `auftragsvolumen_von` und `auftragsvolumen_bis` machen die Grenzen maschinell auswertbar, sodass die Regelauswahl ohne Auslegung des Bedingungstexts erfolgt. Unterhalb von 400 € bei reinen Bohnenbestellungen greift keine Regel; es gilt der Listenpreis.
 
-Auf den Wartungsvertrag wird kein Rabatt gewährt. Der Preis ist über alle Verträge konstant, damit Serviceumsatz und Leistungsumfang vergleichbar bleiben. Eine Service-Regel enthält die Matrix deshalb nicht.
+Auf den Wartungsvertrag wird kein Rabatt gewährt. Der Preis ist über alle Verträge konstant, damit Serviceumsatz und Leistungsumfang vergleichbar bleiben. Auch für Zubehör besteht keine eigene Regel: Zubehör zählt in gemischten Bestellungen in das Auftragsvolumen, als reine Zubehörbestellung bleibt es rabattfrei.
 
 Anwendung auf das Demoszenario: Zwei NB Office 50 ergeben 9.980 € netto und fallen damit unter RM-02. Der Wunsch nach 10 % liegt innerhalb des zulässigen Höchstrabatts, überschreitet aber die Freigabegrenze von 5 % und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales.
 
@@ -88,9 +103,13 @@ Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bew
 | Lagerartikel mit Mindestbestand und Nachbestellmenge | 13 | Lagerbestand, Blatt `Lagerbestand` |
 | Lieferanten und Hersteller | 8 | Lieferanten und Einkauf, Blatt `Lieferanten` |
 | Einkaufspreise je Lieferant und Produkt | 14 | Lieferanten und Einkauf, Blatt `Einkaufspreise` |
-| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 7 | Produktkatalog, Blatt `Rabatte` |
+| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 6 | Produktkatalog, Blatt `Rabatte` |
+| Bestellungen mit Auftragsvolumen, Rabattregel und Freigabestand | 214 | Bestellhistorie, Blatt `Bestellungen` |
+| Bestellpositionen | 289 | Bestellhistorie, Blatt `Bestellpositionen` |
 
-**Noch nicht angelegt:** Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter.
+**Noch nicht angelegt:** Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Datenschutzrichtlinie und Produktdatenblätter.
+
+Die Bestellhistorie liegt im eigenen Spreadsheet „NordBrew – Bestellhistorie“ und ist in Kopf- und Positionsdaten getrennt. `bestellung_id` verbindet beide Blätter, `account_id` verweist auf die Kundendatenbank, `produkt_id` auf den Produktkatalog, `rabatt_regel` auf das Blatt `Rabatte` und `vertrag_id` bei Automatenbestellungen auf den zugehörigen Vertrag. Jeder Vertrag hat damit eine Bestellung als Ursprung; Verbrauchsmaterial wird ohne Vertragsbezug geführt. Die Historie umfasst 214 Bestellungen mit 289 Positionen über 50 Kundenaccounts, von März 2025 bis zum Stichtag, und ist über `rabatt_freigabe` auch für Auswertungen zur Rabattfreigabe nutzbar. Fachlich macht sie die Bestellungen je Kunde nachvollziehbar und wäre die Datenbasis für ein kundenseitiges Portal; für die Demo-Workflows ist ein solches Portal nicht vorgesehen.
 
 Die Daten werden von einem Generator mit festem Startwert erzeugt, damit der Demo-Ausgangszustand reproduzierbar ist. Referentielle Integrität und Datumslogik werden dabei geprüft: kein Vertrag beginnt vor dem Erstkontakt, keine Installation vor dem Vertrag, keine Wartung vor der Installation, keine E-Mail-Adresse doppelt.
 
@@ -287,7 +306,7 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 | Docker Desktop / Compose | Reproduzierbare Konfiguration der selbst betriebenen Dienste |
 | n8n | Workflow-Orchestrierung, Trigger, Integrationen und Freigabeschritte |
 | Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung |
-| Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand und Lieferanten; von Mitarbeitenden direkt bearbeitbar |
+| Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand, Lieferanten und Bestellhistorie; von Mitarbeitenden direkt bearbeitbar |
 | Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
 | Vektorindex (optional) | Suche über Wissensdokumente für RAG |
 | Web-/Chat-Oberfläche | Nutzerinteraktion, Aufgaben, Freigaben, Wissensfragen |
