@@ -55,10 +55,11 @@ Die Rabattregeln liegen im Blatt `Rabatte` desselben Spreadsheets, damit Preise 
 | RM-02 | Kaffeevollautomat | Auftragswert 5.000 bis 15.000 € | 10 % | 5 % | Teamleitung Sales |
 | RM-03 | Kaffeevollautomat | Auftragswert über 15.000 € | 15 % | 5 % | Geschäftsführung |
 | RM-04 | Bohnen | Abnahme ab 50 Packungen pro Quartal | 8 % | 5 % | Teamleitung Sales |
-| RM-05 | Service | Wartungsvertrag mit Laufzeit ab 36 Monaten | 10 % | 5 % | Teamleitung Sales |
 | RM-06 | Zubehör | keine Einschränkung | 5 % | 5 % | Teamleitung Sales |
 
-Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, sodass die Regelauswahl ohne Auslegung des Bedingungstexts erfolgt. Für RM-04 und RM-05 bleiben sie leer; ihre Bedingungen beziehen sich auf Menge beziehungsweise Laufzeit und sind noch nicht als eigene Felder abgebildet.
+Die Spalten `auftragswert_von` und `auftragswert_bis` machen die Wertgrenzen maschinell auswertbar, die Spalten `menge_von` und `menge_bis` die Mengengrenzen. Damit erfolgt die Regelauswahl ohne Auslegung des Bedingungstexts. RM-04 nutzt `menge_von` = 50 und eine offene Obergrenze; bei den übrigen Regeln bleiben die Mengenspalten leer und sind damit ohne Mengenbedingung gültig.
+
+Auf den Wartungsvertrag wird kein Rabatt gewährt. Der Preis ist über alle Verträge konstant, damit Serviceumsatz und Leistungsumfang vergleichbar bleiben. Die frühere Regel RM-05 ist deshalb entfallen; die Regel-IDs bleiben unverändert, damit bestehende Verweise gültig bleiben.
 
 Anwendung auf das Demoszenario: Zwei NB Office 50 ergeben 9.980 € netto und fallen damit unter RM-02. Der Wunsch nach 10 % liegt innerhalb des zulässigen Höchstrabatts, überschreitet aber die Freigabegrenze von 5 % und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales.
 
@@ -85,7 +86,7 @@ Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bew
 | Lagerartikel mit Mindestbestand und Nachbestellmenge | 13 | Lagerbestand, Blatt `Lagerbestand` |
 | Lieferanten und Hersteller | 8 | Lieferanten und Einkauf, Blatt `Lieferanten` |
 | Einkaufspreise je Lieferant und Produkt | 14 | Lieferanten und Einkauf, Blatt `Einkaufspreise` |
-| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 6 | Produktkatalog, Blatt `Rabatte` |
+| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 5 | Produktkatalog, Blatt `Rabatte` |
 
 **Noch nicht angelegt:** Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Servicebedingungen, Datenschutzrichtlinie und Produktdatenblätter.
 
