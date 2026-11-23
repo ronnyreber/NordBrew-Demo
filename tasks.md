@@ -8,6 +8,7 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 - [ ] T-00b: Finale Liste der Use-Cases für die Demo festlegen. Der Katalog in specs.md umfasst nach der Rollenkonkretisierung UC-01 bis UC-20; zu entscheiden ist, welche davon umgesetzt, welche nur dokumentiert und welche gestrichen werden.
 - [x] T-00c: Zugriffsumfang der Administration entscheiden. Entschieden am 23. November 2026: kein Vollzugriff auf fachliche Daten. Die Administration legt Datenstruktur und Tabellen fest und arbeitet mit Schema, Metadaten und pseudonymisierten Beispieldaten; Workflows nutzen eigene technische Dienstkonten, weitergehender Zugriff nur als protokollierter Notfallzugriff. Festgehalten in constitutions.md Abschnitt 5 und specs.md Abschnitt 4.2.
 - [ ] T-00d: Reporting-Ansatz entscheiden. Zu klären: feste Standard-Reports, Self-Service-Auswertungen oder Beantwortung über den Wissensassistenten; Zustellweg und Zeitplan der Reports für UC-19 und UC-20.
+- [ ] T-00e: Designvorlage der Landingpage abstimmen (`website/design-vorlage-landingpage-high-resolution.png`). Zu klären: Freigabe des Entwurfs, Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Herkunft der Preise auf der Seite sowie Hosting für die Vorführung. Das Ergebnis fließt in T-03 ein.
 
 ## Als Nächstes: Konzept und MVP festlegen
 
