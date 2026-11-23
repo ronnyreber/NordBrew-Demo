@@ -11,7 +11,7 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 
 ## Als Nächstes: Konzept und MVP festlegen
 
-- [ ] T-01: NordBrew-Geschäftsmodell und Produktkatalog validieren. Preise, Mietlaufzeiten, Bestände, Servicebedingungen und Rabattmatrix als synthetische Daten bestätigen.
+- [x] T-01: NordBrew-Geschäftsmodell und Produktkatalog validieren. Bestätigt am 23. November 2026: Produktkatalog mit Kauf-, Miet- und Servicepreisen, Lagerbestände mit Mindestbestand, Einkaufspreise je Lieferant sowie die Rabattmatrix mit Wert- und Mengengrenzen. Die Höchstrabatte bleiben über alle Kategorien oberhalb der Einkaufspreise. Offen bleibt der Datensatz Servicebedingungen (specs.md Abschnitt 2.4) sowie die Bezugsgröße des Rabatts bei Mietverträgen.
 - [ ] T-02: MVP-Umfang und Reihenfolge der Use-Cases festlegen. Ausgangspunkt ist Phase 2 mit UC-01, UC-02 und UC-08; spätere Erweiterungen gesondert einplanen.
 - [ ] T-03: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen.
 - [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren.
@@ -55,9 +55,7 @@ Die Phasen beschreiben den Ausbauumfang. Berechtigungen, Datenschutz und erforde
 
 ## Noch offene Entscheidungen aus dem PRD
 
-Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. Die Aufgaben T-01 bis T-08 konkretisieren ihre Bearbeitung.
-
-- NordBrew-Geschäftsmodell und synthetischen Produktkatalog im Detail validieren und bei Bedarf anpassen.
+Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. Die Aufgaben T-02 bis T-08 konkretisieren ihre Bearbeitung. Geschäftsmodell und Produktkatalog sind mit T-01 bestätigt.
 
 - Minimaler Umfang des MVP und Priorisierung der Use-Cases.
 
