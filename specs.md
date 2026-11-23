@@ -26,13 +26,24 @@ NordBrew ist ein fiktiver B2B-Anbieter für Kaffeeversorgung am Arbeitsplatz in 
 
 ### 2.2 Beispiel-Produktkatalog (synthetische Demo-Daten)
 
-| Produkt / Service | Beschreibung / Zielgruppe | Kaufpreis netto | Miete / Servicepreis netto | Laufzeit / Verlängerung | Lagerbestand / Lieferzeit |
-| --- | --- | --- | --- | --- | --- |
-| NB Compact 20 | Kaffeevollautomat für Büros mit ca. 10–25 Mitarbeitenden | 2.490 € | 89 € / Monat | Miete: 36 Monate | 12 Geräte |
-| NB Office 50 | Kaffeevollautomat für ca. 25–60 Mitarbeitende | 4.990 € | 169 € / Monat | Miete: 36 Monate | 4 Geräte |
-| NB Pro 100 | Gerät für größere Standorte | 8.900 € | 299 € / Monat | Miete: 36 Monate | 0 Geräte; Lieferzeit laut Demo-Daten: 21 Tage |
-| NordBrew Espresso Blend | 1-kg-Bohnenpaket | 21,90 € / Packung | — | — | 340 Packungen |
-| Service Plus | Wartung und bevorzugter Support | — | 39 € / Monat je Gerät | Jährliche Verlängerung gemäß Mustervertrag | — |
+Führende Quelle ist das Spreadsheet „NordBrew – Produktkatalog“, Blatt `Produkte`. Alle Preise sind netto.
+
+| ID | Produkt / Service | Kategorie | Kaufpreis | Miete / Monat | Service / Monat | Einheit | Verfügbar |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PR-001 | NB Compact 20 | Kaffeevollautomat, 10–25 Personen | 2.490,00 € | 89,00 € | — | Gerät | 10 von 12 |
+| PR-002 | NB Office 50 | Kaffeevollautomat, 25–60 Personen | 4.990,00 € | 169,00 € | — | Gerät | 4 von 4 |
+| PR-003 | NB Pro 100 | Kaffeevollautomat, 60–120 Personen | 8.900,00 € | 299,00 € | — | Gerät | 0; Lieferzeit 21 Tage |
+| PR-010 | NordBrew Espresso Blend | Bohnen, kräftig | 21,90 € | — | — | Packung (1 kg) | 292 von 340 |
+| PR-011 | NordBrew Crema Mild | Bohnen, mild | 19,90 € | — | — | Packung (1 kg) | 160 von 180 |
+| PR-012 | NordBrew Bio Fair | Bohnen, Bio und Fairtrade | 26,50 € | — | — | Packung (1 kg) | 52 von 64; unter Mindestbestand |
+| PR-020 | Wartungsvertrag | Service | — | — | 39,00 € je Gerät | Gerät/Monat | — |
+| PR-030 | Filterpatrone | Zubehör | 34,50 € | — | — | Stück | 82 von 96 |
+| PR-031 | Reinigungstabletten | Zubehör | 28,90 € | — | — | Dose (100 Stück) | 32 von 38 |
+| PR-032 | Milchsystem-Reiniger | Zubehör | 16,40 € | — | — | Flasche (1 l) | 44 von 52 |
+| PR-033 | Untergestell NB | Zubehör | 289,00 € | — | — | Stück | 7 von 9 |
+| PR-034 | Festwasseranschluss-Set | Zubehör | 149,00 € | — | — | Set | 18 von 22 |
+
+Der Wartungsvertrag umfasst quartalsweise Wartung und Reinigung sowie Reparaturen ohne Zusatzkosten, bei einer Mindestlaufzeit von 12 Monaten. Er ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet „NordBrew – Lagerbestand“; die Differenz ist für Aufträge reserviert.
 
 ### 2.3 Beispielkunden und konkrete Geschäftssituation
 
