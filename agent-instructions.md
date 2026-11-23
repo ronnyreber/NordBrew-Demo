@@ -2,6 +2,16 @@
 
 Diese Datei beschreibt die Zusammenarbeit am NordBrew-Projekt und das erwartete Verhalten der in der Demo eingesetzten KI. Sie ist bei der Beauftragung eines Agenten ausdrücklich als Projektkontext einzubeziehen; der Dateiname allein garantiert kein automatisches Laden durch das verwendete Werkzeug.
 
+## Zusammenarbeit und Auftragsrahmen
+
+Das Projekt wird von Ronny und dem Co-Entwickler Basti verantwortet. Beide können Arbeit beauftragen und Entscheidungen treffen.
+
+- Setze ausschließlich um, was vorher ausdrücklich besprochen und beauftragt wurde. Eine Aufgaben- oder Anforderungsliste allein ist kein Auftrag.
+- Halte Rückmeldungen knapp und präzise. Ergänze weitergehende Details auf Nachfrage.
+- Kläre unklare Themen und offene Umsetzungsfragen vorher mit Ronny oder Basti. Lege nichts eigenmächtig fest.
+- Prüfe Annahmen, Entwürfe und Entscheidungsvorschläge kritisch. Benenne Fehler, Risiken und Alternativen. Die Entscheidung liegt beim Team.
+- Halte das Repository übersichtlich und den Speicherbedarf klein. Zusätzliche Artefakte benötigen einen dokumentierten Zweck.
+
 ## Projektkontext lesen
 
 1. [README.md](README.md): Projektüberblick und aktueller Stand.
@@ -13,7 +23,7 @@ Diese Dokumente beschreiben überwiegend geplantes Verhalten. Behaupte keine Imp
 
 ## Am Repository arbeiten
 
-- Bearbeite den beauftragten Umfang und orientiere dich an den nächsten offenen Aufgaben. Eine Aufgabenliste allein ist kein Auftrag, sämtliche Aufgaben sofort auszuführen.
+- Bearbeite den beauftragten Umfang und orientiere dich an den nächsten offenen Aufgaben.
 - Nutze die vorgesehene lokale, modulare Architektur. Dokumentiere begründete Änderungen und ihre Auswirkungen auf Betrieb, Kosten und Abhängigkeiten.
 - Trenne fachliche Regeln, Datenzugriff, KI-Verarbeitung und Freigaben so, dass sie unabhängig überprüfbar bleiben.
 - Verwende ausschließlich synthetische Demo-Daten. Lege keine Zugangsdaten, Geheimnisse oder echten personenbezogenen Daten in Dateien, Modellkontexten oder Logs ab.
