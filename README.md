@@ -16,6 +16,7 @@ Das Projekt befindet sich in der Konzeptphase. Die Anforderungen und nächsten A
 | [tasks.md](tasks.md) | Nächste Aufgaben, offene Entscheidungen, Ausbauphasen und Abnahmekriterien |
 | [constitutions.md](constitutions.md) | Verbindliche Projektgrundsätze zu Datenschutz, Kontrolle, Berechtigungen und Qualität |
 | [agent-instructions.md](agent-instructions.md) | Arbeitsanweisungen für KI-Agenten und Regeln für die KI-Verarbeitung in der Demo |
+| [website/](website/README.md) | Website mit Anfrage- und Bestellformular als Eingangsquelle der Demo; noch nicht umgesetzt |
 
 ## Geplante technische Grundlage
 
