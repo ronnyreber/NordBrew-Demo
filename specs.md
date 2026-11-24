@@ -26,53 +26,27 @@ NordBrew ist ein fiktiver B2B-Anbieter für Kaffeeversorgung am Arbeitsplatz in 
 
 ### 2.2 Beispiel-Produktkatalog (synthetische Demo-Daten)
 
-Führende Quelle ist das Spreadsheet „NordBrew – Produktkatalog“, Blatt `Produkte`. Alle Preise sind netto.
+Führende und einzige Quelle ist das Blatt `Produkte` im Spreadsheet [NordBrew – Produktkatalog](https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=1740658468). Preise und Produkte werden dort gepflegt und hier bewusst nicht wiederholt.
 
-| ID     | Produkt / Service       | Kategorie                          | Kaufpreis  | Miete / Monat | Service / Monat  | Einheit          | Verfügbar                       |
-| ------ | ----------------------- | ---------------------------------- | ---------- | ------------- | ---------------- | ---------------- | ------------------------------- |
-| PR-001 | NB Compact 20           | Kaffeevollautomat, 10–25 Personen  | 2.490,00 € | 89,00 €       | —                | Gerät            | 10 von 12                       |
-| PR-002 | NB Office 50            | Kaffeevollautomat, 25–60 Personen  | 4.990,00 € | 169,00 €      | —                | Gerät            | 4 von 4                         |
-| PR-003 | NB Pro 100              | Kaffeevollautomat, 60–120 Personen | 8.900,00 € | 299,00 €      | —                | Gerät            | 0; Lieferzeit 21 Tage           |
-| PR-010 | NordBrew Espresso Blend | Bohnen, kräftig                    | 21,90 €    | —             | —                | Packung (1 kg)   | 292 von 340                     |
-| PR-011 | NordBrew Crema Mild     | Bohnen, mild                       | 19,90 €    | —             | —                | Packung (1 kg)   | 160 von 180                     |
-| PR-012 | NordBrew Bio Fair       | Bohnen, Bio und Fairtrade          | 26,50 €    | —             | —                | Packung (1 kg)   | 52 von 64; unter Mindestbestand |
-| PR-020 | Wartungsvertrag         | Service                            | —          | —             | 39,00 € je Gerät | Gerät/Monat      | —                               |
-| PR-030 | Filterpatrone           | Zubehör                            | 34,50 €    | —             | —                | Stück            | 82 von 96                       |
-| PR-031 | Reinigungstabletten     | Zubehör                            | 28,90 €    | —             | —                | Dose (100 Stück) | 32 von 38                       |
-| PR-032 | Milchsystem-Reiniger    | Zubehör                            | 16,40 €    | —             | —                | Flasche (1 l)    | 44 von 52                       |
-| PR-033 | Untergestell NB         | Zubehör                            | 289,00 €   | —             | —                | Stück            | 7 von 9                         |
-| PR-034 | Festwasseranschluss-Set | Zubehör                            | 149,00 €   | —             | —                | Set              | 18 von 22                       |
+Der Katalog umfasst drei Kaffeevollautomaten für 10 bis 25, 25 bis 60 und 60 bis 120 Personen, jeweils zum Kauf oder zur Miete, drei Bohnensorten im 1-kg-Paket, den Wartungsvertrag als Servicepaket je Gerät und Monat sowie fünf Zubehörartikel. Je Zeile sind Kaufpreis, Monatsmiete, Servicepreis, Einheit und verfügbarer Bestand hinterlegt; alle Preise sind netto.
 
-Der Wartungsvertrag ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet „NordBrew – Lagerbestand“; die Differenz ist für Aufträge reserviert.
+Der Wartungsvertrag ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet [NordBrew – Lagerbestand](https://docs.google.com/spreadsheets/d/demo-file-bb7f8921c4/edit); die Differenz ist für Aufträge reserviert.
 
 **Leistungsinhalt des Wartungsvertrags.** Der Vertrag läuft 12 Monate und wird beim Kauf von Geräten abgeschlossen. NordBrew wartet in dieser Zeit alle vom Kunden gekauften Kaffeevollautomaten quartalsweise, also viermal je Vertragsjahr, mit Reinigung und Kalibrierung. Zusätzlich ist eine Reparatur je Vertragsjahr kostenfrei, sofern der Schaden nicht mutwillig herbeigeführt wurde. Jeder Reparaturauftrag wird angenommen und vor Ort eingeschätzt. Entscheidet der Techniker auf mutwillige Beschädigung, wird die Reparatur dem Kunden in Rechnung gestellt; die Entscheidung wird mit Begründung am Gerät dokumentiert.
 
 **Miete statt Servicepaket.** Bei Mietverträgen bleibt das Gerät Eigentum von NordBrew. Die quartalsweise Wartung ist deshalb Teil der Miete und wird nicht zusätzlich berechnet; ein Wartungsvertrag wird für Mietgeräte nicht abgeschlossen. In den Vertragsdaten tragen Mietverträge den Wert `in Miete enthalten` und einen Serviceanteil von 0,00 €.
 
-**Rentabilität der Mietverträge.** Über eine Mindestlaufzeit von 36 Monaten, gerechnet mit dem günstigsten Einkaufspreis, zwölf Wartungsterminen zu angenommenen 70 € internen Kosten und einer Reparatur zu angenommenen 250 €:
-
-| Gerät | Mietumsatz 36 Monate | Einkauf | Wartung und Reparatur | Deckungsbeitrag | mit Höchstrabatt |
-| --- | --- | --- | --- | --- | --- |
-| NB Compact 20 | 3.204 € | 1.420 € | 1.090 € | 694 € (22 %) | 534 € (18 %, RM-01) |
-| NB Office 50 | 6.084 € | 2.890 € | 1.090 € | 2.104 € (35 %) | 1.496 € (27 %, RM-02) |
-| NB Pro 100 | 10.764 € | 5.240 € | 1.090 € | 4.434 € (41 %) | 3.358 € (35 %, RM-02) |
+**Rentabilität der Mietverträge.** Geprüft am 23. November 2026 für alle drei Geräte: Mietumsatz über die Mindestlaufzeit von 36 Monaten gegen den günstigsten Einkaufspreis aus dem Blatt `Einkaufspreise`, zwölf Wartungstermine zu angenommenen 70 € internen Kosten und eine Reparatur zu angenommenen 250 €. Ergebnis: Deckungsbeiträge zwischen 22 % und 41 %, bei Ausschöpfung des jeweils höchsten zulässigen Rabatts zwischen 18 % und 35 %.
 
 Alle drei Geräte tragen sich damit, und der Restwert für eine erneute Vermietung nach Vertragsende ist nicht eingerechnet. Empfindlich ist allein der NB Compact 20: bei Höchstrabatt liegt die Grenze bei etwa 114 € internen Kosten je Wartungstermin. Liegt der tatsächliche Aufwand darüber, ist die Monatsmiete anzuheben. Der angenommene Satz von 70 € je Termin ist noch zu bestätigen.
 
 ### 2.2.1 Rabattmatrix
 
-Die Rabattregeln liegen im Blatt `Rabatte` desselben Spreadsheets, damit Preise und Preisgrenzen gemeinsam gepflegt werden. Sie sind Daten, keine Konstanten im Workflow: `max_rabatt` begrenzt den Rabatt, `freigabe_ab` legt fest, ab welchem Rabatt eine Freigabe nötig ist, und `freigabe_rolle` nennt die zuständige Rolle.
+Die Rabattregeln liegen im Blatt [Rabatte](https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=301) desselben Spreadsheets, damit Preise und Preisgrenzen gemeinsam gepflegt werden. Die geltenden Werte stehen dort; hier ist nur die Systematik beschrieben. Sie sind Daten, keine Konstanten im Workflow: `max_rabatt` begrenzt den Rabatt, `freigabe_ab` legt fest, ab welchem Rabatt eine Freigabe nötig ist, und `freigabe_rolle` nennt die zuständige Rolle.
 
 Alle Regeln knüpfen an dasselbe Merkmal an: das Auftragsvolumen netto einer Bestellung. Bei Kauf ist das der Kaufpreis der bestellten Geräte, bei Miete die monatliche Nettomiete multipliziert mit der Laufzeit von mindestens 36 Monaten. Damit muss der Workflow nicht zwischen Kauf und Miete unterscheiden. Der gewährte Rabatt wirkt auf die jeweilige Preisbasis, bei Miete also auf die Monatsmiete.
 
-| Regel | Gilt für | Auftragsvolumen | Max. Rabatt | Freigabe ab | Freigabe durch |
-| --- | --- | --- | --- | --- | --- |
-| RM-01 | Automaten oder gemischte Bestellung | unter 5.000 € | 5 % | 5 % | Teamleitung Sales |
-| RM-02 | Automaten oder gemischte Bestellung | 5.000 bis 15.000 € | 10 % | 5 % | Teamleitung Sales |
-| RM-03 | Automaten oder gemischte Bestellung | über 15.000 € | 15 % | 5 % | Geschäftsführung |
-| RM-04 | Bohnen ohne Automaten | 400 bis 999,99 € | 3 % | 5 % | Teamleitung Sales |
-| RM-05 | Bohnen ohne Automaten | 1.000 bis 1.999,99 € | 8 % | 5 % | Teamleitung Sales |
-| RM-06 | Bohnen ohne Automaten | ab 2.000 € | 12 % | 5 % | Geschäftsführung |
+Die Matrix führt sechs Regeln: RM-01 bis RM-03 für Bestellungen mit Automaten, RM-04 bis RM-06 für reine Bohnenbestellungen, jeweils mit steigendem Höchstrabatt je Volumenstufe.
 
 Die Regelauswahl folgt der Zusammensetzung der Bestellung: Enthält sie mindestens einen Automaten, zählt das gesamte Auftragsvolumen einschließlich Bohnen und Zubehör, und es greifen RM-01 bis RM-03. Enthält sie ausschließlich Bohnen, greifen RM-04 bis RM-06. Die Spalten `auftragsvolumen_von` und `auftragsvolumen_bis` machen die Grenzen maschinell auswertbar, sodass die Regelauswahl ohne Auslegung des Bedingungstexts erfolgt. Unterhalb von 400 € bei reinen Bohnenbestellungen greift keine Regel; es gilt der Listenpreis.
 
@@ -88,28 +62,19 @@ Der Assistent erkennt den Bedarf und gleicht ihn mit dem Katalog ab: Zwei NB Off
 
 ### 2.4 Weitere simulierte Datensätze
 
-Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bewusst so gewählt, dass Arbeitsmengen zur Personalstärke passen: 56 Verträge mit 83 Geräten ergeben bei quartalsweiser Wartung etwa 17 Termine pro Techniker und Quartal, 120 Accounts etwa 24 Accounts je Sales-Mitarbeitenden. Alle Namen und Kontaktdaten sind synthetisch; E-Mail-Domains enden auf `-demo.example`.
+Der Datenbestand ist auf 17 Mitarbeitende ausgelegt. Die Größenordnung ist bewusst so gewählt, dass Arbeitsmengen zur Personalstärke passen: Die Verträge und installierten Geräte ergeben bei quartalsweiser Wartung rund 17 Termine pro Techniker und Quartal, die Accounts etwa 24 je Sales-Mitarbeitenden. Alle Namen und Kontaktdaten sind synthetisch; E-Mail-Domains enden auf `-demo.example`. Die aktuellen Mengen stehen in den Tabellen selbst und werden hier nicht gespiegelt.
 
-**Angelegt am 23. November 2026** (Stichtag der Daten: 23. November 2026):
+**Angelegt am 23. November 2026** (Stichtag der Daten: 23. November 2026) im Drive-Ordner [NordBrew KI Demo](https://drive.google.com/drive/folders/demo-file-5edc8438f2):
 
-| Datensatz | Anzahl | Ablage |
-| --- | --- | --- |
-| Accounts über alle Phasen (40 Leads, 25 Opportunities, 50 Kunden, 5 verloren) | 120 | Kundendatenbank, Blatt `Accounts` |
-| Kontakte | 292 | Kundendatenbank, Blatt `Kontakte` |
-| Pipeline-Vorgänge | 26 | Kundendatenbank, Blatt `Pipeline` |
-| Verträge (Kauf und Miete) | 56 | Kundendatenbank, Blatt `Verträge` |
-| Installierte Geräte mit Wartungsstand | 83 | Kundendatenbank, Blatt `Geräte` |
-| Produkte und Services mit Kauf-, Miet- und Servicepreisen | 12 | Produktkatalog, Blatt `Produkte` |
-| Lagerartikel mit Mindestbestand und Nachbestellmenge | 13 | Lagerbestand, Blatt `Lagerbestand` |
-| Lieferanten und Hersteller | 8 | Lieferanten und Einkauf, Blatt `Lieferanten` |
-| Einkaufspreise je Lieferant und Produkt | 14 | Lieferanten und Einkauf, Blatt `Einkaufspreise` |
-| Rabattregeln mit Freigabegrenze und zuständiger Rolle | 6 | Produktkatalog, Blatt `Rabatte` |
-| Bestellungen mit Auftragsvolumen, Rabattregel und Freigabestand | 214 | Bestellhistorie, Blatt `Bestellungen` |
-| Bestellpositionen | 289 | Bestellhistorie, Blatt `Bestellpositionen` |
+- [NordBrew – Kundendatenbank](https://docs.google.com/spreadsheets/d/demo-file-e2cb7e63c9/edit) — [Accounts](https://docs.google.com/spreadsheets/d/demo-file-e2cb7e63c9/edit#gid=0) über alle Phasen von Lead bis verloren, [Kontakte](https://docs.google.com/spreadsheets/d/demo-file-e2cb7e63c9/edit#gid=101), [Pipeline](https://docs.google.com/spreadsheets/d/demo-file-e2cb7e63c9/edit#gid=102), [Verträge](https://docs.google.com/spreadsheets/d/demo-file-e2cb7e63c9/edit#gid=103) für Kauf und Miete sowie [Geräte](https://docs.google.com/spreadsheets/d/demo-file-e2cb7e63c9/edit#gid=104) mit Wartungsstand
+- [NordBrew – Produktkatalog](https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit) — [Produkte](https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=1740658468) mit Kauf-, Miet- und Servicepreisen und [Rabatte](https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=301) mit Freigabegrenze und zuständiger Rolle
+- [NordBrew – Lagerbestand](https://docs.google.com/spreadsheets/d/demo-file-bb7f8921c4/edit) — Lagerartikel mit Mindestbestand und Nachbestellmenge
+- [NordBrew – Lieferanten und Einkauf](https://docs.google.com/spreadsheets/d/demo-file-621e743cdc/edit) — [Lieferanten](https://docs.google.com/spreadsheets/d/demo-file-621e743cdc/edit#gid=861467366) und Hersteller sowie [Einkaufspreise](https://docs.google.com/spreadsheets/d/demo-file-621e743cdc/edit#gid=201) je Lieferant und Produkt
+- [NordBrew – Bestellhistorie](https://docs.google.com/spreadsheets/d/demo-file-96f9734ad1/edit) — [Bestellungen](https://docs.google.com/spreadsheets/d/demo-file-96f9734ad1/edit#gid=0) mit Auftragsvolumen, Rabattregel und Freigabestand sowie [Bestellpositionen](https://docs.google.com/spreadsheets/d/demo-file-96f9734ad1/edit#gid=401)
 
 **Noch nicht angelegt:** Kundendienst-Tickets, Aufgaben, Wissensdokumente, Bestandsbewegungen als Historie, Datenschutzrichtlinie und Produktdatenblätter.
 
-Die Bestellhistorie liegt im eigenen Spreadsheet „NordBrew – Bestellhistorie“ und ist in Kopf- und Positionsdaten getrennt. `bestellung_id` verbindet beide Blätter, `account_id` verweist auf die Kundendatenbank, `produkt_id` auf den Produktkatalog, `rabatt_regel` auf das Blatt `Rabatte` und `vertrag_id` bei Automatenbestellungen auf den zugehörigen Vertrag. Jeder Vertrag hat damit eine Bestellung als Ursprung; Verbrauchsmaterial wird ohne Vertragsbezug geführt. Die Historie umfasst 214 Bestellungen mit 289 Positionen über 50 Kundenaccounts, von März 2025 bis zum Stichtag, und ist über `rabatt_freigabe` auch für Auswertungen zur Rabattfreigabe nutzbar. Fachlich macht sie die Bestellungen je Kunde nachvollziehbar und wäre die Datenbasis für ein kundenseitiges Portal; für die Demo-Workflows ist ein solches Portal nicht vorgesehen.
+Die Bestellhistorie liegt in einem eigenen Spreadsheet und ist in Kopf- und Positionsdaten getrennt. `bestellung_id` verbindet beide Blätter, `account_id` verweist auf die Kundendatenbank, `produkt_id` auf den Produktkatalog, `rabatt_regel` auf das Blatt `Rabatte` und `vertrag_id` bei Automatenbestellungen auf den zugehörigen Vertrag. Jeder Vertrag hat damit eine Bestellung als Ursprung; Verbrauchsmaterial wird ohne Vertragsbezug geführt. Die Historie reicht von März 2025 bis zum Stichtag und deckt alle Bestandskunden ab; sie ist über `rabatt_freigabe` auch für Auswertungen zur Rabattfreigabe nutzbar. Fachlich macht sie die Bestellungen je Kunde nachvollziehbar und wäre die Datenbasis für ein kundenseitiges Portal; für die Demo-Workflows ist ein solches Portal nicht vorgesehen.
 
 Die Daten werden von einem Generator mit festem Startwert erzeugt, damit der Demo-Ausgangszustand reproduzierbar ist. Referentielle Integrität und Datumslogik werden dabei geprüft: kein Vertrag beginnt vor dem Erstkontakt, keine Installation vor dem Vertrag, keine Wartung vor der Installation, keine E-Mail-Adresse doppelt.
 
