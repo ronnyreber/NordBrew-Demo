@@ -42,6 +42,7 @@ Dateien im gemeinsamen NordBrew-Repository bearbeiten.
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
 | released | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel abgeschlossen |
+| released | governance-demo-foundation | `feature/governance-demo-foundation` | Codex | `.env.example`, `.gitignore`, `docker-compose.yml`, `admin/README.md`, `admin/db/01-schema.sql`, `admin/db/02-seed.sql`, `docs/shared-foundation.md`, `n8n/contracts/governance-check.v1.schema.json`, `n8n/contracts/governance-check.v1.examples.json`, `n8n/workflows/governance-check.json`, `tests/test_policy_matrix.sql`, `tests/test_contract.py` | 2026-11-24 | Gemeinsamer PostgreSQL-/n8n-/Test-Demo-Pack abgeschlossen |
 
 ## Statuswerte
 

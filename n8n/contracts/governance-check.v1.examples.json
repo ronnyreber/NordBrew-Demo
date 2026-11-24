@@ -1,0 +1,16 @@
+{
+  "allow": {
+    "version": "1",
+    "fixture_user": "sales-01",
+    "resource": "product_catalog",
+    "action": "read",
+    "context": {}
+  },
+  "deny": {
+    "version": "1",
+    "fixture_user": "admin-01",
+    "resource": "accounts",
+    "action": "read",
+    "context": {}
+  }
+}

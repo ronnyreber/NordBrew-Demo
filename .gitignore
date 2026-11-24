@@ -1,0 +1,5 @@
+# Local company-specific case overlay; do not commit private working context.
+/company-case.md
+/decision-workbench.html
+/grumpy-cube-business-model.html
+/.env
