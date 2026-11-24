@@ -70,3 +70,26 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 ## 9. Änderungen an den Grundsätzen
 
 Änderungen an dieser Constitution werden mit Begründung und Auswirkungen im Projektverlauf dokumentiert. Bei fachlichen Widersprüchen zwischen PRD und Constitution wird die betroffene Anforderung vor ihrer Umsetzung geklärt und in beiden Dokumenten konsistent angepasst. Eine Änderung der technischen Umsetzung allein hebt diese Grundsätze nicht auf.
+
+## 10. Gemeinsame Datei-Claims und Branch-Koordination
+
+- Vor jeder funktionalen Änderung wird ein eigener, korrekt benannter Branch angelegt:
+  `feature/<work-item-in-kebab-case>` für Features oder
+  `test/<test-case-id>-<kurzbeschreibung>` für Testfälle.
+- Vor dem ersten funktionalen Edit werden die konkret bearbeiteten Repository-Pfade in
+  [Agent Claims.md](Agent%20Claims.md) als `active` reserviert. Verzeichnisweite oder
+  unspezifische Claims sind nicht zulässig.
+- Der erste Commit eines Arbeitszweigs enthält ausschließlich den Claim. Er folgt dem
+  Format `chore(claim): claim <work-item-or-test-case> files` und wird vor Beginn der
+  eigentlichen Arbeit auf den Remote-Branch übertragen.
+- Vor der Arbeit werden `main` und die aktiven Remote-Branches synchronisiert und auf
+  überlappende aktive Claims geprüft. Ein aktiver Claim blockiert parallele Änderungen
+  an demselben Pfad.
+- Werden während der Arbeit weitere Dateien benötigt, werden sie vor ihrer Bearbeitung
+  in einem eigenen Claim-Commit ergänzt. Änderungen an fremden Claims werden nicht
+  stillschweigend übernommen.
+- Vor Merge oder Übergabe werden die Claim-Dateien freigegeben, Tests ausgeführt und
+  die Änderung gegen `main` geprüft. Ein Claim ist erst nach `released` oder `merged`
+  wieder verfügbar.
+- `Agent Claims.md` ist die verbindliche Koordinationsquelle für Dateiüberschneidungen;
+  lokale Annahmen oder uncommittete Änderungen ersetzen keinen Claim.
