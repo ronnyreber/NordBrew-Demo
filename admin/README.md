@@ -27,8 +27,19 @@ produktive Daten dürfen dabei nicht entfernt werden.
 
 ## n8n-Workflow
 
-`n8n/workflows/governance-check.json` wird in n8n importiert. Danach benötigt der
-Postgres-Node eine lokale n8n-Credential für die Datenbank `nordbrew`.
+Für den reproduzierbaren Phase-1-Start stehen zwei Scripts bereit:
+
+```bash
+./scripts/bootstrap-phase1.sh
+./scripts/smoke-phase1.sh
+```
+
+`bootstrap-phase1.sh` legt die lokale n8n-Credential aus den Compose-Umgebungsvariablen
+an, falls sie noch fehlt, und importiert den Workflow bei jedem Bootstrap reproduzierbar
+aktualisiert. Die Credential wird nicht ins Repository geschrieben.
+
+Der Workflow liegt als Export unter `n8n/workflows/governance-check.json` und verwendet
+die Credential `NordBrew PostgreSQL` für die Datenbank `nordbrew`.
 
 Der Webhook akzeptiert den Vertrag aus
 `n8n/contracts/governance-check.v1.schema.json`. Die Rolle wird über die synthetische
