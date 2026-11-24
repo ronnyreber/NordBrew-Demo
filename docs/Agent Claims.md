@@ -66,6 +66,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | n8n-mcp-reset | `feature/n8n-mcp-reset` | Codex | `.env.example`, `docker-compose.yml` | 2026-11-24 | n8n-Benutzerzugang zurückgesetzt; MCP-Zugriff für den lokalen Demo-Stack per Environment aktiviert |
 | released | direct-dev-integration | `feature/direct-dev-integration` | Codex | `README.md`, `docs/constitutions.md` | 2026-11-24 | Kontrollierter Merge nach `dev`; Pull Request für `dev` optional, Release-Regeln für `main` bleiben bestehen |
 | released | lead-intake | `feature/lead-intake` | Claude | `backend/n8n/contracts/lead-intake.v1.schema.json`, `backend/n8n/contracts/lead-intake.v1.examples.json`, `backend/n8n/workflows/lead-intake.json`, `tests/test_lead_contract.py`, `docs/lead-intake.md` | 2026-11-24 | Lead-Eingang gebaut; Workflow liegt als Entwurf in n8n, Google-Dienstkonto fehlt noch |
+| active | secrets-ordner | `feature/secrets-ordner` | Claude | `.gitignore`, `secrets/README.md` | 2026-11-24 | Ablage für Schlüsseldateien, Inhalt vom Versionsstand ausgenommen |
 
 ## Statuswerte
 
