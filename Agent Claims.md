@@ -43,6 +43,7 @@ Dateien im gemeinsamen NordBrew-Repository bearbeiten.
 | --- | --- | --- | --- | --- | --- | --- |
 | released | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel abgeschlossen |
 | released | governance-demo-foundation | `feature/governance-demo-foundation` | Codex | `.env.example`, `.gitignore`, `docker-compose.yml`, `admin/README.md`, `admin/db/01-schema.sql`, `admin/db/02-seed.sql`, `docs/shared-foundation.md`, `n8n/contracts/governance-check.v1.schema.json`, `n8n/contracts/governance-check.v1.examples.json`, `n8n/workflows/governance-check.json`, `tests/test_policy_matrix.sql`, `tests/test_contract.py` | 2026-11-24 | Gemeinsamer PostgreSQL-/n8n-/Test-Demo-Pack abgeschlossen |
+| active | phase-1-runtime-smoke | `feature/phase-1-runtime-smoke` | Codex | `Agent Claims.md`, `admin/README.md`, `docs/shared-foundation.md`, `n8n/workflows/governance-check.json`, `scripts/bootstrap-phase1.sh`, `scripts/smoke-phase1.sh`, `tests/test_contract.py` | 2026-11-24 | Reproduzierbarer n8n-Import und echter Governance-Smoke-Test |
 
 ## Statuswerte
 
