@@ -3,3 +3,11 @@
 /decision-workbench.html
 /grumpy-cube-business-model.html
 /.env
+
+# Zugangsdaten: Inhalt des secrets-Ordners bleibt lokal, nur die Erklaerung ist versioniert.
+/secrets/*
+!/secrets/README.md
+
+# Schluesseldateien von Dienstkonten, egal wo sie im Projekt landen.
+*service-account*.json
+*-serviceaccount*.json
