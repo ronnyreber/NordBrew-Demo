@@ -38,10 +38,10 @@ Für den reproduzierbaren Phase-1-Start stehen zwei Scripts bereit:
 an, falls sie noch fehlt, und importiert den Workflow bei jedem Bootstrap reproduzierbar
 aktualisiert. Die Credential wird nicht ins Repository geschrieben.
 
-Der Workflow liegt als Export unter `n8n/workflows/governance-check.json` und verwendet
+Der Workflow liegt als Export unter `backend/n8n/workflows/governance-check.json` und verwendet
 die Credential `NordBrew PostgreSQL` für die Datenbank `nordbrew`.
 
 Der Webhook akzeptiert den Vertrag aus
-`n8n/contracts/governance-check.v1.schema.json`. Die Rolle wird über die synthetische
+`backend/n8n/contracts/governance-check.v1.schema.json`. Die Rolle wird über die synthetische
 Fixture-Identität aus PostgreSQL ermittelt; ein frei gesetztes Rollenfeld des Clients wird
 nicht als Autorisierung akzeptiert.

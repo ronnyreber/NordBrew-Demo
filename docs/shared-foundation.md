@@ -1,6 +1,6 @@
 # Gemeinsame NordBrew-Basis
 
-Stand nach dem Synchronisations-Commit `8ae0891`; ergänzt um die Phase-1-Runtime-Abnahme.
+Gemeinsame technische Basis mit reproduzierbarer Phase-1-Runtime-Abnahme.
 
 ## Festgelegt
 
@@ -16,10 +16,10 @@ Stand nach dem Synchronisations-Commit `8ae0891`; ergänzt um die Phase-1-Runtim
 ## Diese Implementierung
 
 - `docker-compose.yml` startet PostgreSQL und n8n lokal.
-- `admin/db/01-schema.sql` definiert Rollen, Fixture-Nutzer, Ressourcen, Policies und Audit-Events.
-- `admin/db/02-seed.sql` enthält synthetische Rollen und erlaubte/verweigerte Zugriffsfälle für das Organigramm.
-- `n8n/contracts/` definiert den gemeinsamen Governance-Request.
-- `n8n/workflows/governance-check.json` bildet die n8n-Brücke ab.
+- `backend/admin/db/01-schema.sql` definiert Rollen, Fixture-Nutzer, Ressourcen, Policies und Audit-Events.
+- `backend/admin/db/02-seed.sql` enthält synthetische Rollen und erlaubte/verweigerte Zugriffsfälle für das Organigramm.
+- `backend/n8n/contracts/` definiert den gemeinsamen Governance-Request.
+- `backend/n8n/workflows/governance-check.json` bildet die n8n-Brücke ab.
 - `scripts/bootstrap-phase1.sh` importiert Credential und Workflow reproduzierbar.
 - `scripts/smoke-phase1.sh` prüft einen erlaubten und einen verweigerten Request samt Audit-Log.
 

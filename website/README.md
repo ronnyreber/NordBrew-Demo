@@ -1,6 +1,6 @@
 # Website
 
-Landingpage von NordBrew Coffee mit Anfrageformular (Aufgabe T-03 in [tasks.md](../tasks.md)). Next.js mit App Router und TypeScript, ohne weitere Laufzeitabhängigkeiten.
+Landingpage von NordBrew Coffee mit Anfrageformular (Aufgabe T-03 in [tasks.md](../docs/tasks.md)). Next.js mit App Router und TypeScript, ohne weitere Laufzeitabhängigkeiten.
 
 Zweck in der Demo: Eine abgeschickte Anfrage ist der Einstiegspunkt in die Lead-Verarbeitung (UC-01 und UC-02). In den synthetischen Kundendaten ist `Website-Formular` bereits als Lead-Quelle hinterlegt.
 
