@@ -1,6 +1,7 @@
 {
+  "id": "nordbrew-governance-v1",
   "name": "NordBrew · Governance Check v1",
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
@@ -43,12 +44,18 @@
       "name": "Load Policy",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      },
       "alwaysOutputData": true,
       "position": [-160, 0]
     },
     {
       "parameters": {
-        "jsCode": "const request = $('Validate Request').first().json.request;\nconst row = $input.first()?.json ?? {};\nconst correlation_id = crypto.randomUUID();\nlet decision = 'deny';\nlet scope = 'none';\nlet visible_fields = [];\nlet reason = 'Kein aktiver Benutzer oder keine passende Policy gefunden.';\nif (row.fixture_key && row.decision === 'allow') {\n  decision = 'allow';\n  scope = row.scope;\n  visible_fields = row.visible_fields ?? [];\n  reason = row.reason;\n} else if (row.fixture_key && row.reason) {\n  reason = row.reason;\n}\nreturn [{ json: { version: '1', correlation_id, fixture_user: request.fixture_user, role: row.role_key ?? null, resource: request.resource, action: request.action, decision, scope, visible_fields, reason, source: 'n8n-governance-check' } }];"
+        "jsCode": "const request = $('Validate Request').first().json.request;\nconst row = $input.first()?.json ?? {};\nconst hex = (length) => Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');\nconst correlation_id = `${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${hex(3)}-${hex(12)}`;\nlet decision = 'deny';\nlet scope = 'none';\nlet visible_fields = [];\nlet reason = 'Kein aktiver Benutzer oder keine passende Policy gefunden.';\nif (row.fixture_key && row.decision === 'allow') {\n  decision = 'allow';\n  scope = row.scope;\n  visible_fields = row.visible_fields ?? [];\n  reason = row.reason;\n} else if (row.fixture_key && row.reason) {\n  reason = row.reason;\n}\nreturn [{ json: { version: '1', correlation_id, fixture_user: request.fixture_user, role: row.role_key ?? null, resource: request.resource, action: request.action, decision, scope, visible_fields, reason, source: 'n8n-governance-check' } }];"
       },
       "id": "build-decision",
       "name": "Build Decision",
@@ -68,12 +75,18 @@
       "name": "Write Audit Event",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      },
       "position": [400, 0]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ $('Build Decision').first().json }}",
+        "responseBody": "={{ JSON.stringify($('Build Decision').first().json) }}",
         "options": {}
       },
       "id": "respond",
