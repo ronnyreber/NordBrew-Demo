@@ -6,17 +6,28 @@ Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage üb
 
 ## Projektstand
 
-Das Projekt befindet sich in der Konzeptphase. Die Anforderungen und nächsten Aufgaben sind dokumentiert; eine lauffähige Anwendung und eine Startanleitung liegen noch nicht vor. Alle Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
+Die gemeinsame Phase-1-Governance-Basis ist lokal reproduzierbar startbar; Website,
+fachliche Workflows und Ollama-Integration werden anschließend ausgebaut. Alle
+Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
+
+## Struktur
+
+- `docs/`: Projektgrundsätze, Anforderungen, Aufgaben und Agent-Koordination.
+- `backend/`: PostgreSQL-Schema/Fixtures und n8n-Verträge/Workflows.
+- `website/`: lokale Website als Eingangspunkt der Demo.
+- `scripts/` und `tests/`: reproduzierbarer Bootstrap, Smoke-Test und Vertragsprüfungen.
 
 ## Dokumentation
 
 | Datei                                          | Inhalt                                                                                     |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [specs.md](specs.md)                           | Geschäftsmodell, Demo-Daten, Use-Cases, Anforderungen, Architektur und Qualitätsmaßstäbe   |
-| [tasks.md](tasks.md)                           | Nächste Aufgaben, offene Entscheidungen, Ausbauphasen und Abnahmekriterien                 |
-| [constitutions.md](constitutions.md)           | Verbindliche Projektgrundsätze zu Datenschutz, Kontrolle, Berechtigungen und Qualität      |
-| [agent-instructions.md](agent-instructions.md) | Arbeitsanweisungen für KI-Agenten und Regeln für die KI-Verarbeitung in der Demo           |
-| [website/](website/README.md)                  | Website mit Anfrage- und Bestellformular als Eingangsquelle der Demo; noch nicht umgesetzt |
+| [docs/specs.md](docs/specs.md)                           | Geschäftsmodell, Demo-Daten, Use-Cases, Anforderungen, Architektur und Qualitätsmaßstäbe   |
+| [docs/tasks.md](docs/tasks.md)                           | Nächste Aufgaben, offene Entscheidungen, Ausbauphasen und Abnahmekriterien                 |
+| [docs/constitutions.md](docs/constitutions.md)           | Verbindliche Projektgrundsätze zu Datenschutz, Kontrolle, Berechtigungen und Qualität      |
+| [docs/agent-instructions.md](docs/agent-instructions.md) | Arbeitsanweisungen für KI-Agenten und Regeln für die KI-Verarbeitung in der Demo           |
+| [docs/shared-foundation.md](docs/shared-foundation.md)   | Gemeinsame technische Basis und Phase-1-Abnahme                                            |
+| [docs/Agent Claims.md](docs/Agent%20Claims.md)           | Gemeinsames Ledger für Datei-Claims und Branch-Koordination                                |
+| [website/](website/README.md)                  | Lokale Website mit Anfrage- und Bestellformular als Eingangsquelle der Demo              |
 
 ## Geplante technische Grundlage
 
@@ -24,6 +35,6 @@ Docker Desktop / Compose für die selbst betriebenen Dienste, n8n für Workflows
 
 ## Einstieg und Mitarbeit
 
-Lies zunächst die Projektgrundsätze und die Spezifikation. Die unmittelbar nächsten Schritte stehen am Anfang von tasks.md: offene Punkte im Team abstimmen, MVP-Umfang eingrenzen sowie Datenmodell und Berechtigungen entwerfen. KI-Agenten erhalten zusätzlich agent-instructions.md als Projektkontext.
+Lies zunächst die Projektgrundsätze und die Spezifikation. Die unmittelbar nächsten Schritte stehen am Anfang von [docs/tasks.md](docs/tasks.md): offene Punkte im Team abstimmen, MVP-Umfang eingrenzen sowie Datenmodell und Berechtigungen entwerfen. KI-Agenten erhalten zusätzlich [docs/agent-instructions.md](docs/agent-instructions.md) als Projektkontext.
 
 Das Portfolio soll Sales-/Revenue-Operations- und AI-Operations-Kompetenzen anhand reproduzierbarer Abläufe, nachvollziehbarer Entscheidungen und messbarer Prozessqualität zeigen.
