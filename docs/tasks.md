@@ -30,7 +30,7 @@ Die Phasen beschreiben den Ausbauumfang, nicht den Aufgabenstand. Berechtigungen
 | 1 · Fundament        | Docker, n8n, Ollama, Google Spreadsheets, Testdaten | Dienste erreichbar; Demo-Datensatz vorhanden       |
 | 2 · MVP              | E-Mail-Triage, Lead-Anlage, Aufgaben                | Ein Lead läuft reproduzierbar durch den Prozess    |
 | 3 · Sales-Prozess    | Angebot, Rabattfreigabe, Follow-up, Vertragsentwurf | Genehmigungen und Audit-Logs funktionieren         |
-| 4 · Wissensassistent | Produkt-/Bestandsabfragen, RAG, Quellen             | Aktuelle Fakten und Dokumentquellen unterscheidbar |
+| 4 · Wissensassistent | Produkt-/Bestandsabfragen über fünf Listen und Website; Vektorindex später | Aktuelle Fakten und Quellen unterscheidbar |
 | 5 · Governance       | RBAC, Zugriffstests, Datenschutzworkflow            | Unberechtigte Datenabfragen werden blockiert       |
 | 6 · Portfolio        | Live-Demo, Architektur, Metriken, Make-or-Buy       | Vorführbare Story und dokumentierte Grenzen        |
 
@@ -42,7 +42,7 @@ Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. T-02 kon
 
 - Benutzeranmeldung und technische Durchsetzung von RBAC.
 
-- Gewähltes Ollama-Modell, RAG-Ansatz und Hardware-/Leistungstests.
+- Für den späteren Ausbau: gewähltes Ollama-Modell, Vektorindex/RAG-Ansatz und Hardware-/Leistungstests.
 
 - Art der simulierten E-Mail-, WhatsApp- und Signaturintegrationen.
 

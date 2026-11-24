@@ -10,6 +10,8 @@ Gemeinsame technische Basis mit reproduzierbarer Phase-1-Runtime-Abnahme.
 - Die erste technische Grundlage ist Website-/Mitarbeiter-Compliance.
 - PostgreSQL übernimmt die sichere Audit- und Governance-Schicht.
 - Google Sheets bleiben die fachliche Arbeitsoberfläche für strukturierte Geschäftsdaten.
+- Der Wissens-MVP nutzt die fünf strukturierten Listen aus `specs.md` sowie die Website als Eingangs- und Bedienoberfläche.
+- Ein Vektorindex und RAG für unstrukturierte Wissensdokumente sind bewusst nicht Teil des MVP.
 - Berechtigungen werden serverseitig und deterministisch geprüft.
 - Der Admin erhält keinen pauschalen Zugriff auf fachliche Kundendaten.
 
@@ -40,4 +42,5 @@ PostgreSQL die Policy auswertet und genau beide Testentscheidungen im Audit-Log 
 - Neukundenprüfung nach UC-11
 - Ollama im fachlichen Workflow
 - vollständiges CRM-Datenmodell und Google-Sheets-Anbindung
+- Vektorindex/RAG für unstrukturierte Wissensdokumente
 - Reporting-Dashboard und Performance-Reports
