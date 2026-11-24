@@ -64,6 +64,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | scripts-windows-kompatibel | `feature/scripts-windows-kompatibel` | Claude | `scripts/bootstrap-phase1.sh`, `scripts/smoke-phase1.sh` | 2026-11-24 | Phase-1-Skripte unter Windows mit Git Bash lauffaehig gemacht; python3 bleibt Voraussetzung |
 | merged | website-kleine-firmen | `feature/website-kleine-firmen` | Claude | `website/lib/empfehlung.ts` | 2026-11-24 | Auswahlstufe unter 10 Mitarbeitende im Anfrageformular |
 | released | n8n-mcp-reset | `feature/n8n-mcp-reset` | Codex | `.env.example`, `docker-compose.yml` | 2026-11-24 | n8n-Benutzerzugang zurückgesetzt; MCP-Zugriff für den lokalen Demo-Stack per Environment aktiviert |
+| released | direct-dev-integration | `feature/direct-dev-integration` | Codex | `README.md`, `docs/constitutions.md` | 2026-11-24 | Kontrollierter Merge nach `dev`; Pull Request für `dev` optional, Release-Regeln für `main` bleiben bestehen |
 
 ## Statuswerte
 
