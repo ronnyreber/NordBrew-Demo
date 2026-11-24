@@ -52,13 +52,13 @@ Die Regelauswahl folgt der Zusammensetzung der Bestellung: Enthält sie mindeste
 
 Auf den Wartungsvertrag wird kein Rabatt gewährt. Der Preis ist über alle Verträge konstant, damit Serviceumsatz und Leistungsumfang vergleichbar bleiben. Auch für Zubehör besteht keine eigene Regel: Zubehör zählt in gemischten Bestellungen in das Auftragsvolumen, als reine Zubehörbestellung bleibt es rabattfrei.
 
-Anwendung auf das Demoszenario: Zwei NB Office 50 ergeben 9.980 € netto und fallen damit unter RM-02. Der Wunsch nach 10 % liegt innerhalb des zulässigen Höchstrabatts, überschreitet aber die Freigabegrenze von 5 % und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales.
+Anwendung auf das Demoszenario: Zwei NB Office 50 zum Kauf liegen mit ihrem Auftragsvolumen in der mittleren Stufe und fallen damit unter RM-02. Der Wunsch nach 10 % liegt innerhalb des zulässigen Höchstrabatts, überschreitet aber die Freigabegrenze von 5 % und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales.
 
 ### 2.3 Beispielkunden und konkrete Geschäftssituation
 
 Kunde: SpreeWorks Coworking GmbH (fiktiv), zwei Standorte mit insgesamt 85 Nutzenden. Kontakt: Lea Berger, Office Management (fiktiv). Anfrage: „Wir benötigen bis zum 15. Januar zwei Maschinen für je ca. 40 Personen, inklusive Wartung und Bohnenlieferung. Können Sie 10 % Rabatt anbieten?“
 
-Der Assistent erkennt den Bedarf und gleicht ihn mit dem Katalog ab: Zwei NB Office 50 sind aus dem simulierten Lagerbestand von vier Stück lieferbar. Listenpreis für zwei Kaufgeräte: 9.980 € netto, zuzüglich optionaler Leistungen. Die Anfrage nach 10 % Rabatt überschreitet die angenommene Freigabegrenze von 5 % für Sales und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales. Erst nach Freigabe wird ein Angebotsentwurf erstellt. Preise, Rabatte, Lieferzeiten und Steuern werden über Regeln und Datenbankwerte berechnet, nicht vom LLM erfunden.
+Der Assistent erkennt den Bedarf und gleicht ihn mit dem Katalog ab: Zwei NB Office 50 sind aus dem simulierten Lagerbestand lieferbar. Der Angebotswert ergibt sich aus dem Kaufpreis je Gerät laut [Produktkatalog](https://docs.google.com/spreadsheets/d/1z0JVw4XCQ3pHmGwXxihLTwf1lkQg3e7V6tOeTn79MP0/edit#gid=1740658468), zuzüglich optionaler Leistungen. Die Anfrage nach 10 % Rabatt überschreitet die angenommene Freigabegrenze von 5 % für Sales und erzeugt deshalb eine Genehmigungsaufgabe für die Teamleitung Sales. Erst nach Freigabe wird ein Angebotsentwurf erstellt. Preise, Rabatte, Lieferzeiten und Steuern werden über Regeln und Datenbankwerte berechnet, nicht vom LLM erfunden.
 
 ### 2.4 Weitere simulierte Datensätze
 
@@ -168,17 +168,29 @@ Ablauf: Genehmigtes Angebot mit geprüfter Vorlage in einen Vertragsentwurf übe
 
 Kontrolle: Rechtliche Prüfung und Unterschrift bleiben bei zuständigen Personen.
 
+#### UC-07 · Wissensassistent
+
+Ablauf: Fragen zu Produkten, Richtlinien, Kunden und Aufgaben beantworten; Quellen anzeigen.
+
+Kontrolle: RAG für Dokumente; aktuelle Preise und Bestände direkt aus Datenbank.
+
+### Mittlere Priorität
+
 #### UC-06 · Follow-up
 
 Ablauf: Offene Angebote erkennen und nach definierten Fristen Erinnerungsvorschläge erzeugen.
 
 Kontrolle: Kontaktpräferenzen und zulässige Kommunikationswege prüfen; Versandfreigabe.
 
-#### UC-07 · Wissensassistent
+#### UC-08 · Aufgabenmanagement
 
-Ablauf: Fragen zu Produkten, Richtlinien, Kunden und Aufgaben beantworten; Quellen anzeigen.
+Ablauf: Mitarbeiter fragt KI-Assistent ob er eine Aufgabe für ihn erstellen kann ggf. mit Zuordnung zum Kunden.
 
-Kontrolle: RAG für Dokumente; aktuelle Preise und Bestände direkt aus Datenbank.
+#### UC-10 · Genehmigungsworkflow
+
+Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
+
+Kontrolle: Geschäftsregeln außerhalb des LLM erzwingen.
 
 #### UC-11 · Compliance-Prüfung Neukunden
 
@@ -198,17 +210,17 @@ Ablauf: Lagerbestände gegen definierte Mindestbestände prüfen und bei Untersc
 
 Kontrolle: Mindestbestände und Bestellmengen aus Regeln und Datenbankwerten; Bestellung an Lieferanten erst nach Freigabe des Einkaufs.
 
-#### UC-15 · Kundendienst-Tickets
-
-Ablauf: Eingehende Serviceanfragen von Bestandskunden klassifizieren, dem Vertrag und Gerät zuordnen, den Leistungsanspruch feststellen und einen Antwortentwurf erzeugen.
-
-Kontrolle: Leistungsanspruch aus Vertragsdaten, nicht aus dem Modell; Versandfreigabe durch den Kundendienst; Unsicherheitsfälle eskalieren.
-
 #### UC-16 · Wartungs- und Einsatzplanung
 
 Ablauf: Fällige Quartalswartungen und spontane Reparaturaufträge erkennen, zu Einsatzaufträgen bündeln und Technikern mit Termin und Standort zuweisen.
 
 Kontrolle: Fälligkeiten und Zuständigkeiten regelbasiert ermitteln; Terminbestätigung gegenüber Kunden nach Freigabe; Techniker sehen keine kaufmännischen Konditionen.
+
+#### UC-17 · Ersatzgeräte, Reparaturen und Retouren
+
+Ablauf: Gerätedefekt aufnehmen, Ersatzgerät aus dem Bestand reservieren, Rücktransport zum Hersteller und Wiedereingang nachvollziehbar dokumentieren.
+
+Kontrolle: Gerätestatus und Bestandsbewegungen deterministisch führen; Zuordnung von Gerät, Standort und Vertrag prüfen.
 
 #### UC-18 · Kündigung, Storno und Reakquise
 
@@ -221,24 +233,6 @@ Kontrolle: Fristen und Vertragsstatus aus der Datenbank; Kündigungseingang wird
 Ablauf: Workflow-Durchläufe, Fehler, Laufzeiten und Freigabestände auswerten, einen Tagesreport für die Administration erzeugen und bei Störungen unmittelbar benachrichtigen.
 
 Kontrolle: Reports enthalten möglichst wenige personenbezogene Inhalte; Störungsmeldungen sind von Tagesreports getrennt und dürfen nicht durch Wiederholungsversuche vervielfacht werden.
-
-### Mittlere Priorität
-
-#### UC-08 · Aufgabenmanagement
-
-Ablauf: Mitarbeiter fragt KI-Assistent ob er eine Aufgabe für ihn erstellen kann ggf. mit Zuordnung zum Kunden.
-
-#### UC-10 · Genehmigungsworkflow
-
-Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
-
-Kontrolle: Geschäftsregeln außerhalb des LLM erzwingen.
-
-#### UC-17 · Ersatzgeräte, Reparaturen und Retouren
-
-Ablauf: Gerätedefekt aufnehmen, Ersatzgerät aus dem Bestand reservieren, Rücktransport zum Hersteller und Wiedereingang nachvollziehbar dokumentieren.
-
-Kontrolle: Gerätestatus und Bestandsbewegungen deterministisch führen; Zuordnung von Gerät, Standort und Vertrag prüfen.
 
 #### UC-20 · Team-Performance-Report
 
@@ -265,6 +259,12 @@ Kontrolle: Identitätsprüfung, Ausnahmen, Fristen und Freigaben; keine ungeprü
 Ablauf: Konditionen bestehender Lieferanten gegenüberstellen, Verhandlungsspielraum aufzeigen und Anfragen an mögliche neue Lieferanten vorbereiten.
 
 Kontrolle: Nur dokumentierte Konditionen verwenden; keine erfundenen Preise oder Lieferzeiten; externer Versand nur nach Freigabe.
+
+#### UC-15 · Kundendienst-Tickets
+
+Ablauf: Eingehende Serviceanfragen von Bestandskunden klassifizieren, dem Vertrag und Gerät zuordnen, den Leistungsanspruch feststellen und einen Antwortentwurf erzeugen.
+
+Kontrolle: Leistungsanspruch aus Vertragsdaten, nicht aus dem Modell; Versandfreigabe durch den Kundendienst; Unsicherheitsfälle eskalieren.
 
 ## 6. End-to-End-Demoszenario
 

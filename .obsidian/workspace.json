@@ -13,58 +13,13 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "specs.md",
+                "file": "README.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "specs"
-            },
-            "group": "a98430bbe9afea1c"
-          }
-        ]
-      },
-      {
-        "id": "14391e0316fc0488",
-        "type": "tabs",
-        "children": [
-          {
-            "id": "11b73bdb333337ee",
-            "type": "leaf",
-            "state": {
-              "type": "localgraph",
-              "state": {
-                "file": "specs.md",
-                "options": {
-                  "collapse-filter": true,
-                  "search": "",
-                  "localJumps": 1,
-                  "localBacklinks": true,
-                  "localForelinks": true,
-                  "localInterlinks": false,
-                  "showTags": false,
-                  "showAttachments": false,
-                  "hideUnresolved": false,
-                  "collapse-color-groups": true,
-                  "colorGroups": [],
-                  "collapse-display": true,
-                  "showArrow": false,
-                  "textFadeMultiplier": 0,
-                  "nodeSizeMultiplier": 1,
-                  "lineSizeMultiplier": 1,
-                  "collapse-forces": true,
-                  "centerStrength": 0.518713248970312,
-                  "repelStrength": 10,
-                  "linkStrength": 1,
-                  "linkDistance": 250,
-                  "scale": 1,
-                  "close": true
-                }
-              },
-              "icon": "lucide-git-fork",
-              "title": "Graph von specs"
-            },
-            "group": "a98430bbe9afea1c"
+              "title": "README"
+            }
           }
         ]
       }
@@ -235,6 +190,10 @@
   },
   "active": "788318531ee00968",
   "lastOpenFiles": [
+    "specs.md.tmp.5000.c97cf50a87de",
+    "specs.md.tmp.5000.cbe5a3d1fa7a",
+    "specs.md",
+    "README.md",
     "specs.md.tmp.5000.b25e9bbc014b",
     "specs.md.tmp.5000.abf2b9a03b2e",
     "specs.md.tmp.5000.540a5bb47c24",
@@ -244,11 +203,7 @@
     "specs.md.tmp.5000.d634a442998c",
     "specs.md.tmp.5000.ac00748ee2f3",
     "sedlulrHt",
-    "tasks.md.tmp.5000.6d2bda22b3cf",
-    "specs.md.tmp.5000.4cd0599af24a",
     "tasks.md",
-    "specs.md",
-    "README.md",
     "constitutions.md",
     "agent-instructions.md",
     "Willkommen.md"
