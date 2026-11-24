@@ -1,0 +1,24 @@
+export function Kopfzeile() {
+  return (
+    <header className="kopf">
+      <div className="bahn kopf__bahn">
+        <a className="marke" href="#start">
+          <span className="marke__zeichen" aria-hidden="true">
+            ◕
+          </span>
+          NordBrew
+        </a>
+        <nav className="navigation" aria-label="Hauptnavigation">
+          <a href="#vollautomaten">Vollautomaten</a>
+          <a href="#angebot">Miete</a>
+          <a href="#angebot">Bohnen</a>
+          <a href="#angebot">Zubehör</a>
+          <a href="#angebot">Service</a>
+        </nav>
+        <a className="knopf knopf--klein" href="#anfrage">
+          Anfrage stellen
+        </a>
+      </div>
+    </header>
+  );
+}

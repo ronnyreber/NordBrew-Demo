@@ -1,0 +1,690 @@
+/* Farben und Masse stammen aus website/design-vorlage-landingpage-high-resolution.png. */
+
+:root {
+  --sand: #f7f5f0;
+  --weiss: #ffffff;
+  --dunkelgruen: #15241e;
+  --gruen-karte: #1e3229;
+  --gruen-kachel: #233a30;
+  --rost: #a4522a;
+  --rost-hell: #b4623a;
+  --badge: #e2ded4;
+  --text: #15241e;
+  --text-leise: #4a5a53;
+  --text-invers: #f7f5f0;
+  --text-invers-leise: #a9bbb0;
+  --rahmen: #e4e0d6;
+  --rahmen-dunkel: #2e4337;
+  --radius: 10px;
+  --radius-gross: 14px;
+  --spalte: 1180px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--weiss);
+  color: var(--text);
+  font-family: var(--schrift), "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+.bahn {
+  width: 100%;
+  margin: 0 auto;
+  max-width: var(--spalte);
+  padding: 0 24px;
+}
+
+.sektion {
+  padding: 84px 0;
+}
+
+.sektion--sand {
+  background: var(--sand);
+}
+
+.sektion--dunkel {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+}
+
+.sektion__titel {
+  font-size: 30px;
+}
+
+.sektion__unterzeile {
+  margin-top: 10px;
+  color: var(--text-leise);
+}
+
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--rost);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  padding: 14px 22px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.knopf:hover {
+  background: var(--rost-hell);
+}
+
+.knopf:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.knopf--klein {
+  padding: 10px 18px;
+}
+
+/* Kopfzeile */
+
+.kopf {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--sand);
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.kopf__bahn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 72px;
+}
+
+.marke {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.marke__zeichen {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--dunkelgruen);
+  color: var(--sand);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.navigation a {
+  text-decoration: none;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.navigation a:hover {
+  color: var(--rost);
+}
+
+/* Hero */
+
+.hero {
+  background: var(--sand);
+  padding: 72px 0 96px;
+}
+
+.hero__raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.hero__auge {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-leise);
+}
+
+.hero__titel {
+  margin-top: 18px;
+  font-size: 54px;
+}
+
+.hero__text {
+  margin-top: 20px;
+  max-width: 440px;
+  color: var(--text-leise);
+}
+
+.hero__knopf {
+  margin-top: 28px;
+}
+
+.hero__kachel {
+  background: #ede8dd;
+  border-radius: var(--radius-gross);
+  padding: 34px 24px 20px;
+  text-align: center;
+}
+
+.hero__bildunterschrift {
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--text-leise);
+}
+
+/* Geraete */
+
+.karten {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 34px;
+}
+
+.geraet {
+  background: var(--sand);
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  padding: 22px;
+}
+
+.badge {
+  display: inline-block;
+  background: var(--badge);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.geraet__name {
+  margin-top: 14px;
+  font-size: 21px;
+}
+
+.geraet__text {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-leise);
+  min-height: 42px;
+}
+
+.preiszeile {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--rahmen);
+  padding: 12px 0 0;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.preiszeile span:first-child {
+  color: var(--text-leise);
+}
+
+.preiszeile span:last-child {
+  font-weight: 600;
+}
+
+.fussnote {
+  margin-top: 26px;
+  font-size: 13px;
+  color: var(--text-leise);
+}
+
+/* Angebot */
+
+.bausteine {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 34px;
+}
+
+.baustein {
+  background: var(--weiss);
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.baustein__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--dunkelgruen);
+  color: var(--sand);
+  display: grid;
+  place-items: center;
+}
+
+.baustein__name {
+  font-size: 17px;
+}
+
+.baustein__text {
+  font-size: 14px;
+  color: var(--text-leise);
+  flex: 1;
+}
+
+.baustein__preis {
+  color: var(--rost);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Anfrage */
+
+.anfrage__raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.52fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.anfrage__auge {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rost-hell);
+}
+
+.anfrage__titel {
+  margin-top: 14px;
+  font-size: 34px;
+}
+
+.anfrage__text {
+  margin-top: 14px;
+  max-width: 520px;
+  color: var(--text-invers-leise);
+}
+
+.formular {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.feldgruppe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feldgruppe > legend,
+.feldgruppe__titel {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0;
+}
+
+fieldset.feldgruppe {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.feldreihe {
+  display: grid;
+  gap: 14px;
+}
+
+.feldreihe--strasse {
+  grid-template-columns: minmax(0, 1fr) 110px;
+}
+
+.feldreihe--ort {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.feldreihe--person {
+  grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.feldreihe--kontakt {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.feld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feld > label,
+.feld__label {
+  font-size: 13px;
+  color: var(--text-invers-leise);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+select,
+textarea {
+  width: 100%;
+  background: var(--weiss);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+}
+
+textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.knopf:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--rost-hell);
+  outline-offset: 2px;
+}
+
+.auswahl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin-top: 4px;
+}
+
+.kaestchen {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-invers);
+}
+
+.kaestchen input {
+  margin: 3px 0 0;
+  accent-color: var(--rost);
+  width: 16px;
+  height: 16px;
+}
+
+.einwilligung {
+  font-size: 13px;
+  color: var(--text-invers-leise);
+  max-width: 560px;
+}
+
+.einwilligung a {
+  color: var(--text-invers);
+}
+
+.absenden {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.absenden__hinweis {
+  font-size: 13px;
+  color: var(--text-invers-leise);
+}
+
+.meldung {
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  font-size: 14px;
+}
+
+.meldung--erfolg {
+  background: #22402f;
+  border: 1px solid #39614a;
+}
+
+.meldung--fehler {
+  background: #43271c;
+  border: 1px solid #7a4228;
+}
+
+.meldung--technisch {
+  margin-top: 10px;
+  color: #e7c9a3;
+  font-size: 13px;
+}
+
+.feldfehler {
+  color: #f0b391;
+  font-size: 13px;
+}
+
+/* Empfehlungskarte */
+
+.empfehlung {
+  background: var(--gruen-karte);
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: var(--radius-gross);
+  padding: 24px;
+  position: sticky;
+  top: 96px;
+}
+
+.empfehlung__auge {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rost-hell);
+}
+
+.empfehlung__badge {
+  display: inline-block;
+  margin-top: 14px;
+  background: var(--badge);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.empfehlung__name {
+  margin-top: 12px;
+  font-size: 22px;
+}
+
+.empfehlung__text {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-invers-leise);
+}
+
+.empfehlung .preiszeile {
+  border-top-color: var(--rahmen-dunkel);
+}
+
+.empfehlung .preiszeile span:first-child {
+  color: var(--text-invers-leise);
+}
+
+.empfehlung__fussnote {
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--text-invers-leise);
+}
+
+/* Ablauf */
+
+.schritte {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 34px;
+}
+
+.schritt__zahl {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--rahmen);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.schritt__name {
+  margin-top: 16px;
+  font-size: 17px;
+}
+
+.schritt__text {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+/* Fusszeile */
+
+.fuss {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+  padding: 46px 0;
+}
+
+.fuss__raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 48px;
+  font-size: 14px;
+}
+
+.fuss__titel {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.fuss p,
+.fuss li {
+  color: var(--text-invers-leise);
+}
+
+.fuss ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fuss__demo {
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rahmen-dunkel);
+  font-size: 12px;
+  color: var(--text-invers-leise);
+}
+
+/* Schmale Ansichten */
+
+@media (max-width: 960px) {
+  .hero__raster,
+  .anfrage__raster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .karten,
+  .bausteine,
+  .schritte,
+  .fuss__raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .empfehlung {
+    position: static;
+  }
+
+  .navigation {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .sektion {
+    padding: 56px 0;
+  }
+
+  .hero__titel {
+    font-size: 38px;
+  }
+
+  .anfrage__titel {
+    font-size: 27px;
+  }
+
+  .karten,
+  .bausteine,
+  .schritte,
+  .fuss__raster,
+  .auswahl,
+  .feldreihe--strasse,
+  .feldreihe--ort,
+  .feldreihe--person,
+  .feldreihe--kontakt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
