@@ -105,7 +105,9 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 ## 11. Branch- und Release-Modell
 
 - `dev` ist der gemeinsame Integrationsbranch. Jeder neue Feature- oder Testbranch
-  wird vom aktuellen `dev` erstellt und nach Prüfung wieder in `dev` gemergt.
+  wird vom aktuellen `dev` erstellt und nach Prüfung kontrolliert wieder in `dev`
+  gemergt. Ein Pull Request ist für diesen Merge optional und keine Voraussetzung;
+  entscheidend sind Claim-Prüfung, Tests und die bewusste Abnahme durch das Team.
 - `main` ist der Releasebranch. Direkte Feature- oder Test-Merges und direkte
   Entwicklungscommits auf `main` sind nicht vorgesehen.
 - Ein Release wird erst nach der Abnahme auf `dev` als annotiertes Tag im Format
@@ -114,6 +116,8 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
   Releaseversion liegen.
 - Release-Tags enthalten nur geprüfte, reproduzierbare Stände. Änderungen nach dem
   Release beginnen wieder als Branch von `dev`.
-- Die technische Durchsetzung erfolgt zusätzlich über GitHub-Branchschutz: Pull
-  Requests für `dev` und `main`, keine direkten Pushes auf `main`, sowie eine
-  Prüfung, dass ein Main-Update zu einem Release-Tag gehört.
+- Die technische Durchsetzung kann zusätzlich über GitHub-Branchschutz erfolgen:
+  Für `main` bleiben direkte Entwicklungs-Pushes ausgeschlossen und ein Update
+  muss zu einem geprüften Release-Tag gehören. Für `dev` ist ein Pull Request
+  dagegen nicht vorgeschrieben; der kontrollierte direkte Merge ist der vereinbarte
+  Teamprozess.

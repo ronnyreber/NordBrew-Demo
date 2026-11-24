@@ -20,7 +20,7 @@ Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
 ## Branchmodell
 
 - `dev` ist der Integrationsbranch für die laufende Entwicklung.
-- Neue Feature- und Testbranches entstehen aus `dev` und werden nach Prüfung wieder in `dev` gemergt.
+- Neue Feature- und Testbranches entstehen aus `dev` und werden nach Prüfung kontrolliert wieder in `dev` gemergt. Ein Pull Request ist dafür optional und keine Voraussetzung.
 - `main` enthält ausschließlich getaggte Releaseversionen im Format `vMAJOR.MINOR.PATCH`.
 
 ## Dokumentation
