@@ -1,6 +1,6 @@
 # NordBrew Demo – Projektgrundsätze
 
-Version 0.1 · 22. November 2026
+Version 0.2 · 24. November 2026
 
 Diese Constitution beschreibt die verbindlichen Grundsätze für Planung, Umsetzung und Weiterentwicklung der NordBrew Demo. Grundlage ist das [Projektspezifikation](specs.md). Sie beschreibt Anforderungen an die Umsetzung; sie bestätigt keine bereits implementierten Funktionen.
 
@@ -73,12 +73,19 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 
 ## 10. Gemeinsame Datei-Claims und Branch-Koordination
 
+- `Agent Claims.md` ist die gemeinsam bearbeitbare Ausnahme dieses Prozesses. Die
+  Datei muss nicht geclaimt werden und darf von allen Personen und Agenten parallel
+  aktualisiert werden. Mehrere gültige Ledger-Einträge dürfen gleichzeitig ergänzt
+  werden; bei einem Textkonflikt werden die gültigen Einträge zusammengeführt und
+  anschließend auf Status, Branch und Pfade geprüft. Diese Ausnahme gilt ausschließlich
+  für `Agent Claims.md`.
+
 - Vor jeder funktionalen Änderung wird ein eigener, korrekt benannter Branch angelegt:
   `feature/<work-item-in-kebab-case>` für Features oder
   `test/<test-case-id>-<kurzbeschreibung>` für Testfälle.
-- Vor dem ersten funktionalen Edit werden die konkret bearbeiteten Repository-Pfade in
-  [Agent Claims.md](Agent%20Claims.md) als `active` reserviert. Verzeichnisweite oder
-  unspezifische Claims sind nicht zulässig.
+- Vor dem ersten funktionalen Edit werden die konkret bearbeiteten Repository-Pfade —
+  außer `Agent Claims.md` selbst — in [Agent Claims.md](Agent%20Claims.md) als `active`
+  reserviert. Verzeichnisweite oder unspezifische Claims sind nicht zulässig.
 - Der erste Commit eines Arbeitszweigs enthält ausschließlich den Claim. Er folgt dem
   Format `chore(claim): claim <work-item-or-test-case> files` und wird vor Beginn der
   eigentlichen Arbeit auf den Remote-Branch übertragen.
@@ -91,5 +98,6 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 - Vor Merge oder Übergabe werden die Claim-Dateien freigegeben, Tests ausgeführt und
   die Änderung gegen `main` geprüft. Ein Claim ist erst nach `released` oder `merged`
   wieder verfügbar.
-- `Agent Claims.md` ist die verbindliche Koordinationsquelle für Dateiüberschneidungen;
-  lokale Annahmen oder uncommittete Änderungen ersetzen keinen Claim.
+- `Agent Claims.md` ist die verbindliche Koordinationsquelle für Dateiüberschneidungen.
+  Die Datei selbst darf ohne Claim gepflegt werden; für alle anderen Dateien ersetzen
+  lokale Annahmen oder uncommittete Änderungen keinen Claim.

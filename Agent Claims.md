@@ -3,6 +3,13 @@
 Dieses Dokument verhindert, dass mehrere Personen oder Agenten gleichzeitig dieselben
 Dateien im gemeinsamen NordBrew-Repository bearbeiten.
 
+`Agent Claims.md` ist dabei die bewusst gemeinsam bearbeitbare Ausnahme: Die Datei
+selbst muss nicht geclaimt werden und darf von allen Personen und Agenten parallel
+aktualisiert werden. Mehrere gültige Einträge im Ledger sind ausdrücklich erlaubt.
+Bei einem Merge-Konflikt werden alle gültigen Einträge erhalten und anschließend auf
+Status, Branch und Dateipfade geprüft. Diese Ausnahme gilt nur für diese
+Koordinationsdatei, nicht für die darin aufgeführten Arbeitsdateien.
+
 ## Verbindlicher Ablauf
 
 1. **Synchronisieren:** Vor einer Claim-Anfrage `git fetch --all --prune` ausführen und
@@ -11,8 +18,9 @@ Dateien im gemeinsamen NordBrew-Repository bearbeiten.
    - Feature: `feature/<work-item-in-kebab-case>`
    - Testfall: `test/<test-case-id>-<kurzbeschreibung>`
 3. **Dateien exakt claimen:** Vor dem ersten funktionalen Edit werden die konkreten
-   Repository-Pfade in dieser Datei als `active` eingetragen. Keine pauschalen Claims
-   wie `admin/` oder `*.md`.
+   Repository-Pfade in dieser Datei als `active` eingetragen. `Agent Claims.md` selbst
+   ist davon ausgenommen; jeder darf sich dort frei eintragen oder einen gültigen
+   Eintrag ergänzen. Keine pauschalen Claims wie `admin/` oder `*.md`.
 4. **Claim zuerst committen:** Der erste Commit des Branches enthält nur den Claim.
    Empfohlenes Format: `chore(claim): claim <work-item-or-test-case> files`.
 5. **Claim sichtbar machen:** Den Branch pushen, bevor die funktionale Arbeit beginnt.
@@ -30,12 +38,14 @@ Dateien im gemeinsamen NordBrew-Repository bearbeiten.
 - Ein aktiver Claim auf einem Pfad blockiert parallele Änderungen an diesem Pfad.
 - Bei überlappenden Claims wird nicht geraten und nicht parallel weitergearbeitet. Die
   betroffenen Personen stimmen eine Aufteilung oder Reihenfolge ab.
-- Gemeinsame Dateien wie `Agent Claims.md`, `constitutions.md`, `specs.md` und `tasks.md`
-  werden besonders sparsam geändert und möglichst in kleinen, isolierten Commits gepflegt.
+- Gemeinsame Grundsatz- und Planungsdateien wie `constitutions.md`, `specs.md` und
+  `tasks.md` werden besonders sparsam geändert und möglichst in kleinen, isolierten
+  Commits gepflegt. `Agent Claims.md` ist davon als gemeinsames Ledger ausgenommen.
 - Ein Claim ist kein Eigentumsrecht an fachlichen Entscheidungen. Er reserviert nur die
   Bearbeitung der genannten Dateien für den angegebenen Arbeitszweig.
-- Die Claims-Datei selbst ist die Koordinationsquelle. Ihr Inhalt wird nicht durch lokale
-  Annahmen, uncommittete Änderungen oder eine Frontend-Rolle ersetzt.
+- `Agent Claims.md` ist die Koordinationsquelle und darf unabhängig von aktiven Claims
+  aktualisiert werden. Einträge werden nicht überschrieben, nur weil ein anderer
+  Branch parallel einen weiteren gültigen Eintrag ergänzt.
 
 ## Claim-Ledger
 
