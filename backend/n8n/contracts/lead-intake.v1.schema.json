@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordbrew-demo.local/contracts/lead-intake.v1.schema.json",
+  "title": "NordBrew Lead Intake v1",
+  "description": "Nutzlast, die die Website-Route /api/anfrage an den n8n-Webhook nordbrew/lead/anfrage sendet.",
+  "type": "object",
+  "required": ["version", "quelle", "eingegangenAm", "anfrage"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "1" },
+    "quelle": { "type": "string", "enum": ["website-formular"] },
+    "eingegangenAm": { "type": "string", "format": "date-time" },
+    "anfrageId": {
+      "type": "string",
+      "description": "Von der Website erzeugte Kennung einer Absendung. Dient der Erkennung doppelter Zustellungen.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "anfrage": {
+      "type": "object",
+      "required": [
+        "firma",
+        "strasse",
+        "hausnummer",
+        "plz",
+        "ort",
+        "vorname",
+        "nachname",
+        "email",
+        "mitarbeitende",
+        "einwilligung"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "firma": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "strasse": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "hausnummer": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "plz": { "type": "string", "pattern": "^[0-9]{5}$" },
+        "ort": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "anrede": { "type": "string", "enum": ["Frau", "Herr", "keine Angabe"] },
+        "vorname": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "nachname": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "telefon": { "type": "string", "maxLength": 40 },
+        "mitarbeitende": { "type": "string", "enum": ["unter-10", "10-25", "25-60", "60-120", "120+"] },
+        "interesse": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["kauf", "miete", "bohnen", "wartung"] }
+        },
+        "nachricht": { "type": "string", "maxLength": 2000 },
+        "einwilligung": { "const": true },
+        "empfehlung": {
+          "description": "Produktkennung der auf der Website angezeigten Empfehlung, oder null.",
+          "type": ["string", "null"],
+          "pattern": "^PR-[0-9]{3}$"
+        }
+      }
+    }
+  }
+}
