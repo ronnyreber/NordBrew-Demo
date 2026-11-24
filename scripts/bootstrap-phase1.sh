@@ -4,8 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# MSYS_NO_PATHCONV verhindert, dass Git Bash unter Windows die Container-Pfade
-# wie /tmp/... in Windows-Pfade umschreibt. Auf Linux und macOS ohne Wirkung.
+# MSYS_NO_PATHCONV verhindert, dass Git Bash unter Windows Argumente wie
+# --input=/tmp/... in Windows-Pfade umschreibt. Es steht bewusst nicht vor
+# "docker compose cp": dort muss der Quellpfad umgeschrieben werden, das Ziel
+# hinter "n8n:" laesst Git Bash ohnehin unangetastet. Auf Linux und macOS ohne Wirkung.
 
 POSTGRES_DB="${POSTGRES_DB:-nordbrew}"
 POSTGRES_USER="${POSTGRES_USER:-nordbrew}"
@@ -31,26 +33,29 @@ if [ "${credential_count//[[:space:]]/}" = "0" ]; then
   }
   trap cleanup EXIT
 
-  node - "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" >"$credential_file" <<'JS'
-const [database, user, password] = process.argv.slice(2);
-console.log(JSON.stringify([{
-  id: 'nordbrew-postgres',
-  name: 'NordBrew PostgreSQL',
-  type: 'postgres',
-  data: {
-    host: 'postgres',
-    port: 5432,
-    database,
-    user,
-    password,
-    ssl: 'disable',
-    allowUnauthorizedCerts: false,
-    connectionTimeout: 10000
-  }
-}]));
-JS
+  python3 - "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" >"$credential_file" <<'PY'
+import json
+import sys
 
-  MSYS_NO_PATHCONV=1 docker compose cp "$credential_file" n8n:/tmp/nordbrew-credentials.json
+database, user, password = sys.argv[1:]
+print(json.dumps([{
+    "id": "nordbrew-postgres",
+    "name": "NordBrew PostgreSQL",
+    "type": "postgres",
+    "data": {
+        "host": "postgres",
+        "port": 5432,
+        "database": database,
+        "user": user,
+        "password": password,
+        "ssl": "disable",
+        "allowUnauthorizedCerts": False,
+        "connectionTimeout": 10000
+    }
+}]))
+PY
+
+  docker compose cp "$credential_file" n8n:/tmp/nordbrew-credentials.json
   MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:credentials \
     --input=/tmp/nordbrew-credentials.json \
     --include=id,name,type,data
