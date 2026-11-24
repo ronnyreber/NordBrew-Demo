@@ -1,0 +1,50 @@
+# Lead-Eingang vom Website-Formular
+
+Ordnet eine abgeschickte Anfrage der Kundendatenbank zu: Account und Kontakt werden abgeglichen, fehlende Datensätze angelegt, und jede Anfrage erzeugt einen Vorgang in der Pipeline. Deckt den Eingangsteil von UC-01 und UC-02 ab.
+
+## Weg der Daten
+
+```
+Website-Formular
+  → /api/anfrage (Next.js, serverseitige Prüfung)
+  → POST /webhook/nordbrew/lead/anfrage (n8n)
+  → Kundendatenbank (Accounts, Kontakte, Pipeline)
+  → governance.audit_events (PostgreSQL)
+  → Antwort an die Website
+```
+
+## Vertrag
+
+`backend/n8n/contracts/lead-intake.v1.schema.json` beschreibt die Nutzlast, `…examples.json` enthält drei Beispiele. Der erste Knoten des Workflows setzt dieselben Regeln in explizite Prüfungen um; `tests/test_lead_contract.py` hält Schema, Beispiele, Workflow und die Auswahlwerte der Website gegeneinander. Der Test braucht weder Docker noch n8n.
+
+Eine Anfrage, die den Vertrag verletzt, wird mit HTTP 422 und der Liste der beanstandeten Felder abgewiesen. Es wird nichts geschrieben.
+
+## Abgleichregeln
+
+- **Account:** Firmenname und Anschrift. Beide werden vor dem Vergleich normalisiert — Kleinschreibung, Umlaute aufgelöst, Rechtsformen wie GmbH entfernt, „Straße“ und „Str.“ vereinheitlicht, Sonderzeichen verworfen. Verglichen werden Firma, Straße mit Hausnummer und Postleitzahl.
+- **Kontakt:** E-Mail-Adresse, kleingeschrieben und ohne Leerzeichen.
+- **Vorgang:** wird immer angelegt. Eine neue Anfrage eines bekannten Kunden ist neues Interesse, kein Duplikat.
+
+Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt alle drei Datensätze an; bekannte Firma mit neuem Ansprechpartner legt Kontakt und Vorgang an; bekannte Firma mit bekanntem Kontakt legt nur den Vorgang an; unbekannte Firma mit bereits bekannter E-Mail-Adresse legt Account und Vorgang an und hängt den bestehenden Kontakt nicht um.
+
+## Weitere Festlegungen
+
+- **Zuständigkeit:** Bei einem bekannten Account bleibt der bisherige Owner. Bei einem neuen Account erhält die Person mit den wenigsten Accounts den Lead; bei Gleichstand entscheidet die alphabetische Reihenfolge. Das ist deterministisch und braucht keinen gespeicherten Zählerstand.
+- **Phase:** Neue Vorgänge starten in `Qualifizierung` mit 10 Prozent Wahrscheinlichkeit und einem erwarteten Abschluss in 60 Tagen. Der Auftragswert bleibt leer, solange keine Stückzahl bekannt ist.
+- **Kennungen:** `AC-`, `KT-` und `OP-` werden als höchste vorhandene Nummer plus eins vergeben, unmittelbar vor dem Schreiben.
+- **Audit:** Jeder Durchlauf schreibt ein Ereignis mit Dienstkonto `dienstkonto-lead-intake`, Ressource `leads`, Aktion `create` und den vergebenen Kennungen in `metadata`.
+- **Kein Sprachmodell.** Das Formular liefert strukturierte Felder; Zuordnung und Empfehlung sind Regeln.
+
+## Voraussetzungen
+
+1. **Google-Dienstkonto.** Der Workflow nutzt die Credential `NordBrew Google Dienstkonto` vom Typ Service Account. Sie ist noch nicht angelegt. Der Drive-Ordner „NordBrew KI Demo“ muss für die Dienstkonto-Adresse freigegeben sein, mit Schreibrecht auf die Kundendatenbank.
+2. **Webhook-Token.** Die Website schickt `X-NordBrew-Token`, wenn `NORDBREW_LEAD_WEBHOOK_TOKEN` gesetzt ist. Die passende Header-Auth am Webhook-Knoten fehlt noch.
+3. **PostgreSQL-Credential** `NordBrew PostgreSQL` ist vorhanden und wurde dem Audit-Knoten automatisch zugeordnet.
+
+Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt deshalb als Entwurf in n8n und ist nicht veröffentlicht.
+
+## Offene Punkte
+
+- Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
+- Zwei gleichzeitige Anfragen können dieselbe Kennung ziehen. Für die Demo ausreichend; eine Absicherung bräuchte eine Sperre oder eine Nummernvergabe in der Audit-Datenbank.
+- Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz des Vorgangs.

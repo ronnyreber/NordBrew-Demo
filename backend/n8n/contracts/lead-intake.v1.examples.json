@@ -1,0 +1,66 @@
+{
+  "neuer_account": {
+    "version": "1",
+    "quelle": "website-formular",
+    "eingegangenAm": "2026-11-24T09:12:44.000Z",
+    "anfrageId": "7b1f0a62-5d2e-4c8a-9f11-2a6c4e8d1b03",
+    "anfrage": {
+      "firma": "Muster Handels GmbH",
+      "strasse": "Torstraße",
+      "hausnummer": "12a",
+      "plz": "10119",
+      "ort": "Berlin",
+      "anrede": "Frau",
+      "vorname": "Lena",
+      "nachname": "Hansen",
+      "email": "l.hansen@muster-demo.example",
+      "telefon": "030 000000",
+      "mitarbeitende": "10-25",
+      "interesse": ["kauf", "wartung"],
+      "nachricht": "Zwei Standorte, Interesse an einem Wartungsvertrag.",
+      "einwilligung": true,
+      "empfehlung": "PR-001"
+    }
+  },
+  "bekannter_account_neuer_kontakt": {
+    "version": "1",
+    "quelle": "website-formular",
+    "eingegangenAm": "2026-11-24T10:03:10.000Z",
+    "anfrageId": "c4e9b2d1-8a77-4f30-9b6e-51d0f3a7c882",
+    "anfrage": {
+      "firma": "SpreeWorks Coworking GmbH",
+      "strasse": "Köpenicker Straße",
+      "hausnummer": "48",
+      "plz": "10179",
+      "ort": "Berlin",
+      "anrede": "Herr",
+      "vorname": "Jonas",
+      "nachname": "Reimer",
+      "email": "j.reimer@spreeworks-demo.example",
+      "telefon": "",
+      "mitarbeitende": "60-120",
+      "interesse": ["miete"],
+      "nachricht": "",
+      "einwilligung": true,
+      "empfehlung": "PR-003"
+    }
+  },
+  "kleine_firma_ohne_interesse": {
+    "version": "1",
+    "quelle": "website-formular",
+    "eingegangenAm": "2026-11-24T11:41:02.000Z",
+    "anfrage": {
+      "firma": "Atelier Nordlicht",
+      "strasse": "Prenzlauer Allee",
+      "hausnummer": "7",
+      "plz": "10405",
+      "ort": "Berlin",
+      "vorname": "Mira",
+      "nachname": "Falk",
+      "email": "kontakt@nordlicht-demo.example",
+      "mitarbeitende": "unter-10",
+      "einwilligung": true,
+      "empfehlung": "PR-001"
+    }
+  }
+}
