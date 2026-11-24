@@ -18,7 +18,7 @@ docker compose up -d postgres n8n
 ```
 
 Die PostgreSQL-Datenbank ist lokal unter `127.0.0.1:5433` erreichbar. Die n8n-Oberfläche
-läuft unter `http://localhost:5679`. Der Host-Port ist über `N8N_HOST_PORT` änderbar,
+läuft unter `http://localhost:4269`. Der Host-Port ist über `N8N_HOST_PORT` änderbar,
 weil Port 5678 auf vielen lokalen Installationen bereits belegt ist.
 
 Die SQL-Dateien werden nur beim ersten Initialisieren eines leeren PostgreSQL-Volumes
