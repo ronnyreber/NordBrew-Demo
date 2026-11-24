@@ -28,20 +28,20 @@ NordBrew ist ein fiktiver B2B-Anbieter für Kaffeeversorgung am Arbeitsplatz in 
 
 Führende Quelle ist das Spreadsheet „NordBrew – Produktkatalog“, Blatt `Produkte`. Alle Preise sind netto.
 
-| ID | Produkt / Service | Kategorie | Kaufpreis | Miete / Monat | Service / Monat | Einheit | Verfügbar |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| PR-001 | NB Compact 20 | Kaffeevollautomat, 10–25 Personen | 2.490,00 € | 89,00 € | — | Gerät | 10 von 12 |
-| PR-002 | NB Office 50 | Kaffeevollautomat, 25–60 Personen | 4.990,00 € | 169,00 € | — | Gerät | 4 von 4 |
-| PR-003 | NB Pro 100 | Kaffeevollautomat, 60–120 Personen | 8.900,00 € | 299,00 € | — | Gerät | 0; Lieferzeit 21 Tage |
-| PR-010 | NordBrew Espresso Blend | Bohnen, kräftig | 21,90 € | — | — | Packung (1 kg) | 292 von 340 |
-| PR-011 | NordBrew Crema Mild | Bohnen, mild | 19,90 € | — | — | Packung (1 kg) | 160 von 180 |
-| PR-012 | NordBrew Bio Fair | Bohnen, Bio und Fairtrade | 26,50 € | — | — | Packung (1 kg) | 52 von 64; unter Mindestbestand |
-| PR-020 | Wartungsvertrag | Service | — | — | 39,00 € je Gerät | Gerät/Monat | — |
-| PR-030 | Filterpatrone | Zubehör | 34,50 € | — | — | Stück | 82 von 96 |
-| PR-031 | Reinigungstabletten | Zubehör | 28,90 € | — | — | Dose (100 Stück) | 32 von 38 |
-| PR-032 | Milchsystem-Reiniger | Zubehör | 16,40 € | — | — | Flasche (1 l) | 44 von 52 |
-| PR-033 | Untergestell NB | Zubehör | 289,00 € | — | — | Stück | 7 von 9 |
-| PR-034 | Festwasseranschluss-Set | Zubehör | 149,00 € | — | — | Set | 18 von 22 |
+| ID     | Produkt / Service       | Kategorie                          | Kaufpreis  | Miete / Monat | Service / Monat  | Einheit          | Verfügbar                       |
+| ------ | ----------------------- | ---------------------------------- | ---------- | ------------- | ---------------- | ---------------- | ------------------------------- |
+| PR-001 | NB Compact 20           | Kaffeevollautomat, 10–25 Personen  | 2.490,00 € | 89,00 €       | —                | Gerät            | 10 von 12                       |
+| PR-002 | NB Office 50            | Kaffeevollautomat, 25–60 Personen  | 4.990,00 € | 169,00 €      | —                | Gerät            | 4 von 4                         |
+| PR-003 | NB Pro 100              | Kaffeevollautomat, 60–120 Personen | 8.900,00 € | 299,00 €      | —                | Gerät            | 0; Lieferzeit 21 Tage           |
+| PR-010 | NordBrew Espresso Blend | Bohnen, kräftig                    | 21,90 €    | —             | —                | Packung (1 kg)   | 292 von 340                     |
+| PR-011 | NordBrew Crema Mild     | Bohnen, mild                       | 19,90 €    | —             | —                | Packung (1 kg)   | 160 von 180                     |
+| PR-012 | NordBrew Bio Fair       | Bohnen, Bio und Fairtrade          | 26,50 €    | —             | —                | Packung (1 kg)   | 52 von 64; unter Mindestbestand |
+| PR-020 | Wartungsvertrag         | Service                            | —          | —             | 39,00 € je Gerät | Gerät/Monat      | —                               |
+| PR-030 | Filterpatrone           | Zubehör                            | 34,50 €    | —             | —                | Stück            | 82 von 96                       |
+| PR-031 | Reinigungstabletten     | Zubehör                            | 28,90 €    | —             | —                | Dose (100 Stück) | 32 von 38                       |
+| PR-032 | Milchsystem-Reiniger    | Zubehör                            | 16,40 €    | —             | —                | Flasche (1 l)    | 44 von 52                       |
+| PR-033 | Untergestell NB         | Zubehör                            | 289,00 €   | —             | —                | Stück            | 7 von 9                         |
+| PR-034 | Festwasseranschluss-Set | Zubehör                            | 149,00 €   | —             | —                | Set              | 18 von 22                       |
 
 Der Wartungsvertrag ist das einzige Servicepaket; eine Staffelung mehrerer Servicestufen ist für die Demo nicht vorgesehen. „Verfügbar“ nennt den freien Bestand gegenüber dem Gesamtbestand aus dem Spreadsheet „NordBrew – Lagerbestand“; die Differenz ist für Aufträge reserviert.
 
@@ -175,121 +175,119 @@ Autorisierung wird server- bzw. datenbankseitig durchgesetzt, nicht allein per P
 
 ## 5. Use-Case-Katalog
 
-### UC-01 · E-Mail-Triage
+### UC-01 · E-Mail-Triage - high prio
 
 Ablauf: Eingehende Nachricht klassifizieren, Account zuordnen, Zusammenfassung und Antwortentwurf erzeugen.
 
 Kontrolle: Manuelle Freigabe vor Versand; Unsicherheitsfall an Mitarbeitende.
 
-### UC-02 · Lead-Qualifizierung
+### UC-02 · Lead-Generierung und Qualifizierung - high prio
 
-Ablauf: Lead-Daten extrahieren, definierte Qualifizierungskriterien anwenden, Datensatz und Zuständigkeit anlegen.
+Ablauf: Lead-Daten über Website-Formular abgleichen und ggf. neu anlegen, definierte Qualifizierungskriterien anwenden, Zuständigkeit festlegen.
 
 Kontrolle: Bewertung begründen; Dublettenprüfung und menschliche Korrektur.
 
-### UC-03 · Account-Anreicherung
+### UC-03 · Account-Anreicherung - low prio
 
 Ablauf: Strukturierte Firmeninformationen aus freigegebenen Quellen oder Demo-Daten ergänzen.
 
 Kontrolle: Herkunft und Aktualisierungsdatum dokumentieren; keine erfundenen Fakten.
 
-### UC-04 · Angebotserstellung
+### UC-04 · Angebotserstellung - high prio
 
 Ablauf: Aus freigegebenen Preisen, Produkten und Kundendaten einen Angebotsentwurf erstellen.
 
 Kontrolle: Preis-/Rabattregeln deterministisch prüfen; Freigabe vor Versand.
 
-### UC-05 · Vertragsentwürfe
+### UC-05 · Vertragsentwürfe - high prio
 
 Ablauf: Genehmigtes Angebot mit geprüfter Vorlage in einen Vertragsentwurf überführen.
 
 Kontrolle: Rechtliche Prüfung und Unterschrift bleiben bei zuständigen Personen.
 
-### UC-06 · Follow-up
+### UC-06 · Follow-up - high prio
 
 Ablauf: Offene Angebote erkennen und nach definierten Fristen Erinnerungsvorschläge erzeugen.
 
 Kontrolle: Kontaktpräferenzen und zulässige Kommunikationswege prüfen; Versandfreigabe.
 
-### UC-07 · Wissensassistent
+### UC-07 · Wissensassistent - high prio
 
 Ablauf: Fragen zu Produkten, Richtlinien, Kunden und Aufgaben beantworten; Quellen anzeigen.
 
 Kontrolle: RAG für Dokumente; aktuelle Preise und Bestände direkt aus Datenbank.
 
-### UC-08 · Aufgabenmanagement
+### UC-08 · Aufgabenmanagement - mid prio
 
-Ablauf: Aus E-Mails und Statusänderungen Aufgaben mit Frist und Verantwortlichem vorschlagen.
+Ablauf: Mitarbeiter fragt KI-Assistent ob er eine Aufgabe für ihn erstellen kann ggf. mit Zuordnung zum Kunden.
 
-Kontrolle: Dubletten- und Berechtigungsprüfung.
-
-### UC-09 · Datenschutzanfragen
+### UC-09 · Datenschutzanfragen - low prio
 
 Ablauf: DSGVO-Auskunfts-/Löschanfragen erkennen und einen überprüfbaren Bearbeitungsprozess anstoßen.
 
 Kontrolle: Identitätsprüfung, Ausnahmen, Fristen und Freigaben; keine ungeprüfte Löschung.
 
-### UC-10 · Genehmigungsworkflow
+### UC-10 · Genehmigungsworkflow - mid prio
 
 Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
 
 Kontrolle: Geschäftsregeln außerhalb des LLM erzwingen.
 
-### UC-11 · Compliance-Prüfung Neukunden
+### UC-11 · Compliance-Prüfung Neukunden - high prio
 
 Ablauf: Vor Angebotsabgabe die definierten Prüfkriterien auf einen neuen Account anwenden und das Ergebnis mit Begründung und Quellen zur Entscheidung der Geschäftsführung vorlegen.
 
 Kontrolle: Prüfumfang, Entscheidungswege und Sperrwirkung sind noch nicht festgelegt (siehe tasks.md, T-00). Die Entscheidung bleibt bei der Geschäftsführung; eine ablehnende Bewertung darf nicht automatisch nach außen kommuniziert werden.
 
-### UC-12 · Bestellung und Beschaffung
+### UC-12 · Bestellung und Beschaffung - high prio
 
 Ablauf: Nach freigegebener Bestellung die benötigten Geräte, Bohnen und Zubehörteile gegen den Lagerbestand prüfen, Beschaffung oder Kommissionierung veranlassen und einen Liefertermin vorschlagen.
 
 Kontrolle: Bestandsbuchungen deterministisch durchführen; Doppelbestellungen bei Wiederholungsversuchen verhindern; Einkauf sieht nur Bestellinhalt und Lieferdaten.
 
-### UC-13 · Bestandsüberwachung und Nachbestellung
+### UC-13 · Bestandsüberwachung und Nachbestellung - high prio
 
 Ablauf: Lagerbestände gegen definierte Mindestbestände prüfen und bei Unterschreitung einen Nachbestellvorschlag mit Menge und Lieferant erzeugen.
 
 Kontrolle: Mindestbestände und Bestellmengen aus Regeln und Datenbankwerten; Bestellung an Lieferanten erst nach Freigabe des Einkaufs.
 
-### UC-14 · Lieferanten und Einkaufskonditionen
+### UC-14 · Lieferanten und Einkaufskonditionen - low prio
 
 Ablauf: Konditionen bestehender Lieferanten gegenüberstellen, Verhandlungsspielraum aufzeigen und Anfragen an mögliche neue Lieferanten vorbereiten.
 
 Kontrolle: Nur dokumentierte Konditionen verwenden; keine erfundenen Preise oder Lieferzeiten; externer Versand nur nach Freigabe.
 
-### UC-15 · Kundendienst-Tickets
+### UC-15 · Kundendienst-Tickets - high prio
 
 Ablauf: Eingehende Serviceanfragen von Bestandskunden klassifizieren, dem Vertrag und Gerät zuordnen, den Leistungsanspruch feststellen und einen Antwortentwurf erzeugen.
 
 Kontrolle: Leistungsanspruch aus Vertragsdaten, nicht aus dem Modell; Versandfreigabe durch den Kundendienst; Unsicherheitsfälle eskalieren.
 
-### UC-16 · Wartungs- und Einsatzplanung
+### UC-16 · Wartungs- und Einsatzplanung - high prio
 
 Ablauf: Fällige Quartalswartungen und spontane Reparaturaufträge erkennen, zu Einsatzaufträgen bündeln und Technikern mit Termin und Standort zuweisen.
 
 Kontrolle: Fälligkeiten und Zuständigkeiten regelbasiert ermitteln; Terminbestätigung gegenüber Kunden nach Freigabe; Techniker sehen keine kaufmännischen Konditionen.
 
-### UC-17 · Ersatzgeräte, Reparaturen und Retouren
+### UC-17 · Ersatzgeräte, Reparaturen und Retouren - mid prio
 
 Ablauf: Gerätedefekt aufnehmen, Ersatzgerät aus dem Bestand reservieren, Rücktransport zum Hersteller und Wiedereingang nachvollziehbar dokumentieren.
 
 Kontrolle: Gerätestatus und Bestandsbewegungen deterministisch führen; Zuordnung von Gerät, Standort und Vertrag prüfen.
 
-### UC-18 · Kündigung, Storno und Reakquise
+### UC-18 · Kündigung, Storno und Reakquise - high prio
 
 Ablauf: Kündigungen, Stornierungen und Retouren aufnehmen, Fristen und Vertragsstatus prüfen und dem zuständigen Sales-Mitarbeitenden einen begründeten Reakquise-Vorschlag vorlegen.
 
 Kontrolle: Fristen und Vertragsstatus aus der Datenbank; Kündigungseingang wird nicht durch den Reakquise-Versuch verzögert oder verändert; Kontaktpräferenzen und Versandfreigabe beachten.
 
-### UC-19 · Workflow-Monitoring und Betriebsreport
+### UC-19 · Workflow-Monitoring und Betriebsreport - high prio
 
 Ablauf: Workflow-Durchläufe, Fehler, Laufzeiten und Freigabestände auswerten, einen Tagesreport für die Administration erzeugen und bei Störungen unmittelbar benachrichtigen.
 
 Kontrolle: Reports enthalten möglichst wenige personenbezogene Inhalte; Störungsmeldungen sind von Tagesreports getrennt und dürfen nicht durch Wiederholungsversuche vervielfacht werden.
 
-### UC-20 · Team-Performance-Report
+### UC-20 · Team-Performance-Report - mid prio
 
 Ablauf: Kennzahlen des jeweiligen Teams aggregieren und als Status-Report für die zuständige Teamleitung bereitstellen.
 
