@@ -1,6 +1,6 @@
 # NordBrew Demo – Projektgrundsätze
 
-Version 0.2 · 24. November 2026
+Version 0.3 · 24. November 2026
 
 Diese Constitution beschreibt die verbindlichen Grundsätze für Planung, Umsetzung und Weiterentwicklung der NordBrew Demo. Grundlage ist das [Projektspezifikation](specs.md). Sie beschreibt Anforderungen an die Umsetzung; sie bestätigt keine bereits implementierten Funktionen.
 
@@ -101,3 +101,19 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 - `Agent Claims.md` ist die verbindliche Koordinationsquelle für Dateiüberschneidungen.
   Die Datei selbst darf ohne Claim gepflegt werden; für alle anderen Dateien ersetzen
   lokale Annahmen oder uncommittete Änderungen keinen Claim.
+
+## 11. Branch- und Release-Modell
+
+- `dev` ist der gemeinsame Integrationsbranch. Jeder neue Feature- oder Testbranch
+  wird vom aktuellen `dev` erstellt und nach Prüfung wieder in `dev` gemergt.
+- `main` ist der Releasebranch. Direkte Feature- oder Test-Merges und direkte
+  Entwicklungscommits auf `main` sind nicht vorgesehen.
+- Ein Release wird erst nach der Abnahme auf `dev` als annotiertes Tag im Format
+  `vMAJOR.MINOR.PATCH` markiert. Danach wird `main` auf genau diesen getaggten
+  Release-Commit aktualisiert. Der Kopf von `main` muss immer auf einer getaggten
+  Releaseversion liegen.
+- Release-Tags enthalten nur geprüfte, reproduzierbare Stände. Änderungen nach dem
+  Release beginnen wieder als Branch von `dev`.
+- Die technische Durchsetzung erfolgt zusätzlich über GitHub-Branchschutz: Pull
+  Requests für `dev` und `main`, keine direkten Pushes auf `main`, sowie eine
+  Prüfung, dass ein Main-Update zu einem Release-Tag gehört.

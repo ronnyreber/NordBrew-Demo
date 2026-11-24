@@ -24,6 +24,10 @@ Diese Dokumente beschreiben überwiegend geplantes Verhalten. Behaupte keine Imp
 ## Am Repository arbeiten
 
 - Bearbeite den beauftragten Umfang und orientiere dich an den nächsten offenen Aufgaben.
+- Synchronisiere vor dem Start mit `dev` und erstelle neue Feature- oder Testbranches
+  immer vom aktuellen `dev`. Nach der Prüfung werden sie wieder in `dev` gemergt.
+- `main` ist ausschließlich für getaggte Releases vorgesehen. Entwicklungsänderungen
+  werden nicht direkt auf `main` gepusht oder dort zusammengeführt.
 - Nutze die vorgesehene lokale, modulare Architektur. Dokumentiere begründete Änderungen und ihre Auswirkungen auf Betrieb, Kosten und Abhängigkeiten.
 - Trenne fachliche Regeln, Datenzugriff, KI-Verarbeitung und Freigaben so, dass sie unabhängig überprüfbar bleiben.
 - Verwende ausschließlich synthetische Demo-Daten. Lege keine Zugangsdaten, Geheimnisse oder echten personenbezogenen Daten in Dateien, Modellkontexten oder Logs ab.
