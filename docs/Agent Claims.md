@@ -49,9 +49,12 @@ Koordinationsdatei, nicht für die darin aufgeführten Arbeitsdateien.
 
 ## Claim-Ledger
 
+Historische `released`- und `merged`-Zeilen behalten die Pfade, die zum Zeitpunkt
+der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktur.
+
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
-| active | reorganize-repository-structure | `feature/reorganize-repository-structure` | Codex | `README.md`, `agent-instructions.md` → `docs/agent-instructions.md`, `constitutions.md` → `docs/constitutions.md`, `specs.md` → `docs/specs.md`, `tasks.md` → `docs/tasks.md`, `docs/shared-foundation.md`, `admin/` → `backend/admin/`, `n8n/` → `backend/n8n/`, `docker-compose.yml`, `tests/test_contract.py`, `website/README.md` | 2026-11-24 | Root-Dokumente und Backend-Artefakte für ein schlankes Demo-Repo neu ordnen |
+| active | reorganize-repository-structure | `feature/reorganize-repository-structure` | Codex | `README.md`, `docs/agent-instructions.md`, `docs/constitutions.md`, `docs/specs.md`, `docs/tasks.md`, `docs/shared-foundation.md`, `backend/admin/`, `backend/n8n/`, `docker-compose.yml`, `tests/test_contract.py`, `website/README.md`, `.obsidian/workspace.json` | 2026-11-24 | Root-Dokumente und Backend-Artefakte für ein schlankes Demo-Repo neu ordnen |
 | released | shared-agent-claims-exception | `feature/shared-agent-claims-exception` | Codex | `constitutions.md` | 2026-11-24 | Constitution um die gemeinsam bearbeitbare Ausnahme für `Agent Claims.md` ergänzt in `942aa80` |
 | released | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel abgeschlossen |
 | released | governance-demo-foundation | `feature/governance-demo-foundation` | Codex | `.env.example`, `.gitignore`, `docker-compose.yml`, `admin/README.md`, `admin/db/01-schema.sql`, `admin/db/02-seed.sql`, `docs/shared-foundation.md`, `n8n/contracts/governance-check.v1.schema.json`, `n8n/contracts/governance-check.v1.examples.json`, `n8n/workflows/governance-check.json`, `tests/test_policy_matrix.sql`, `tests/test_contract.py` | 2026-11-24 | Gemeinsamer PostgreSQL-/n8n-/Test-Demo-Pack abgeschlossen |
