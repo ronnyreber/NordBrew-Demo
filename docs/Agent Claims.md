@@ -54,7 +54,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
-| active | branch-strategy | `feature/branch-strategy` | Codex | `README.md`, `docs/constitutions.md`, `docs/agent-instructions.md` | 2026-11-24 | `dev` als Integrationsbranch und getaggte Releases auf `main` dokumentieren |
+| released | branch-strategy | `feature/branch-strategy` | Codex | `README.md`, `docs/constitutions.md`, `docs/agent-instructions.md` | 2026-11-24 | `dev` als Integrationsbranch und getaggte Releases auf `main` in `d796a08` dokumentiert |
 | released | reorganize-repository-structure | `feature/reorganize-repository-structure` | Codex | `README.md`, `docs/agent-instructions.md`, `docs/constitutions.md`, `docs/specs.md`, `docs/tasks.md`, `docs/shared-foundation.md`, `backend/admin/`, `backend/n8n/`, `docker-compose.yml`, `tests/test_contract.py`, `website/README.md`, `.obsidian/workspace.json` | 2026-11-24 | Root-Dokumente und Backend-Artefakte in `06165c7` neu geordnet und verifiziert |
 | released | shared-agent-claims-exception | `feature/shared-agent-claims-exception` | Codex | `constitutions.md` | 2026-11-24 | Constitution um die gemeinsam bearbeitbare Ausnahme für `Agent Claims.md` ergänzt in `f7a5231` |
 | released | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel abgeschlossen |
