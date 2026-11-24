@@ -1,6 +1,6 @@
 # Gemeinsame NordBrew-Basis
 
-Stand nach dem Synchronisations-Commit `151feb4`.
+Stand nach dem Synchronisations-Commit `f539a57`; ergänzt um die Phase-1-Runtime-Abnahme.
 
 ## Festgelegt
 
@@ -20,6 +20,18 @@ Stand nach dem Synchronisations-Commit `151feb4`.
 - `admin/db/02-seed.sql` enthält synthetische Rollen und erlaubte/verweigerte Zugriffsfälle für das Organigramm.
 - `n8n/contracts/` definiert den gemeinsamen Governance-Request.
 - `n8n/workflows/governance-check.json` bildet die n8n-Brücke ab.
+- `scripts/bootstrap-phase1.sh` importiert Credential und Workflow reproduzierbar.
+- `scripts/smoke-phase1.sh` prüft einen erlaubten und einen verweigerten Request samt Audit-Log.
+
+## Phase 1 Abnahme
+
+```bash
+./scripts/bootstrap-phase1.sh
+./scripts/smoke-phase1.sh
+```
+
+Die Abnahme gilt nur als bestanden, wenn n8n den Webhook tatsächlich verarbeitet,
+PostgreSQL die Policy auswertet und genau beide Testentscheidungen im Audit-Log stehen.
 
 ## Bewusst später
 
