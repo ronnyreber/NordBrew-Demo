@@ -41,7 +41,7 @@ Dateien im gemeinsamen NordBrew-Repository bearbeiten.
 
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
-| active | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel |
+| released | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel abgeschlossen |
 
 ## Statuswerte
 
