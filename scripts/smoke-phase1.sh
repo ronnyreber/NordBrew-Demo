@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-N8N_HOST_PORT="${N8N_HOST_PORT:-5679}"
+N8N_HOST_PORT="${N8N_HOST_PORT:-4269}"
 ENDPOINT="http://127.0.0.1:${N8N_HOST_PORT}/webhook/nordbrew/governance/check"
 ALLOW_FILE="$(mktemp)"
 DENY_FILE="$(mktemp)"

@@ -36,12 +36,12 @@ services:
       N8N_PORT: 5678
       N8N_PROTOCOL: http
       N8N_SECURE_COOKIE: "false"
-      WEBHOOK_URL: http://localhost:${N8N_HOST_PORT:-5679}/
+      WEBHOOK_URL: http://localhost:${N8N_HOST_PORT:-4269}/
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-nordbrew_local_demo_key_change_me}
     ports:
-      - "127.0.0.1:${N8N_HOST_PORT:-5679}:5678"
+      - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:
       - nordbrew-n8n:/home/node/.n8n
       - ./n8n/workflows:/workflows:ro
