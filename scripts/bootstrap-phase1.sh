@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+# MSYS_NO_PATHCONV verhindert, dass Git Bash unter Windows die Container-Pfade
+# wie /tmp/... in Windows-Pfade umschreibt. Auf Linux und macOS ohne Wirkung.
+
 POSTGRES_DB="${POSTGRES_DB:-nordbrew}"
 POSTGRES_USER="${POSTGRES_USER:-nordbrew}"
 POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-REDACTED_LOCAL_PASSWORD}"
@@ -28,30 +31,27 @@ if [ "${credential_count//[[:space:]]/}" = "0" ]; then
   }
   trap cleanup EXIT
 
-  python3 - "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" >"$credential_file" <<'PY'
-import json
-import sys
+  node - "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" >"$credential_file" <<'JS'
+const [database, user, password] = process.argv.slice(2);
+console.log(JSON.stringify([{
+  id: 'nordbrew-postgres',
+  name: 'NordBrew PostgreSQL',
+  type: 'postgres',
+  data: {
+    host: 'postgres',
+    port: 5432,
+    database,
+    user,
+    password,
+    ssl: 'disable',
+    allowUnauthorizedCerts: false,
+    connectionTimeout: 10000
+  }
+}]));
+JS
 
-database, user, password = sys.argv[1:]
-print(json.dumps([{
-    "id": "nordbrew-postgres",
-    "name": "NordBrew PostgreSQL",
-    "type": "postgres",
-    "data": {
-        "host": "postgres",
-        "port": 5432,
-        "database": database,
-        "user": user,
-        "password": password,
-        "ssl": "disable",
-        "allowUnauthorizedCerts": False,
-        "connectionTimeout": 10000
-    }
-}]))
-PY
-
-  docker compose cp "$credential_file" n8n:/tmp/nordbrew-credentials.json
-  docker compose exec -T n8n n8n import:credentials \
+  MSYS_NO_PATHCONV=1 docker compose cp "$credential_file" n8n:/tmp/nordbrew-credentials.json
+  MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:credentials \
     --input=/tmp/nordbrew-credentials.json \
     --include=id,name,type,data
 else
@@ -65,7 +65,7 @@ else
   echo "[phase1] Governance-Workflow wird aktualisiert."
 fi
 
-docker compose exec -T n8n n8n import:workflow \
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/governance-check.json
 
 workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
@@ -74,7 +74,7 @@ if [ -z "$workflow_id" ]; then
   echo "[phase1] Workflow wurde nicht importiert." >&2
   exit 1
 fi
-docker compose exec -T n8n n8n publish:workflow --id="$workflow_id"
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n publish:workflow --id="$workflow_id"
 
 echo "[phase1] Starte n8n nach dem Import neu ..."
 docker compose restart n8n >/dev/null

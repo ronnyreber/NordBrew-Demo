@@ -45,22 +45,29 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-read -r ALLOW_ID DENY_ID < <(python3 - "$ALLOW_FILE" "$DENY_FILE" <<'PY'
-import json
-import sys
+read -r ALLOW_ID DENY_ID < <(node - "$ALLOW_FILE" "$DENY_FILE" <<'JS'
+const fs = require('fs');
+const [allowPfad, denyPfad] = process.argv.slice(2);
+const allow = JSON.parse(fs.readFileSync(allowPfad, 'utf8'));
+const deny = JSON.parse(fs.readFileSync(denyPfad, 'utf8'));
 
-allow = json.loads(open(sys.argv[1], encoding="utf-8").read())
-deny = json.loads(open(sys.argv[2], encoding="utf-8").read())
+const pruefe = (bedingung, meldung, nutzlast) => {
+  if (!bedingung) {
+    console.error(meldung, JSON.stringify(nutzlast));
+    process.exit(1);
+  }
+};
 
-assert allow["decision"] == "allow", allow
-assert allow["role"] == "sales", allow
-assert "availability" in allow["visible_fields"], allow
-assert deny["decision"] == "deny", deny
-assert deny["role"] == "admin_ai_ops", deny
-assert deny["visible_fields"] == [], deny
-assert allow["correlation_id"] and deny["correlation_id"], (allow, deny)
-print(allow["correlation_id"], deny["correlation_id"])
-PY
+pruefe(allow.decision === 'allow', 'Erwartet: decision allow.', allow);
+pruefe(allow.role === 'sales', 'Erwartet: role sales.', allow);
+pruefe(allow.visible_fields.includes('availability'), 'Erwartet: availability in visible_fields.', allow);
+pruefe(deny.decision === 'deny', 'Erwartet: decision deny.', deny);
+pruefe(deny.role === 'admin_ai_ops', 'Erwartet: role admin_ai_ops.', deny);
+pruefe(deny.visible_fields.length === 0, 'Erwartet: leere visible_fields.', deny);
+pruefe(Boolean(allow.correlation_id && deny.correlation_id), 'Erwartet: correlation_id in beiden Antworten.', [allow, deny]);
+
+console.log(allow.correlation_id, deny.correlation_id);
+JS
 )
 
 audit_count="$(docker compose exec -T postgres psql -U "${POSTGRES_USER:-nordbrew}" -d "${POSTGRES_DB:-nordbrew}" -tAc "SELECT count(*) FROM governance.audit_events WHERE correlation_id IN ('$ALLOW_ID'::uuid, '$DENY_ID'::uuid);")"
