@@ -13,29 +13,58 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "constitutions.md",
+                "file": "tasks.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "constitutions"
-            }
+              "title": "tasks"
+            },
+            "group": "a98430bbe9afea1c"
           }
         ]
       },
       {
-        "id": "3f22b11b4e861a08",
+        "id": "14391e0316fc0488",
         "type": "tabs",
         "children": [
           {
-            "id": "44172ffa9f8f8d3a",
+            "id": "11b73bdb333337ee",
             "type": "leaf",
             "state": {
-              "type": "graph",
-              "state": {},
+              "type": "localgraph",
+              "state": {
+                "file": "tasks.md",
+                "options": {
+                  "collapse-filter": true,
+                  "search": "",
+                  "localJumps": 1,
+                  "localBacklinks": true,
+                  "localForelinks": true,
+                  "localInterlinks": false,
+                  "showTags": false,
+                  "showAttachments": false,
+                  "hideUnresolved": false,
+                  "collapse-color-groups": true,
+                  "colorGroups": [],
+                  "collapse-display": true,
+                  "showArrow": false,
+                  "textFadeMultiplier": 0,
+                  "nodeSizeMultiplier": 1,
+                  "lineSizeMultiplier": 1,
+                  "collapse-forces": true,
+                  "centerStrength": 0.518713248970312,
+                  "repelStrength": 10,
+                  "linkStrength": 1,
+                  "linkDistance": 250,
+                  "scale": 1,
+                  "close": true
+                }
+              },
               "icon": "lucide-git-fork",
-              "title": "Graph-Ansicht"
-            }
+              "title": "Graph von tasks"
+            },
+            "group": "a98430bbe9afea1c"
           }
         ]
       }
@@ -99,7 +128,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 200
   },
   "right": {
     "id": "412de8ae2d426c69",
@@ -204,13 +233,13 @@
       "bases:Neue Base erstellen": false
     }
   },
-  "active": "788318531ee00968",
+  "active": "11b73bdb333337ee",
   "lastOpenFiles": [
+    "specs.md",
     "README.md",
     "tasks.md",
-    "specs.md",
-    "agent-instructions.md",
     "constitutions.md",
+    "agent-instructions.md",
     "Willkommen.md"
   ]
 }

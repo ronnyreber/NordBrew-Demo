@@ -4,19 +4,19 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 
 ## Mit Basti abzustimmen (vor weiterer Konkretisierung)
 
-- [ ] T-00: Compliance-Prüfung möglicher Neukunden (UC-11) inhaltlich festlegen. Zu klären: Prüfkriterien (zum Beispiel Bonität, Sanktions- und Embargolisten, Branchenausschlüsse, Mindestauftragswert), Datenquellen für die Demo, Entscheidungsweg und Wirkung eines negativen Ergebnisses (harte Sperre des Angebots oder Freigabeaufgabe für die Geschäftsführung). Ergebnis anschließend in specs.md UC-11 übernehmen.
-- [ ] T-00b: Finale Liste der Use-Cases für die Demo festlegen. Der Katalog in specs.md umfasst nach der Rollenkonkretisierung UC-01 bis UC-20; zu entscheiden ist, welche davon umgesetzt, welche nur dokumentiert und welche gestrichen werden.
+- [x] T-00: Compliance-Prüfung möglicher Neukunden (UC-11) inhaltlich festlegen. Zu klären: Prüfkriterien (zum Beispiel Bonität, Sanktions- und Embargolisten, Branchenausschlüsse, Mindestauftragswert), Datenquellen für die Demo, Entscheidungsweg und Wirkung eines negativen Ergebnisses (harte Sperre des Angebots oder Freigabeaufgabe für die Geschäftsführung). Ergebnis anschließend in specs.md UC-11 übernehmen. Entscheidung von Basti und Ronny: Das Thema wird auf später vertagt, weil das ein untergeordnetes Thema ist im Vergleich zu Workflows und Prozessen die das Tagesgeschäft betreffen.
+- [x] T-00b: Finale Liste der Use-Cases für die Demo festlegen. Der Katalog in specs.md umfasst nach der Rollenkonkretisierung UC-01 bis UC-20; zu entscheiden ist, welche davon umgesetzt, welche nur dokumentiert und welche gestrichen werden. Entscheidung von Basti und Ronny: Use Cases sind mit High Prio, Mid Prio und Low Prio markiert. Die Use Cases müssen dementsprechend neu sortiert werden. Wir starten erstmal mit dem Grundgerüst Website und Compliance Struktur für Mitarbeiter anzulegen, damit wir die ersten Use Cases umsetzen können. Basti baut für die Audit-Themen eine sichere PostgreSQL Datenbank und die Google Sheet Tabellen behalten wir als Frontend.
 - [x] T-00c: Zugriffsumfang der Administration entscheiden. Entschieden am 23. November 2026: kein Vollzugriff auf fachliche Daten. Die Administration legt Datenstruktur und Tabellen fest und arbeitet mit Schema, Metadaten und pseudonymisierten Beispieldaten; Workflows nutzen eigene technische Dienstkonten, weitergehender Zugriff nur als protokollierter Notfallzugriff. Festgehalten in constitutions.md Abschnitt 5 und specs.md Abschnitt 4.2.
-- [ ] T-00d: Reporting-Ansatz entscheiden. Zu klären: feste Standard-Reports, Self-Service-Auswertungen oder Beantwortung über den Wissensassistenten; Zustellweg und Zeitplan der Reports für UC-19 und UC-20.
-- [ ] T-00e: Designvorlage der Landingpage abstimmen (`website/design-vorlage-landingpage-high-resolution.png`). Zu klären: Freigabe des Entwurfs, Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Herkunft der Preise auf der Seite sowie Hosting für die Vorführung. Das Ergebnis fließt in T-03 ein.
+- [x] T-00d: Reporting-Ansatz entscheiden. Zu klären: feste Standard-Reports, Self-Service-Auswertungen oder Beantwortung über den Wissensassistenten; Zustellweg und Zeitplan der Reports für UC-19 und UC-20. Entscheidung von Basti und Ronny: Details zu den Reports klären wir später. Tendenz ist aber, dass wir eine fest Dashboard-Übersicht anlegen, die bei Aufruf aktualisiert wird. Genaue Struktur der Reports und Dasboards wird später entschieden.
+- [x] T-00e: Designvorlage der Landingpage abstimmen (`website/design-vorlage-landingpage-high-resolution.png`). Zu klären: Freigabe des Entwurfs, Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Herkunft der Preise auf der Seite sowie Hosting für die Vorführung. Das Ergebnis fließt in T-03 ein.
 
 ## Als Nächstes: Konzept und MVP festlegen
 
 - [x] T-01: NordBrew-Geschäftsmodell und Produktkatalog validieren. Bestätigt am 23. November 2026: Produktkatalog mit Kauf-, Miet- und Servicepreisen, Lagerbestände mit Mindestbestand, Einkaufspreise je Lieferant sowie die Rabattmatrix mit Wert- und Mengengrenzen. Die Höchstrabatte bleiben über alle Kategorien oberhalb der Einkaufspreise. Am selben Tag nachgezogen: Leistungsinhalt des Wartungsvertrags, Wartung als Bestandteil der Miete, Rabattmatrix durchgängig auf das Auftragsvolumen umgestellt und die Bestellhistorie als eigenes Spreadsheet angelegt. Offen bleibt die Bestätigung der angenommenen internen Wartungskosten von 70 € je Termin, von denen die Rentabilitätsrechnung des NB Compact 20 abhängt.
-- [ ] T-02: MVP-Umfang und Reihenfolge der Use-Cases festlegen. Ausgangspunkt ist Phase 2 mit UC-01, UC-02 und UC-08; spätere Erweiterungen gesondert einplanen.
-- [ ] T-03: Website mit Anfrage- beziehungsweise Bestellformular aufsetzen. Sie ist die Eingangsquelle der Demo: eine abgeschickte Anfrage löst die Lead-Verarbeitung aus und macht den Ablauf vorführbar, ohne eine E-Mail erfinden zu müssen. Zu klären: Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Übergabe an n8n, Hosting für die Vorführung, Schutz gegen automatisierte Einsendungen sowie Pflichtangaben und Einwilligung nach DSGVO. Der Code liegt im Unterordner `website`.
-- [ ] T-04: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen.
-- [ ] T-05: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren.
+- [x] T-02: MVP-Umfang und Reihenfolge der Use-Cases festlegen. Ausgangspunkt ist Phase 2 mit UC-01, UC-02 und UC-08; spätere Erweiterungen gesondert einplanen.
+- [ ] T-03: Website mit Anfrage- beziehungsweise Bestellformular aufsetzen. Sie ist die Eingangsquelle der Demo: eine abgeschickte Anfrage löst die Lead-Verarbeitung aus und macht den Ablauf vorführbar, ohne eine E-Mail erfinden zu müssen. Zu klären: Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Übergabe an n8n, Hosting für die Vorführung, Schutz gegen automatisierte Einsendungen sowie Pflichtangaben und Einwilligung nach DSGVO. Der Code liegt im Unterordner `website`. @Ronny
+- [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren. @Basti
+- [ ] T-05: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen. @Basti @Ronny
 
 Weitere Aufgaben werden erst nach T-00b aufgenommen. Umsetzung, Prozessdiagramme, Modellauswahl, Integrationen und Testkriterien hängen an der finalen Use-Case-Liste; sie vorher zu notieren würde Arbeit festschreiben, die möglicherweise entfällt. Der geplante Ausbauumfang steht stattdessen in den Phasen weiter unten.
 
@@ -24,15 +24,15 @@ Weitere Aufgaben werden erst nach T-00b aufgenommen. Umsetzung, Prozessdiagramme
 
 Die Phasen beschreiben den Ausbauumfang, nicht den Aufgabenstand. Berechtigungen, Datenschutz und erforderliche Freigaben gelten bereits ab dem ersten betroffenen Workflow; ihre Prüfung wird in Phase 5 vertieft.
 
-| Phase | Lieferumfang | Abnahmekriterium |
-| --- | --- | --- |
-| 0 · Konzept | PRD, Demo-Datenmodell, Rollen, Prozessdiagramm | Ein konsistentes End-to-End-Szenario dokumentiert |
-| 1 · Fundament | Docker, n8n, Ollama, Google Spreadsheets, Testdaten | Dienste erreichbar; Demo-Datensatz vorhanden |
-| 2 · MVP | E-Mail-Triage, Lead-Anlage, Aufgaben | Ein Lead läuft reproduzierbar durch den Prozess |
-| 3 · Sales-Prozess | Angebot, Rabattfreigabe, Follow-up, Vertragsentwurf | Genehmigungen und Audit-Logs funktionieren |
-| 4 · Wissensassistent | Produkt-/Bestandsabfragen, RAG, Quellen | Aktuelle Fakten und Dokumentquellen unterscheidbar |
-| 5 · Governance | RBAC, Zugriffstests, Datenschutzworkflow | Unberechtigte Datenabfragen werden blockiert |
-| 6 · Portfolio | Live-Demo, Architektur, Metriken, Make-or-Buy | Vorführbare Story und dokumentierte Grenzen |
+| Phase                | Lieferumfang                                        | Abnahmekriterium                                   |
+| -------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| 0 · Konzept          | PRD, Demo-Datenmodell, Rollen, Prozessdiagramm      | Ein konsistentes End-to-End-Szenario dokumentiert  |
+| 1 · Fundament        | Docker, n8n, Ollama, Google Spreadsheets, Testdaten | Dienste erreichbar; Demo-Datensatz vorhanden       |
+| 2 · MVP              | E-Mail-Triage, Lead-Anlage, Aufgaben                | Ein Lead läuft reproduzierbar durch den Prozess    |
+| 3 · Sales-Prozess    | Angebot, Rabattfreigabe, Follow-up, Vertragsentwurf | Genehmigungen und Audit-Logs funktionieren         |
+| 4 · Wissensassistent | Produkt-/Bestandsabfragen, RAG, Quellen             | Aktuelle Fakten und Dokumentquellen unterscheidbar |
+| 5 · Governance       | RBAC, Zugriffstests, Datenschutzworkflow            | Unberechtigte Datenabfragen werden blockiert       |
+| 6 · Portfolio        | Live-Demo, Architektur, Metriken, Make-or-Buy       | Vorführbare Story und dokumentierte Grenzen        |
 
 ## Noch offene Entscheidungen aus dem PRD
 
