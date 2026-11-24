@@ -175,123 +175,131 @@ Autorisierung wird server- bzw. datenbankseitig durchgesetzt, nicht allein per P
 
 ## 5. Use-Case-Katalog
 
-### UC-01 · E-Mail-Triage - high prio
+Die Use-Cases sind nach der Priorisierung vom 24. November 2026 gruppiert. Die Kennungen UC-01 bis UC-20 bleiben unverändert, damit Verweise gültig bleiben.
+
+### Hohe Priorität
+
+#### UC-01 · E-Mail-Triage
 
 Ablauf: Eingehende Nachricht klassifizieren, Account zuordnen, Zusammenfassung und Antwortentwurf erzeugen.
 
 Kontrolle: Manuelle Freigabe vor Versand; Unsicherheitsfall an Mitarbeitende.
 
-### UC-02 · Lead-Generierung und Qualifizierung - high prio
+#### UC-02 · Lead-Generierung und Qualifizierung
 
 Ablauf: Lead-Daten über Website-Formular abgleichen und ggf. neu anlegen, definierte Qualifizierungskriterien anwenden, Zuständigkeit festlegen.
 
 Kontrolle: Bewertung begründen; Dublettenprüfung und menschliche Korrektur.
 
-### UC-03 · Account-Anreicherung - low prio
-
-Ablauf: Strukturierte Firmeninformationen aus freigegebenen Quellen oder Demo-Daten ergänzen.
-
-Kontrolle: Herkunft und Aktualisierungsdatum dokumentieren; keine erfundenen Fakten.
-
-### UC-04 · Angebotserstellung - high prio
+#### UC-04 · Angebotserstellung
 
 Ablauf: Aus freigegebenen Preisen, Produkten und Kundendaten einen Angebotsentwurf erstellen.
 
 Kontrolle: Preis-/Rabattregeln deterministisch prüfen; Freigabe vor Versand.
 
-### UC-05 · Vertragsentwürfe - high prio
+#### UC-05 · Vertragsentwürfe
 
 Ablauf: Genehmigtes Angebot mit geprüfter Vorlage in einen Vertragsentwurf überführen.
 
 Kontrolle: Rechtliche Prüfung und Unterschrift bleiben bei zuständigen Personen.
 
-### UC-06 · Follow-up - high prio
+#### UC-06 · Follow-up
 
 Ablauf: Offene Angebote erkennen und nach definierten Fristen Erinnerungsvorschläge erzeugen.
 
 Kontrolle: Kontaktpräferenzen und zulässige Kommunikationswege prüfen; Versandfreigabe.
 
-### UC-07 · Wissensassistent - high prio
+#### UC-07 · Wissensassistent
 
 Ablauf: Fragen zu Produkten, Richtlinien, Kunden und Aufgaben beantworten; Quellen anzeigen.
 
 Kontrolle: RAG für Dokumente; aktuelle Preise und Bestände direkt aus Datenbank.
 
-### UC-08 · Aufgabenmanagement - mid prio
-
-Ablauf: Mitarbeiter fragt KI-Assistent ob er eine Aufgabe für ihn erstellen kann ggf. mit Zuordnung zum Kunden.
-
-### UC-09 · Datenschutzanfragen - low prio
-
-Ablauf: DSGVO-Auskunfts-/Löschanfragen erkennen und einen überprüfbaren Bearbeitungsprozess anstoßen.
-
-Kontrolle: Identitätsprüfung, Ausnahmen, Fristen und Freigaben; keine ungeprüfte Löschung.
-
-### UC-10 · Genehmigungsworkflow - mid prio
-
-Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
-
-Kontrolle: Geschäftsregeln außerhalb des LLM erzwingen.
-
-### UC-11 · Compliance-Prüfung Neukunden - high prio
+#### UC-11 · Compliance-Prüfung Neukunden
 
 Ablauf: Vor Angebotsabgabe die definierten Prüfkriterien auf einen neuen Account anwenden und das Ergebnis mit Begründung und Quellen zur Entscheidung der Geschäftsführung vorlegen.
 
-Kontrolle: Prüfumfang, Entscheidungswege und Sperrwirkung sind noch nicht festgelegt (siehe tasks.md, T-00). Die Entscheidung bleibt bei der Geschäftsführung; eine ablehnende Bewertung darf nicht automatisch nach außen kommuniziert werden.
+Kontrolle: Prüfumfang, Entscheidungswege und Sperrwirkung sind bewusst vertagt (Entscheidung zu T-00 am 24. November 2026) und vor der Umsetzung festzulegen. Die Entscheidung bleibt bei der Geschäftsführung; eine ablehnende Bewertung darf nicht automatisch nach außen kommuniziert werden.
 
-### UC-12 · Bestellung und Beschaffung - high prio
+#### UC-12 · Bestellung und Beschaffung
 
 Ablauf: Nach freigegebener Bestellung die benötigten Geräte, Bohnen und Zubehörteile gegen den Lagerbestand prüfen, Beschaffung oder Kommissionierung veranlassen und einen Liefertermin vorschlagen.
 
 Kontrolle: Bestandsbuchungen deterministisch durchführen; Doppelbestellungen bei Wiederholungsversuchen verhindern; Einkauf sieht nur Bestellinhalt und Lieferdaten.
 
-### UC-13 · Bestandsüberwachung und Nachbestellung - high prio
+#### UC-13 · Bestandsüberwachung und Nachbestellung
 
 Ablauf: Lagerbestände gegen definierte Mindestbestände prüfen und bei Unterschreitung einen Nachbestellvorschlag mit Menge und Lieferant erzeugen.
 
 Kontrolle: Mindestbestände und Bestellmengen aus Regeln und Datenbankwerten; Bestellung an Lieferanten erst nach Freigabe des Einkaufs.
 
-### UC-14 · Lieferanten und Einkaufskonditionen - low prio
-
-Ablauf: Konditionen bestehender Lieferanten gegenüberstellen, Verhandlungsspielraum aufzeigen und Anfragen an mögliche neue Lieferanten vorbereiten.
-
-Kontrolle: Nur dokumentierte Konditionen verwenden; keine erfundenen Preise oder Lieferzeiten; externer Versand nur nach Freigabe.
-
-### UC-15 · Kundendienst-Tickets - high prio
+#### UC-15 · Kundendienst-Tickets
 
 Ablauf: Eingehende Serviceanfragen von Bestandskunden klassifizieren, dem Vertrag und Gerät zuordnen, den Leistungsanspruch feststellen und einen Antwortentwurf erzeugen.
 
 Kontrolle: Leistungsanspruch aus Vertragsdaten, nicht aus dem Modell; Versandfreigabe durch den Kundendienst; Unsicherheitsfälle eskalieren.
 
-### UC-16 · Wartungs- und Einsatzplanung - high prio
+#### UC-16 · Wartungs- und Einsatzplanung
 
 Ablauf: Fällige Quartalswartungen und spontane Reparaturaufträge erkennen, zu Einsatzaufträgen bündeln und Technikern mit Termin und Standort zuweisen.
 
 Kontrolle: Fälligkeiten und Zuständigkeiten regelbasiert ermitteln; Terminbestätigung gegenüber Kunden nach Freigabe; Techniker sehen keine kaufmännischen Konditionen.
 
-### UC-17 · Ersatzgeräte, Reparaturen und Retouren - mid prio
-
-Ablauf: Gerätedefekt aufnehmen, Ersatzgerät aus dem Bestand reservieren, Rücktransport zum Hersteller und Wiedereingang nachvollziehbar dokumentieren.
-
-Kontrolle: Gerätestatus und Bestandsbewegungen deterministisch führen; Zuordnung von Gerät, Standort und Vertrag prüfen.
-
-### UC-18 · Kündigung, Storno und Reakquise - high prio
+#### UC-18 · Kündigung, Storno und Reakquise
 
 Ablauf: Kündigungen, Stornierungen und Retouren aufnehmen, Fristen und Vertragsstatus prüfen und dem zuständigen Sales-Mitarbeitenden einen begründeten Reakquise-Vorschlag vorlegen.
 
 Kontrolle: Fristen und Vertragsstatus aus der Datenbank; Kündigungseingang wird nicht durch den Reakquise-Versuch verzögert oder verändert; Kontaktpräferenzen und Versandfreigabe beachten.
 
-### UC-19 · Workflow-Monitoring und Betriebsreport - high prio
+#### UC-19 · Workflow-Monitoring und Betriebsreport
 
 Ablauf: Workflow-Durchläufe, Fehler, Laufzeiten und Freigabestände auswerten, einen Tagesreport für die Administration erzeugen und bei Störungen unmittelbar benachrichtigen.
 
 Kontrolle: Reports enthalten möglichst wenige personenbezogene Inhalte; Störungsmeldungen sind von Tagesreports getrennt und dürfen nicht durch Wiederholungsversuche vervielfacht werden.
 
-### UC-20 · Team-Performance-Report - mid prio
+### Mittlere Priorität
+
+#### UC-08 · Aufgabenmanagement
+
+Ablauf: Mitarbeiter fragt KI-Assistent ob er eine Aufgabe für ihn erstellen kann ggf. mit Zuordnung zum Kunden.
+
+#### UC-10 · Genehmigungsworkflow
+
+Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
+
+Kontrolle: Geschäftsregeln außerhalb des LLM erzwingen.
+
+#### UC-17 · Ersatzgeräte, Reparaturen und Retouren
+
+Ablauf: Gerätedefekt aufnehmen, Ersatzgerät aus dem Bestand reservieren, Rücktransport zum Hersteller und Wiedereingang nachvollziehbar dokumentieren.
+
+Kontrolle: Gerätestatus und Bestandsbewegungen deterministisch führen; Zuordnung von Gerät, Standort und Vertrag prüfen.
+
+#### UC-20 · Team-Performance-Report
 
 Ablauf: Kennzahlen des jeweiligen Teams aggregieren und als Status-Report für die zuständige Teamleitung bereitstellen.
 
 Kontrolle: Aggregation erfolgt über die Datensatzrechte der jeweiligen Teamleitung; Berichtsinhalte sind reproduzierbar und auf die Quelldaten zurückführbar.
+
+### Niedrige Priorität
+
+#### UC-03 · Account-Anreicherung
+
+Ablauf: Strukturierte Firmeninformationen aus freigegebenen Quellen oder Demo-Daten ergänzen.
+
+Kontrolle: Herkunft und Aktualisierungsdatum dokumentieren; keine erfundenen Fakten.
+
+#### UC-09 · Datenschutzanfragen
+
+Ablauf: DSGVO-Auskunfts-/Löschanfragen erkennen und einen überprüfbaren Bearbeitungsprozess anstoßen.
+
+Kontrolle: Identitätsprüfung, Ausnahmen, Fristen und Freigaben; keine ungeprüfte Löschung.
+
+#### UC-14 · Lieferanten und Einkaufskonditionen
+
+Ablauf: Konditionen bestehender Lieferanten gegenüberstellen, Verhandlungsspielraum aufzeigen und Anfragen an mögliche neue Lieferanten vorbereiten.
+
+Kontrolle: Nur dokumentierte Konditionen verwenden; keine erfundenen Preise oder Lieferzeiten; externer Versand nur nach Freigabe.
 
 ## 6. End-to-End-Demoszenario
 
@@ -306,11 +314,20 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 | Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung |
 | Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand, Lieferanten und Bestellhistorie; von Mitarbeitenden direkt bearbeitbar |
 | Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
+| PostgreSQL | Audit-Log und Protokollierung für Compliance; keine fachlichen Geschäftsdaten |
 | Vektorindex (optional) | Suche über Wissensdokumente für RAG |
 | Web-/Chat-Oberfläche | Nutzerinteraktion, Aufgaben, Freigaben, Wissensfragen |
 | Autorisierungsschicht | Identität, Rollen, Datensatzfilter und kontrollierte Tool-Zugriffe |
 
-Entscheidung vom 23. November 2026: Die strukturierten Geschäftsdaten liegen in Google Spreadsheets, nicht in einer lokalen Datenbank. Begründung ist die alltagstaugliche Bearbeitbarkeit durch Mitarbeitende ohne eigene Oberfläche. Eine Datenbank wie PostgreSQL bleibt als späterer Schritt möglich, etwa wenn Datenmengen, Nebenläufigkeit oder Row-Level Security es erfordern.
+Entscheidung vom 23. November 2026: Die strukturierten Geschäftsdaten liegen in Google Spreadsheets, nicht in einer lokalen Datenbank. Begründung ist die alltagstaugliche Bearbeitbarkeit durch Mitarbeitende ohne eigene Oberfläche.
+
+Entscheidung vom 24. November 2026: Ergänzend kommt eine PostgreSQL-Datenbank hinzu, aber ausschließlich als Audit- und Protokollablage für Compliance-Zwecke. Die Abgrenzung ist bindend:
+
+- **Google Spreadsheets** bleiben primäres Frontend für Mitarbeitende und Source of Truth für das Tagesgeschäft: Accounts, Kontakte, Pipeline, Verträge, Geräte, Produktkatalog, Rabatte, Lagerbestand, Lieferanten und Bestellhistorie. Bei Abweichungen gilt der Stand in den Tabellen.
+- **PostgreSQL** nimmt ausschließlich Audit- und Protokolldaten auf: wer oder welches Dienstkonto wann welche Aktion ausgelöst hat, welche Freigabe erteilt wurde, welche Workflow-Version lief und welches Ergebnis entstand. Die Datenbank ist anhängend geführt; Workflows lesen fachliche Daten nicht aus ihr.
+- Audit-Einträge verweisen über die fachlichen Schlüssel (`account_id`, `vertrag_id`, `bestellung_id`) auf die Tabellen, statt deren Inhalte zu kopieren. So bleibt die Protokollierung datensparsam und es entsteht keine zweite Wahrheit.
+
+Die Umsetzung der Audit-Datenbank liegt bei Basti.
 
 Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigungsprüfung → n8n/Anwendungslogik → Tabellen oder freigegebene Wissenssuche → Ollama → validierte Ausgabe → Freigabe/Aktion → Audit-Log.
 
