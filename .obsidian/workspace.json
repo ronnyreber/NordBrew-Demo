@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "tasks.md",
+                "file": "specs.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "tasks"
+              "title": "specs"
             },
             "group": "a98430bbe9afea1c"
           }
@@ -34,7 +34,7 @@
             "state": {
               "type": "localgraph",
               "state": {
-                "file": "tasks.md",
+                "file": "specs.md",
                 "options": {
                   "collapse-filter": true,
                   "search": "",
@@ -62,7 +62,7 @@
                 }
               },
               "icon": "lucide-git-fork",
-              "title": "Graph von tasks"
+              "title": "Graph von specs"
             },
             "group": "a98430bbe9afea1c"
           }
@@ -233,11 +233,17 @@
       "bases:Neue Base erstellen": false
     }
   },
-  "active": "11b73bdb333337ee",
+  "active": "788318531ee00968",
   "lastOpenFiles": [
-    "specs.md",
-    "README.md",
+    "sedlulrHt",
+    "tasks.md.tmp.5000.6d2bda22b3cf",
+    "specs.md.tmp.5000.4cd0599af24a",
     "tasks.md",
+    "specs.md",
+    "constitutions.md.tmp.5000.47bb82a97797",
+    "specs.md.tmp.5000.4b4db9228c4c",
+    "specs.md.tmp.5000.06e73bbfb3a5",
+    "README.md",
     "constitutions.md",
     "agent-instructions.md",
     "Willkommen.md"

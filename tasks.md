@@ -1,6 +1,6 @@
 # Aufgaben und Umsetzungsplan
 
-Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+Stand: 24. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
 
 ## Mit Basti abzustimmen (vor weiterer Konkretisierung)
 
@@ -18,7 +18,7 @@ Stand: 23. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 - [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren. @Basti
 - [ ] T-05: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen. @Basti @Ronny
 
-Weitere Aufgaben werden erst nach T-00b aufgenommen. Umsetzung, Prozessdiagramme, Modellauswahl, Integrationen und Testkriterien hängen an der finalen Use-Case-Liste; sie vorher zu notieren würde Arbeit festschreiben, die möglicherweise entfällt. Der geplante Ausbauumfang steht stattdessen in den Phasen weiter unten.
+Die Use-Cases sind seit dem 24. November 2026 nach Priorität gruppiert (specs.md Abschnitt 5). Aufgaben für die Umsetzung der einzelnen Use-Cases werden beim jeweiligen Start aufgenommen; der geplante Ausbauumfang steht in den Phasen weiter unten.
 
 ## Phasen und Abnahmekriterien
 
