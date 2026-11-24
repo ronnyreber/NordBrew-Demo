@@ -6,9 +6,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-schema_path = ROOT / "n8n/contracts/governance-check.v1.schema.json"
-examples_path = ROOT / "n8n/contracts/governance-check.v1.examples.json"
-workflow_path = ROOT / "n8n/workflows/governance-check.json"
+schema_path = ROOT / "backend/n8n/contracts/governance-check.v1.schema.json"
+examples_path = ROOT / "backend/n8n/contracts/governance-check.v1.examples.json"
+workflow_path = ROOT / "backend/n8n/workflows/governance-check.json"
 
 schema = json.loads(schema_path.read_text())
 examples = json.loads(examples_path.read_text())
