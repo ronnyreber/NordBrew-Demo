@@ -43,6 +43,7 @@ Dateien im gemeinsamen NordBrew-Repository bearbeiten.
 | --- | --- | --- | --- | --- | --- | --- |
 | released | agent-claims-protocol | `feature/agent-claims-protocol` | Codex | `Agent Claims.md`, `constitutions.md` | 2026-11-24 | Bootstrap der gemeinsamen Claim-Regel abgeschlossen |
 | released | governance-demo-foundation | `feature/governance-demo-foundation` | Codex | `.env.example`, `.gitignore`, `docker-compose.yml`, `admin/README.md`, `admin/db/01-schema.sql`, `admin/db/02-seed.sql`, `docs/shared-foundation.md`, `n8n/contracts/governance-check.v1.schema.json`, `n8n/contracts/governance-check.v1.examples.json`, `n8n/workflows/governance-check.json`, `tests/test_policy_matrix.sql`, `tests/test_contract.py` | 2026-11-24 | Gemeinsamer PostgreSQL-/n8n-/Test-Demo-Pack abgeschlossen |
+| active | website-landingpage | `feature/website-landingpage` | Claude | `website/README.md`, `website/package.json`, `website/next.config.mjs`, `website/tsconfig.json`, `website/.gitignore`, `website/.env.example`, `website/app/layout.tsx`, `website/app/page.tsx`, `website/app/globals.css`, `website/app/api/anfrage/route.ts`, `website/components/Kopfzeile.tsx`, `website/components/Hero.tsx`, `website/components/Geraete.tsx`, `website/components/Angebot.tsx`, `website/components/AnfrageFormular.tsx`, `website/components/Ablauf.tsx`, `website/components/Fusszeile.tsx`, `website/data/products.json`, `website/lib/empfehlung.ts` | 2026-11-24 | Landingpage mit Anfrageformular nach T-03; ausschließlich Dateien unterhalb von `website/` |
 
 ## Statuswerte
 
