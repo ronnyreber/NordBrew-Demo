@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordbrew-demo.local/contracts/governance-check.v1.schema.json",
+  "title": "NordBrew Governance Check v1",
+  "type": "object",
+  "required": ["version", "fixture_user", "resource", "action"],
+  "properties": {
+    "version": {"const": "1"},
+    "fixture_user": {"type": "string", "minLength": 1, "maxLength": 80},
+    "resource": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,79}$"},
+    "action": {"type": "string", "enum": ["read", "create", "update", "approve", "execute"]},
+    "context": {"type": "object", "additionalProperties": true}
+  },
+  "additionalProperties": false
+}
