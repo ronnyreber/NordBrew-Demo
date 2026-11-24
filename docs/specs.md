@@ -280,7 +280,7 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 | Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand, Lieferanten und Bestellhistorie; von Mitarbeitenden direkt bearbeitbar |
 | Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
 | PostgreSQL | Audit-Log und Protokollierung für Compliance; keine fachlichen Geschäftsdaten |
-| Vektorindex (optional) | Suche über Wissensdokumente für RAG |
+| Vektorindex (späterer Ausbau, optional) | Suche über unstrukturierte Wissensdokumente für RAG |
 | Web-/Chat-Oberfläche | Nutzerinteraktion, Aufgaben, Freigaben, Wissensfragen |
 | Autorisierungsschicht | Identität, Rollen, Datensatzfilter und kontrollierte Tool-Zugriffe |
 
@@ -294,13 +294,30 @@ Entscheidung vom 24. November 2026: Ergänzend kommt eine PostgreSQL-Datenbank h
 
 Die Umsetzung der Audit-Datenbank liegt bei Basti.
 
+**Entscheidung vom 24. November 2026: Wissens-MVP.** Für die erste Bedienung
+werden ausschließlich fünf bereits definierte strukturierte Wissensquellen und
+die Website berücksichtigt. Die fünf Excel-/Google-Sheets-Listen sind:
+
+1. Kundendatenbank mit Accounts, Kontakten, Pipeline, Verträgen und Geräten
+2. Produktkatalog mit Produkten und Rabattregeln
+3. Lagerbestand
+4. Lieferanten und Einkauf
+5. Bestellhistorie mit Bestellungen und Bestellpositionen
+
+Die Website ist die öffentliche Eingangs- und Bedienoberfläche, aber nicht die
+führende Quelle für Preise, Bestände oder Vertragsstatus. Diese Fakten werden
+weiterhin direkt aus den führenden Listen gelesen. Ein Vektorindex und RAG für
+unstrukturierte Wissensdokumente gehören nicht zum MVP und werden erst später
+als eigener Ausbau mit Versionen, Gültigkeitsdaten, Quellen und Rollenrechten
+geplant.
+
 Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigungsprüfung → n8n/Anwendungslogik → Tabellen oder freigegebene Wissenssuche → Ollama → validierte Ausgabe → Freigabe/Aktion → Audit-Log.
 
 ## 8. Persistentes Wissen und Aktualität
 
 - Strukturierte Fakten wie Preis, Bestand und Vertragsstatus aus den führenden Tabellen abfragen; keine statischen LLM-Antworten als Datenquelle.
 
-- Unstrukturierte Dokumente in einer kuratierten Wissensbasis speichern, indexieren und über RAG mit Quellenverweisen abrufen.
+- **Später:** Unstrukturierte Dokumente in einer kuratierten Wissensbasis speichern, indexieren und über einen Vektorindex mit RAG und Quellenverweisen abrufen.
 
 - Versionsstand, Gültigkeitsdatum und Zugriffsrechte pro Dokument berücksichtigen.
 
