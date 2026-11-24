@@ -17,6 +17,12 @@ Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
 - `website/`: lokale Website als Eingangspunkt der Demo.
 - `scripts/` und `tests/`: reproduzierbarer Bootstrap, Smoke-Test und Vertragsprüfungen.
 
+## Branchmodell
+
+- `dev` ist der Integrationsbranch für die laufende Entwicklung.
+- Neue Feature- und Testbranches entstehen aus `dev` und werden nach Prüfung wieder in `dev` gemergt.
+- `main` enthält ausschließlich getaggte Releaseversionen im Format `vMAJOR.MINOR.PATCH`.
+
 ## Dokumentation
 
 | Datei                                          | Inhalt                                                                                     |
