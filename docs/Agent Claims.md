@@ -73,7 +73,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | discord-token-verweise | `feature/discord-token-verweise` | Claude | `.env.example`, `docs/discord-lead-benachrichtigung.md`, `secrets/README.md` | 2026-11-25 | Verweise auf den Discord-Token an den neuen Ablageort angleichen |
 | released | discord-schluessel-trennen | `feature/discord-schluessel-trennen` | Claude | `.env.example` | 2026-11-25 | Schluessel der beiden Discord-Bots eindeutig benennen |
 | released | lead-timeout | `feature/lead-timeout` | Claude | `website/app/api/lead/route.ts`, `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md` | 2026-11-25 | Zeitlimit der Website an die Laufzeit des Workflows angleichen, Korrekturen aus dem ersten Durchlauf sichern |
-| active | tasks-naechste-schritte | `feature/tasks-naechste-schritte` | Claude | `docs/tasks.md` | 2026-11-25 | Dublettentest und Datenbank-Visualisierung als Aufgaben aufnehmen |
+| released | tasks-naechste-schritte | `feature/tasks-naechste-schritte` | Claude | `docs/tasks.md` | 2026-11-25 | Dublettentest und Datenbank-Visualisierung als Aufgaben aufnehmen |
 
 ## Statuswerte
 
