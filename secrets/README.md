@@ -2,7 +2,7 @@
 
 Ablage für lokale Zugangsdaten: Schlüsseldateien von Dienstkonten, Tokens, exportierte Credentials. **Alles in diesem Ordner außer dieser Datei bleibt außerhalb der Versionsverwaltung** (siehe `.gitignore`).
 
-Hier hinein gehört zum Beispiel die JSON-Datei des Google-Dienstkontos, mit der n8n auf die Kundendatenbank schreibt.
+Hier hinein gehören Dateien, zum Beispiel die JSON-Datei des Google-Dienstkontos, mit der n8n auf die Kundendatenbank schreibt. Einzelne Werte wie Tokens stehen stattdessen in der lokalen `.env` im Wurzelverzeichnis; die zugehörigen Schlüssel ohne Werte sind in `.env.example` dokumentiert.
 
 Zwei Regeln:
 

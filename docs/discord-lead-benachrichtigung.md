@@ -2,13 +2,13 @@
 
 Ziel: Jeder über das Website-Formular eingegangene Lead erscheint als Nachricht in einem eigenen Discord-Kanal. Die Nachricht ist eine Benachrichtigung, keine Datenquelle — führend bleibt die Kundendatenbank.
 
-Stand: Bot und Server sind im Discord Developer Portal angelegt. Die folgenden Schritte fehlen noch.
+Stand vom 25. November 2026: Bot, Server und Kanal `leads` sind angelegt, die Credential `NordBrew Lead Bot` steht in n8n, und der Knoten `Lead nach Discord melden` ist im Lead-Workflow verdrahtet. Offen ist nur noch der erste echte Durchlauf.
 
 ## 1. Bot in den Server einladen
 
 Im [Developer Portal](https://discord.com/developers/applications) die Anwendung öffnen:
 
-1. **Bot → Token.** Falls der Token nicht mehr vorliegt, über *Reset Token* einen neuen erzeugen. Er gehört in `secrets/` oder in den Passwortmanager, nicht ins Repository.
+1. **Bot → Token.** Falls der Token nicht mehr vorliegt, über *Reset Token* einen neuen erzeugen. Er steht in der lokalen `.env` im Wurzelverzeichnis als `DISCORD_LEAD_BOT_TOKEN` und ist zusätzlich in der n8n-Credential hinterlegt; beide liegen außerhalb der Versionsverwaltung. Die Schlüssel ohne Werte stehen in `.env.example`.
 2. Privilegierte Intents (*Message Content*, *Server Members*, *Presence*) bleiben **aus**. Zum Senden von Nachrichten braucht der Bot keines davon.
 3. **OAuth2 → URL Generator**: Scope `bot` auswählen. Bei den Berechtigungen genügen **Send Messages** und **Embed Links**.
 4. Die erzeugte URL im Browser öffnen, den Server „NordBrew AI Demo“ auswählen, bestätigen.
@@ -22,7 +22,7 @@ Im [Developer Portal](https://discord.com/developers/applications) die Anwendung
 
 ## 3. Credential in n8n
 
-**Credentials → Create credential → Discord Bot API**, Bot-Token einsetzen, Name `NordBrew Discord Bot`.
+**Credentials → Create credential → Discord Bot API**, Bot-Token einsetzen, Name `NordBrew Lead Bot`. n8n speichert den Token verschlüsselt in der eigenen Datenbank und liest ihn nicht aus der `.env`.
 
 ## 4. Knoten im Lead-Workflow
 
