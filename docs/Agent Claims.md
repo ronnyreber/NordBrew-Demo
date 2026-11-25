@@ -68,6 +68,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | lead-intake | `feature/lead-intake` | Claude | `backend/n8n/contracts/lead-intake.v1.schema.json`, `backend/n8n/contracts/lead-intake.v1.examples.json`, `backend/n8n/workflows/lead-intake.json`, `tests/test_lead_contract.py`, `docs/lead-intake.md` | 2026-11-24 | Lead-Eingang gebaut; Workflow liegt als Entwurf in n8n, Google-Dienstkonto fehlt noch |
 | released | secrets-ordner | `feature/secrets-ordner` | Claude | `.gitignore`, `secrets/README.md` | 2026-11-24 | Ablage für Schlüsseldateien, Inhalt vom Versionsstand ausgenommen |
 | released | knowledge-mvp-scope | `feature/knowledge-mvp-scope` | Codex | `docs/specs.md`, `docs/shared-foundation.md`, `docs/tasks.md` | 2026-11-24 | MVP-Wissensumfang auf fünf strukturierte Listen und Website begrenzen; Vektorindex/RAG später |
+| active | lead-eingangsprotokoll | `feature/lead-eingangsprotokoll` | Claude | `backend/admin/db/03-intake.sql`, `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md`, `docs/discord-lead-benachrichtigung.md` | 2026-11-25 | Anfrage vor der Verarbeitung in PostgreSQL protokollieren, Discord-Benachrichtigung vorbereiten |
 
 ## Statuswerte
 
