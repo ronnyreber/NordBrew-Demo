@@ -1,23 +1,23 @@
-import { Ablauf } from "@/components/Ablauf";
-import { Angebot } from "@/components/Angebot";
-import { AnfrageFormular } from "@/components/AnfrageFormular";
-import { Fusszeile } from "@/components/Fusszeile";
-import { Geraete } from "@/components/Geraete";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
-import { Kopfzeile } from "@/components/Kopfzeile";
+import { Machines } from "@/components/Machines";
+import { Offering } from "@/components/Offering";
+import { RequestForm } from "@/components/RequestForm";
+import { Steps } from "@/components/Steps";
 
-export default function Startseite() {
+export default function HomePage() {
   return (
     <>
-      <Kopfzeile />
+      <Header />
       <main>
         <Hero />
-        <Geraete />
-        <Angebot />
-        <AnfrageFormular />
-        <Ablauf />
+        <Machines />
+        <Offering />
+        <RequestForm />
+        <Steps />
       </main>
-      <Fusszeile />
+      <Footer />
     </>
   );
 }

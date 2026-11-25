@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 schema_path = ROOT / "backend/n8n/contracts/lead-intake.v1.schema.json"
 examples_path = ROOT / "backend/n8n/contracts/lead-intake.v1.examples.json"
 workflow_path = ROOT / "backend/n8n/workflows/lead-intake.json"
-website_helper = ROOT / "website/lib/empfehlung.ts"
+website_helper = ROOT / "website/lib/recommendation.ts"
 
 schema = json.loads(schema_path.read_text(encoding="utf-8"))
 examples = json.loads(examples_path.read_text(encoding="utf-8"))
@@ -69,7 +69,7 @@ for eintrag in interessen:
 # 4. Website und Vertrag kennen dieselben Auswahlwerte
 if website_helper.exists():
     helper = website_helper.read_text(encoding="utf-8")
-    website_stufen = set(re.findall(r'wert:\s*"([^"]+)"', helper))
+    website_stufen = set(re.findall(r'value:\s*"([^"]+)"', helper))
     assert website_stufen == set(stufen), (
         f"Website kennt {sorted(website_stufen)}, Vertrag kennt {sorted(stufen)}."
     )

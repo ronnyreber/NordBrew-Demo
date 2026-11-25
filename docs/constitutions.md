@@ -67,6 +67,13 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 - Qualitäts- und Zeitkennzahlen werden anhand dokumentierter Testfälle und einer manuellen Baseline bewertet. Zielwerte werden erst nach Erhebung dieser Baseline festgelegt.
 - Dokumentation unterscheidet zwischen geplantem Umfang, implementiertem Verhalten und offenen Entscheidungen.
 
+## 8.1 Sprache im Code
+
+- Code wird durchgängig in Englisch geschrieben: Variablen, Funktionen, Typen, Parameter, Dateinamen, Verzeichnisse, Datenbankobjekte und Kommentare im Code.
+- Deutsch bleibt die Sprache für alles, was Menschen außerhalb des Codes lesen: Oberflächentexte der Website, Dokumentation in `docs/`, Commit-Beschreibungen in den Projektunterlagen und die Beschriftungen in n8n.
+- Feldnamen fachlicher Daten folgen der führenden Quelle. Die Spalten der Google Spreadsheets und die Felder der veröffentlichten Verträge in `backend/n8n/contracts/` bleiben deshalb auf Deutsch; eine Umstellung wäre eine eigene, abgestimmte Änderung an Schema, Workflow und Tabellen.
+- Bestehender Code wird bei Berührung angeglichen, nicht in einem großen Zug umgeschrieben. Ausnahme war die Umstellung vom 25. November 2026, die den vorhandenen Bestand vereinheitlicht hat.
+
 ## 9. Änderungen an den Grundsätzen
 
 Änderungen an dieser Constitution werden mit Begründung und Auswirkungen im Projektverlauf dokumentiert. Bei fachlichen Widersprüchen zwischen PRD und Constitution wird die betroffene Anforderung vor ihrer Umsetzung geklärt und in beiden Dokumenten konsistent angepasst. Eine Änderung der technischen Umsetzung allein hebt diese Grundsätze nicht auf.

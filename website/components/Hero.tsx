@@ -20,7 +20,7 @@ export function Hero() {
           </a>
         </div>
         <div className="hero__kachel">
-          <Automatenbild />
+          <MachineIllustration />
           <p className="hero__bildunterschrift">Beispielbild — hier folgt das Produktfoto</p>
         </div>
       </div>
@@ -28,7 +28,7 @@ export function Hero() {
   );
 }
 
-function Automatenbild() {
+function MachineIllustration() {
   return (
     <svg
       viewBox="0 0 200 240"

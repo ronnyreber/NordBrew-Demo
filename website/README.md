@@ -15,7 +15,7 @@ Die Seite läuft dann auf `http://localhost:3000`. `npm run build` erzeugt den P
 
 ## Anfrageformular
 
-Das Formular sendet an die eigene Route `app/api/anfrage/route.ts`. Diese prüft die Eingaben serverseitig und leitet sie an den Lead-Webhook weiter, der in `NORDBREW_LEAD_WEBHOOK_URL` steht; `.env.example` zeigt die Felder. Die Webhook-Adresse bleibt damit auf dem Server und taucht nicht im Browser auf.
+Das Formular sendet an die eigene Route `app/api/lead/route.ts`. Diese prüft die Eingaben serverseitig und leitet sie an den Lead-Webhook weiter, der in `NORDBREW_LEAD_WEBHOOK_URL` steht; `.env.example` zeigt die Felder. Die Webhook-Adresse bleibt damit auf dem Server und taucht nicht im Browser auf.
 
 Ist kein Webhook gesetzt oder nicht erreichbar, nimmt die Seite die Anfrage trotzdem an, hält sie im Server-Log fest und zeigt unter der Bestätigung einen sichtbaren technischen Hinweis. So lässt sich die Demo zeigen, bevor der Lead-Workflow in n8n existiert, ohne dass ein Fehlschlag unbemerkt bleibt.
 
@@ -23,7 +23,7 @@ Die Browser-Validierung ist Komfort; verbindlich sind die Prüfungen in der Rout
 
 ## Produktdaten
 
-`data/products.json` ist ein Abzug aus dem Blatt `Produkte` des Produktkatalogs, mit Quelle und Stand im Dateikopf. Geräte, Preise, Bohnen, Zubehör und der Wartungsvertrag werden ausschließlich daraus gelesen, auch die Produktempfehlung im Formular (`lib/empfehlung.ts`, Zuordnung über die Kategoriegrenzen des Katalogs). Führende Quelle bleibt das Spreadsheet: Ändern sich dort Preise, wird diese Datei neu erzeugt.
+`data/products.json` ist ein Abzug aus dem Blatt `Produkte` des Produktkatalogs, mit Quelle und Stand im Dateikopf. Geräte, Preise, Bohnen, Zubehör und der Wartungsvertrag werden ausschließlich daraus gelesen, auch die Produktempfehlung im Formular (`lib/recommendation.ts`, Zuordnung über die Kategoriegrenzen des Katalogs). Führende Quelle bleibt das Spreadsheet: Ändern sich dort Preise, wird diese Datei neu erzeugt.
 
 ## Gestaltung
 
