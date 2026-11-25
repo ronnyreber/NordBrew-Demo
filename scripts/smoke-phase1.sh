@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 N8N_HOST_PORT="${N8N_HOST_PORT:-4269}"
+N8N_ADAPTER_SHARED_SECRET="${N8N_ADAPTER_SHARED_SECRET:-nordbrew_adapter_dev_only}"
 ENDPOINT="http://127.0.0.1:${N8N_HOST_PORT}/webhook/nordbrew/governance/check"
 ALLOW_FILE="$(mktemp)"
 DENY_FILE="$(mktemp)"
@@ -19,6 +20,7 @@ for _ in $(seq 1 30); do
   status="$(curl --silent --show-error --max-time 5 \
     -X POST "$ENDPOINT" \
     -H 'Content-Type: application/json' \
+    -H "x-nordbrew-adapter-secret: ${N8N_ADAPTER_SHARED_SECRET}" \
     -d '{"version":"1","fixture_user":"sales-01","resource":"product_catalog","action":"read","context":{}}' \
     -o "$ALLOW_FILE" -w '%{http_code}' || true)"
   if [ "$status" = "200" ]; then
@@ -37,6 +39,7 @@ echo "[phase1] Verweigerten Zugriff prüfen ..."
 status="$(curl --silent --show-error --max-time 15 \
   -X POST "$ENDPOINT" \
   -H 'Content-Type: application/json' \
+  -H "x-nordbrew-adapter-secret: ${N8N_ADAPTER_SHARED_SECRET}" \
   -d '{"version":"1","fixture_user":"admin-01","resource":"accounts","action":"read","context":{}}' \
   -o "$DENY_FILE" -w '%{http_code}')"
 if [ "$status" != "200" ]; then

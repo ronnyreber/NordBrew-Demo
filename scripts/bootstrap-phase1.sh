@@ -12,6 +12,7 @@ cd "$ROOT_DIR"
 POSTGRES_DB="${POSTGRES_DB:-nordbrew}"
 POSTGRES_USER="${POSTGRES_USER:-nordbrew}"
 POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-nordbrew_dev_only}"
+N8N_ADAPTER_SHARED_SECRET="${N8N_ADAPTER_SHARED_SECRET:-nordbrew_adapter_dev_only}"
 
 echo "[phase1] Starte PostgreSQL und n8n ..."
 docker compose up -d postgres n8n
@@ -24,6 +25,10 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 docker compose exec -T postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null
+
+echo "[phase1] Wende idempotente Governance-Migration an ..."
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f - < backend/admin/db/03-role-compliance.sql
 
 credential_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.credentials_entity WHERE name = 'NordBrew PostgreSQL';")"
 if [ "${credential_count//[[:space:]]/}" = "0" ]; then
@@ -63,7 +68,39 @@ else
   echo "[phase1] PostgreSQL-Credential bereits vorhanden."
 fi
 
-workflow_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1';")"
+adapter_credential_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.credentials_entity WHERE name = 'NordBrew Discord Adapter';")"
+if [ "${adapter_credential_count//[[:space:]]/}" = "0" ]; then
+  adapter_credential_file="$(mktemp)"
+  cleanup_adapter_credential() {
+    rm -f "$adapter_credential_file"
+  }
+  trap cleanup_adapter_credential EXIT
+
+  python3 - "$N8N_ADAPTER_SHARED_SECRET" >"$adapter_credential_file" <<'PY'
+import json
+import sys
+
+secret = sys.argv[1]
+print(json.dumps([{
+    "id": "nordbrew-discord-adapter",
+    "name": "NordBrew Discord Adapter",
+    "type": "httpHeaderAuth",
+    "data": {
+        "name": "x-nordbrew-adapter-secret",
+        "value": secret,
+    },
+}]))
+PY
+
+  docker compose cp "$adapter_credential_file" n8n:/tmp/nordbrew-adapter-credential.json
+  MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:credentials \
+    --input=/tmp/nordbrew-adapter-credential.json \
+    --include=id,name,type,data
+else
+  echo "[phase1] Discord-Adapter-Credential bereits vorhanden."
+fi
+
+workflow_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2';")"
 if [ "${workflow_count//[[:space:]]/}" = "0" ]; then
   echo "[phase1] Governance-Workflow wird importiert."
 else
@@ -73,7 +110,7 @@ fi
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/governance-check.json
 
-workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
+workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
 workflow_id="${workflow_id//[[:space:]]/}"
 if [ -z "$workflow_id" ]; then
   echo "[phase1] Workflow wurde nicht importiert." >&2
