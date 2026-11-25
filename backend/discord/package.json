@@ -1,0 +1,13 @@
+{
+  "name": "nordbrew-discord-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimaler Discord-Eingang für den NordBrew-Governance-Test",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "discord.js": "14.28.1"
+  }
+}
