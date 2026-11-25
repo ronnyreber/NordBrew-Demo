@@ -71,7 +71,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | lead-eingangsprotokoll | `feature/lead-eingangsprotokoll` | Claude | `backend/admin/db/03-intake.sql`, `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md`, `docs/discord-lead-benachrichtigung.md` | 2026-11-25 | Anfrage vor der Verarbeitung in PostgreSQL protokollieren, Discord-Benachrichtigung vorbereiten |
 | released | english-code | `feature/english-code` | Claude | `docs/constitutions.md`, `website/lib/empfehlung.ts`, `website/components/`, `website/app/`, `backend/admin/db/03-intake.sql`, `backend/n8n/workflows/lead-intake.json`, `tests/test_lead_contract.py`, `website/README.md`, `docs/lead-intake.md` | 2026-11-25 | Code durchgaengig auf englische Bezeichner und Dateinamen umstellen |
 | released | discord-token-verweise | `feature/discord-token-verweise` | Claude | `.env.example`, `docs/discord-lead-benachrichtigung.md`, `secrets/README.md` | 2026-11-25 | Verweise auf den Discord-Token an den neuen Ablageort angleichen |
-| active | discord-schluessel-trennen | `feature/discord-schluessel-trennen` | Claude | `.env.example` | 2026-11-25 | Schluessel der beiden Discord-Bots eindeutig benennen |
+| released | discord-schluessel-trennen | `feature/discord-schluessel-trennen` | Claude | `.env.example` | 2026-11-25 | Schluessel der beiden Discord-Bots eindeutig benennen |
 
 ## Statuswerte
 
