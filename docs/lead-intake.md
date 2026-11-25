@@ -8,10 +8,27 @@ Ordnet eine abgeschickte Anfrage der Kundendatenbank zu: Account und Kontakt wer
 Website-Formular
   → /api/anfrage (Next.js, serverseitige Prüfung)
   → POST /webhook/nordbrew/lead/anfrage (n8n)
+  → intake.lead_requests (PostgreSQL, Eingangsprotokoll)
   → Kundendatenbank (Accounts, Kontakte, Pipeline)
   → governance.audit_events (PostgreSQL)
+  → intake.lead_requests auf „verarbeitet“ setzen
   → Antwort an die Website
 ```
+
+## Eingangsprotokoll
+
+Vor der Verarbeitung schreibt der Workflow die vollständige Anfrage nach `intake.lead_requests` (`backend/admin/db/03-intake.sql`). Scheitert ein späterer Schritt — Google nicht erreichbar, Tabelle gesperrt, Fehler im Abgleich — steht die Anfrage trotzdem in der Datenbank und kann erneut verarbeitet werden. Auch abgewiesene Anfragen werden festgehalten, mit `status = 'abgewiesen'` und der Liste der beanstandeten Felder.
+
+Nach erfolgreicher Anlage wird derselbe Eintrag auf `verarbeitet` gesetzt und erhält die vergebenen Kennungen. Offene Fälle findet man so:
+
+```sql
+SELECT request_id, received_at, status, payload->'anfrage'->>'firma' AS firma
+FROM intake.lead_requests
+WHERE status <> 'verarbeitet'
+ORDER BY received_at DESC;
+```
+
+Das Protokoll ist bewusst kein Fachdatenspeicher: Die führende Quelle bleibt die Kundendatenbank, Workflows lesen fachliche Daten nicht aus der Tabelle, und `loeschen_nach` setzt eine Aufbewahrungsfrist von 90 Tagen für verarbeitete Einträge.
 
 ## Vertrag
 
@@ -48,3 +65,5 @@ Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt d
 - Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
 - Zwei gleichzeitige Anfragen können dieselbe Kennung ziehen. Für die Demo ausreichend; eine Absicherung bräuchte eine Sperre oder eine Nummernvergabe in der Audit-Datenbank.
 - Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz des Vorgangs.
+- Die Discord-Benachrichtigung ist vorbereitet, aber noch nicht gebaut (siehe docs/discord-lead-benachrichtigung.md).
+- Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
