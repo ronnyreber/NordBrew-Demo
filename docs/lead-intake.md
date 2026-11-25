@@ -65,5 +65,5 @@ Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt d
 - Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
 - Zwei gleichzeitige Anfragen können dieselbe Kennung ziehen. Für die Demo ausreichend; eine Absicherung bräuchte eine Sperre oder eine Nummernvergabe in der Audit-Datenbank.
 - Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz des Vorgangs.
-- Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal ; der Text entsteht im Knoten . Scheitert Discord, läuft der Workflow weiter (siehe docs/discord-lead-benachrichtigung.md).
+- Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Vorgang vorbereiten`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
 - Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
