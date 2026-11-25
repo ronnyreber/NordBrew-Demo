@@ -106,7 +106,9 @@ export async function POST(request: Request) {
         ...(token ? { "x-nordbrew-token": token } : {}),
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
+      // Der Workflow liest und schreibt mehrere Google-Tabellen; ein Durchlauf
+      // dauerte im ersten Test rund neun Sekunden. Das Limit liegt deshalb darüber.
+      signal: AbortSignal.timeout(25000),
     });
 
     if (!response.ok) {

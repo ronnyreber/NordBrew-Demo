@@ -60,6 +60,14 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 
 Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt deshalb als Entwurf in n8n und ist nicht veröffentlicht.
 
+## Erster Durchlauf
+
+Am 25. November 2026 durchgespielt, mit der fiktiven Kiez Kaffee Kontor GmbH: Account `AC-0121`, Kontakt `KT-0293` und Vorgang `OP-0027` wurden angelegt, das Eingangsprotokoll steht auf `verarbeitet`, das Audit-Log hat den Eintrag, und die Meldung erschien im Discord-Kanal. Zuständig wurde `r.pawlak` — die Person mit den wenigsten Accounts.
+
+Ein vollständiger Durchlauf dauert rund **neun Sekunden**, weil drei Tabellenblätter gelesen und drei beschrieben werden. Das Zeitlimit der Website liegt deshalb bei 25 Sekunden. Wächst die Kundendatenbank weiter, ist der nächste Schritt, die Antwort vom Schreiben zu trennen: sofort bestätigen, sobald das Eingangsprotokoll steht, und den Rest im Hintergrund erledigen.
+
+Drei Fehler kamen dabei zum Vorschein und sind behoben: Die Weiche las nach dem Einfügen des Protokollknotens das falsche Ergebnis; den Google-Sheets-Knoten fehlte das `columns.schema`; und das Zeitlimit der Website war mit acht Sekunden zu knapp. Die beiden fehlgeschlagenen Versuche stehen als `fehlgeschlagen` mit Begründung im Eingangsprotokoll — genau wofür es gedacht ist.
+
 ## Offene Punkte
 
 - Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
