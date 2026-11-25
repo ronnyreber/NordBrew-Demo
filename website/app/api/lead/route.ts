@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-type Anfrage = {
+/**
+ * Field names follow the published contract lead-intake.v1 and the column names of
+ * the customer database, which are German. See docs/constitutions.md section 8.1.
+ */
+type LeadRequest = {
   firma: string;
   strasse: string;
   hausnummer: string;
@@ -20,7 +24,7 @@ type Anfrage = {
   empfehlung: string | null;
 };
 
-const pflichtfelder: (keyof Anfrage)[] = [
+const requiredFields: (keyof LeadRequest)[] = [
   "firma",
   "strasse",
   "hausnummer",
@@ -32,33 +36,33 @@ const pflichtfelder: (keyof Anfrage)[] = [
   "mitarbeitende",
 ];
 
-/** Serverseitige Pruefung. Die Browser-Validierung ist Komfort, verbindlich ist diese hier. */
-function pruefen(daten: Partial<Anfrage>): string | null {
-  for (const feld of pflichtfelder) {
-    const wert = daten[feld];
-    if (typeof wert !== "string" || wert.trim() === "") {
-      return `Bitte füllen Sie alle Pflichtfelder aus (fehlt: ${feld}).`;
+/** Server-side check. The browser validation is convenience; this one is binding. */
+function validate(data: Partial<LeadRequest>): string | null {
+  for (const field of requiredFields) {
+    const value = data[field];
+    if (typeof value !== "string" || value.trim() === "") {
+      return `Bitte füllen Sie alle Pflichtfelder aus (fehlt: ${field}).`;
     }
   }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(daten.email))) {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(data.email))) {
     return "Bitte geben Sie eine gültige E-Mail-Adresse an.";
   }
-  if (!/^[0-9]{5}$/.test(String(daten.plz))) {
+  if (!/^[0-9]{5}$/.test(String(data.plz))) {
     return "Bitte geben Sie eine fünfstellige Postleitzahl an.";
   }
-  if (daten.einwilligung !== true) {
+  if (data.einwilligung !== true) {
     return "Ohne Einwilligung in die Datenverarbeitung können wir die Anfrage nicht bearbeiten.";
   }
-  if (String(daten.nachricht ?? "").length > 2000) {
+  if (String(data.nachricht ?? "").length > 2000) {
     return "Die Nachricht ist zu lang.";
   }
   return null;
 }
 
-export async function POST(anfrage: Request) {
-  let daten: Partial<Anfrage>;
+export async function POST(request: Request) {
+  let data: Partial<LeadRequest>;
   try {
-    daten = (await anfrage.json()) as Partial<Anfrage>;
+    data = (await request.json()) as Partial<LeadRequest>;
   } catch {
     return NextResponse.json(
       { ok: false, zugestellt: false, fehler: "Ungültige Anfrage." },
@@ -66,25 +70,25 @@ export async function POST(anfrage: Request) {
     );
   }
 
-  const fehler = pruefen(daten);
-  if (fehler) {
-    return NextResponse.json({ ok: false, zugestellt: false, fehler }, { status: 422 });
+  const error = validate(data);
+  if (error) {
+    return NextResponse.json({ ok: false, zugestellt: false, fehler: error }, { status: 422 });
   }
 
-  const ziel = process.env.NORDBREW_LEAD_WEBHOOK_URL;
+  const target = process.env.NORDBREW_LEAD_WEBHOOK_URL;
   const token = process.env.NORDBREW_LEAD_WEBHOOK_TOKEN;
 
-  const nutzlast = {
+  const payload = {
     version: "1",
     quelle: "website-formular",
     eingegangenAm: new Date().toISOString(),
-    anfrage: daten,
+    anfrage: data,
   };
 
-  if (!ziel) {
+  if (!target) {
     console.warn(
-      "[anfrage] NORDBREW_LEAD_WEBHOOK_URL ist nicht gesetzt. Anfrage wurde angenommen, aber nicht zugestellt.",
-      nutzlast,
+      "[lead] NORDBREW_LEAD_WEBHOOK_URL ist nicht gesetzt. Anfrage wurde angenommen, aber nicht zugestellt.",
+      payload,
     );
     return NextResponse.json({
       ok: true,
@@ -95,29 +99,28 @@ export async function POST(anfrage: Request) {
   }
 
   try {
-    const abbruch = AbortSignal.timeout(8000);
-    const antwort = await fetch(ziel, {
+    const response = await fetch(target, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(token ? { "x-nordbrew-token": token } : {}),
       },
-      body: JSON.stringify(nutzlast),
-      signal: abbruch,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
     });
 
-    if (!antwort.ok) {
-      console.error("[anfrage] Webhook antwortete mit", antwort.status, nutzlast);
+    if (!response.ok) {
+      console.error("[lead] Webhook antwortete mit", response.status, payload);
       return NextResponse.json({
         ok: true,
         zugestellt: false,
-        hinweis: `Der Lead-Webhook antwortete mit Status ${antwort.status}. Die Anfrage wurde im Server-Log festgehalten.`,
+        hinweis: `Der Lead-Webhook antwortete mit Status ${response.status}. Die Anfrage wurde im Server-Log festgehalten.`,
       });
     }
 
     return NextResponse.json({ ok: true, zugestellt: true });
-  } catch (ursache) {
-    console.error("[anfrage] Webhook nicht erreichbar", ursache, nutzlast);
+  } catch (cause) {
+    console.error("[lead] Webhook nicht erreichbar", cause, payload);
     return NextResponse.json({
       ok: true,
       zugestellt: false,

@@ -2,79 +2,79 @@
 
 import { useMemo, useState } from "react";
 import {
-  euro,
-  empfehlungFuer,
-  katalog,
-  mitarbeiterStufen,
-  type MitarbeiterStufe,
-} from "@/lib/empfehlung";
+  catalog,
+  employeeTiers,
+  formatEuro,
+  recommendationFor,
+  type EmployeeTier,
+} from "@/lib/recommendation";
 
-const interessen = [
-  { wert: "kauf", label: "Kauf" },
-  { wert: "miete", label: "Miete" },
-  { wert: "bohnen", label: "Bohnen" },
-  { wert: "wartung", label: "Regelmäßige Wartung" },
+const interests = [
+  { value: "kauf", label: "Kauf" },
+  { value: "miete", label: "Miete" },
+  { value: "bohnen", label: "Bohnen" },
+  { value: "wartung", label: "Regelmäßige Wartung" },
 ] as const;
 
-type Antwort = {
+type ApiResponse = {
   ok: boolean;
   zugestellt: boolean;
   hinweis?: string;
   fehler?: string;
 };
 
-export function AnfrageFormular() {
-  const [stufe, setStufe] = useState<MitarbeiterStufe | "">("");
-  const [laeuft, setLaeuft] = useState(false);
-  const [antwort, setAntwort] = useState<Antwort | null>(null);
+export function RequestForm() {
+  const [tier, setTier] = useState<EmployeeTier | "">("");
+  const [sending, setSending] = useState(false);
+  const [response, setResponse] = useState<ApiResponse | null>(null);
 
-  const empfehlung = useMemo(() => empfehlungFuer(stufe), [stufe]);
+  const recommendation = useMemo(() => recommendationFor(tier), [tier]);
 
-  async function absenden(ereignis: React.FormEvent<HTMLFormElement>) {
-    ereignis.preventDefault();
-    const formular = ereignis.currentTarget;
-    const daten = new FormData(formular);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
 
-    const anfrage = {
-      firma: String(daten.get("firma") ?? "").trim(),
-      strasse: String(daten.get("strasse") ?? "").trim(),
-      hausnummer: String(daten.get("hausnummer") ?? "").trim(),
-      plz: String(daten.get("plz") ?? "").trim(),
-      ort: String(daten.get("ort") ?? "").trim(),
-      anrede: String(daten.get("anrede") ?? ""),
-      vorname: String(daten.get("vorname") ?? "").trim(),
-      nachname: String(daten.get("nachname") ?? "").trim(),
-      email: String(daten.get("email") ?? "").trim(),
-      telefon: String(daten.get("telefon") ?? "").trim(),
-      mitarbeitende: String(daten.get("mitarbeitende") ?? ""),
-      interesse: daten.getAll("interesse").map(String),
-      nachricht: String(daten.get("nachricht") ?? "").trim(),
-      einwilligung: daten.get("einwilligung") === "on",
-      empfehlung: empfehlung?.produktId ?? null,
+    const request = {
+      firma: String(data.get("firma") ?? "").trim(),
+      strasse: String(data.get("strasse") ?? "").trim(),
+      hausnummer: String(data.get("hausnummer") ?? "").trim(),
+      plz: String(data.get("plz") ?? "").trim(),
+      ort: String(data.get("ort") ?? "").trim(),
+      anrede: String(data.get("anrede") ?? ""),
+      vorname: String(data.get("vorname") ?? "").trim(),
+      nachname: String(data.get("nachname") ?? "").trim(),
+      email: String(data.get("email") ?? "").trim(),
+      telefon: String(data.get("telefon") ?? "").trim(),
+      mitarbeitende: String(data.get("mitarbeitende") ?? ""),
+      interesse: data.getAll("interesse").map(String),
+      nachricht: String(data.get("nachricht") ?? "").trim(),
+      einwilligung: data.get("einwilligung") === "on",
+      empfehlung: recommendation?.productId ?? null,
     };
 
-    setLaeuft(true);
-    setAntwort(null);
+    setSending(true);
+    setResponse(null);
     try {
-      const ergebnis = await fetch("/api/anfrage", {
+      const result = await fetch("/api/lead", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(anfrage),
+        body: JSON.stringify(request),
       });
-      const inhalt = (await ergebnis.json()) as Antwort;
-      setAntwort(inhalt);
-      if (inhalt.ok) {
-        formular.reset();
-        setStufe("");
+      const body = (await result.json()) as ApiResponse;
+      setResponse(body);
+      if (body.ok) {
+        form.reset();
+        setTier("");
       }
     } catch {
-      setAntwort({
+      setResponse({
         ok: false,
         zugestellt: false,
         fehler: "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
       });
     } finally {
-      setLaeuft(false);
+      setSending(false);
     }
   }
 
@@ -89,20 +89,20 @@ export function AnfrageFormular() {
             Angebot — unverbindlich und kostenfrei.
           </p>
 
-          {antwort?.ok ? (
+          {response?.ok ? (
             <div className="meldung meldung--erfolg" role="status" style={{ marginTop: 28 }}>
               <strong>Vielen Dank, Ihre Anfrage ist eingegangen.</strong>
               <p style={{ marginTop: 6 }}>
                 Wir melden uns innerhalb eines Werktags unter der angegebenen E-Mail-Adresse.
               </p>
-              {!antwort.zugestellt && (
+              {!response.zugestellt && (
                 <p className="meldung--technisch">
-                  Technischer Hinweis für die Demo: {antwort.hinweis}
+                  Technischer Hinweis für die Demo: {response.hinweis}
                 </p>
               )}
             </div>
           ) : (
-            <form className="formular" onSubmit={absenden} noValidate={false}>
+            <form className="formular" onSubmit={submit}>
               <div className="feld">
                 <label htmlFor="firma">Name der Firma</label>
                 <input id="firma" name="firma" type="text" placeholder="Muster Handels GmbH" required />
@@ -183,14 +183,14 @@ export function AnfrageFormular() {
                 <select
                   id="mitarbeitende"
                   name="mitarbeitende"
-                  value={stufe}
-                  onChange={(e) => setStufe(e.target.value as MitarbeiterStufe | "")}
+                  value={tier}
+                  onChange={(event) => setTier(event.target.value as EmployeeTier | "")}
                   required
                 >
                   <option value="">Bitte wählen</option>
-                  {mitarbeiterStufen.map((s) => (
-                    <option key={s.wert} value={s.wert}>
-                      {s.label}
+                  {employeeTiers.map((entry) => (
+                    <option key={entry.value} value={entry.value}>
+                      {entry.label}
                     </option>
                   ))}
                 </select>
@@ -199,10 +199,10 @@ export function AnfrageFormular() {
               <fieldset className="feldgruppe">
                 <legend>Interesse an</legend>
                 <div className="auswahl">
-                  {interessen.map((eintrag) => (
-                    <label className="kaestchen" key={eintrag.wert}>
-                      <input type="checkbox" name="interesse" value={eintrag.wert} />
-                      {eintrag.label}
+                  {interests.map((entry) => (
+                    <label className="kaestchen" key={entry.value}>
+                      <input type="checkbox" name="interesse" value={entry.value} />
+                      {entry.label}
                     </label>
                   ))}
                 </div>
@@ -225,15 +225,15 @@ export function AnfrageFormular() {
                 </span>
               </label>
 
-              {antwort && !antwort.ok && (
+              {response && !response.ok && (
                 <p className="meldung meldung--fehler" role="alert">
-                  {antwort.fehler}
+                  {response.fehler}
                 </p>
               )}
 
               <div className="absenden">
-                <button className="knopf" type="submit" disabled={laeuft}>
-                  {laeuft ? "Wird gesendet …" : "Angebot anfragen"}
+                <button className="knopf" type="submit" disabled={sending}>
+                  {sending ? "Wird gesendet …" : "Angebot anfragen"}
                 </button>
                 <span className="absenden__hinweis">Antwort innerhalb eines Werktags</span>
               </div>
@@ -243,30 +243,30 @@ export function AnfrageFormular() {
 
         <aside className="empfehlung" aria-live="polite">
           <p className="empfehlung__auge">Unsere Empfehlung</p>
-          {empfehlung ? (
+          {recommendation ? (
             <>
               <span className="empfehlung__badge">
-                {mitarbeiterStufen.find((s) => s.wert === stufe)?.label}
+                {employeeTiers.find((entry) => entry.value === tier)?.label}
               </span>
-              <h3 className="empfehlung__name">{empfehlung.name}</h3>
-              <p className="empfehlung__text">{empfehlung.kurzbeschreibung}</p>
+              <h3 className="empfehlung__name">{recommendation.name}</h3>
+              <p className="empfehlung__text">{recommendation.summary}</p>
               <div className="preiszeile">
                 <span>Kaufpreis</span>
-                <span>{euro(empfehlung.kaufpreis)}</span>
+                <span>{formatEuro(recommendation.purchasePrice)}</span>
               </div>
               <div className="preiszeile">
                 <span>Miete</span>
-                <span>{euro(empfehlung.mieteProMonat)}/Monat</span>
+                <span>{formatEuro(recommendation.rentPerMonth)}/Monat</span>
               </div>
               <div className="preiszeile">
                 <span>Mindestlaufzeit</span>
-                <span>{katalog.mietlaufzeitMonate} Monate</span>
+                <span>{catalog.rentalTermMonths} Monate</span>
               </div>
               <p className="empfehlung__fussnote">
                 Alle Preisangaben sind ohne Ausweisung der Mehrwertsteuer. Optional können Sie beim
-                Kauf einen {katalog.wartungsvertrag.name} von{" "}
-                {euro(katalog.wartungsvertrag.preisProGeraetUndMonat)}/Monat je Gerät buchen. Die
-                endgültige Empfehlung stimmen wir im Gespräch ab.
+                Kauf einen {catalog.serviceContract.name} von{" "}
+                {formatEuro(catalog.serviceContract.pricePerMachineAndMonth)}/Monat je Gerät buchen.
+                Die endgültige Empfehlung stimmen wir im Gespräch ab.
               </p>
             </>
           ) : (

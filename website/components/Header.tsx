@@ -1,4 +1,4 @@
-export function Kopfzeile() {
+export function Header() {
   return (
     <header className="kopf">
       <div className="bahn kopf__bahn">

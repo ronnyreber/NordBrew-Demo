@@ -6,7 +6,7 @@ Ordnet eine abgeschickte Anfrage der Kundendatenbank zu: Account und Kontakt wer
 
 ```
 Website-Formular
-  → /api/anfrage (Next.js, serverseitige Prüfung)
+  → /api/lead (Next.js, serverseitige Prüfung)
   → POST /webhook/nordbrew/lead/anfrage (n8n)
   → intake.lead_requests (PostgreSQL, Eingangsprotokoll)
   → Kundendatenbank (Accounts, Kontakte, Pipeline)

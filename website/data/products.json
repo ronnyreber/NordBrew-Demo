@@ -1,57 +1,57 @@
 {
-  "quelle": "NordBrew – Produktkatalog, Blatt Produkte",
+  "source": "NordBrew – Produktkatalog, Blatt Produkte",
   "spreadsheet": "https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=1740658468",
-  "stand": "2026-11-24",
-  "hinweis": "Abzug aus dem Produktkatalog. Fuehrende Quelle bleibt das Spreadsheet; bei Preisaenderungen wird diese Datei neu erzeugt.",
-  "waehrung": "EUR",
-  "preise": "netto",
-  "mietlaufzeitMonate": 36,
-  "wartungsvertrag": {
-    "produktId": "PR-020",
+  "asOf": "2026-11-24",
+  "note": "Abzug aus dem Produktkatalog. Fuehrende Quelle bleibt das Spreadsheet; bei Preisaenderungen wird diese Datei neu erzeugt.",
+  "currency": "EUR",
+  "prices": "net",
+  "rentalTermMonths": 36,
+  "serviceContract": {
+    "productId": "PR-020",
     "name": "Wartungsvertrag",
-    "preisProGeraetUndMonat": 39.0,
-    "laufzeitMonate": 12,
-    "leistung": "Quartalsweise Wartung mit Reinigung und Kalibrierung sowie eine kostenfreie Reparatur je Vertragsjahr."
+    "pricePerMachineAndMonth": 39.0,
+    "termMonths": 12,
+    "scope": "Quartalsweise Wartung mit Reinigung und Kalibrierung sowie eine kostenfreie Reparatur je Vertragsjahr."
   },
-  "automaten": [
+  "machines": [
     {
-      "produktId": "PR-001",
+      "productId": "PR-001",
       "name": "NB Compact 20",
-      "kurzbeschreibung": "Vollautomat für Büros mit 10 bis 25 Mitarbeitenden.",
-      "personenVon": 10,
-      "personenBis": 25,
-      "kaufpreis": 2490.0,
-      "mieteProMonat": 89.0
+      "summary": "Vollautomat für Büros mit 10 bis 25 Mitarbeitenden.",
+      "peopleFrom": 10,
+      "peopleTo": 25,
+      "purchasePrice": 2490.0,
+      "rentPerMonth": 89.0
     },
     {
-      "produktId": "PR-002",
+      "productId": "PR-002",
       "name": "NB Office 50",
-      "kurzbeschreibung": "Vollautomat für 25 bis 60 Mitarbeitende.",
-      "personenVon": 25,
-      "personenBis": 60,
-      "kaufpreis": 4990.0,
-      "mieteProMonat": 169.0
+      "summary": "Vollautomat für 25 bis 60 Mitarbeitende.",
+      "peopleFrom": 25,
+      "peopleTo": 60,
+      "purchasePrice": 4990.0,
+      "rentPerMonth": 169.0
     },
     {
-      "produktId": "PR-003",
+      "productId": "PR-003",
       "name": "NB Pro 100",
-      "kurzbeschreibung": "Vollautomat für größere Standorte.",
-      "personenVon": 60,
-      "personenBis": 120,
-      "kaufpreis": 8900.0,
-      "mieteProMonat": 299.0
+      "summary": "Vollautomat für größere Standorte.",
+      "peopleFrom": 60,
+      "peopleTo": 120,
+      "purchasePrice": 8900.0,
+      "rentPerMonth": 299.0
     }
   ],
-  "bohnen": [
-    { "produktId": "PR-010", "name": "NordBrew Espresso Blend", "geschmack": "kräftig", "preisProPackung": 21.9, "einheit": "Packung (1 kg)" },
-    { "produktId": "PR-011", "name": "NordBrew Crema Mild", "geschmack": "mild", "preisProPackung": 19.9, "einheit": "Packung (1 kg)" },
-    { "produktId": "PR-012", "name": "NordBrew Bio Fair", "geschmack": "Bio und Fairtrade", "preisProPackung": 26.5, "einheit": "Packung (1 kg)" }
+  "beans": [
+    { "productId": "PR-010", "name": "NordBrew Espresso Blend", "taste": "kräftig", "pricePerPack": 21.9, "unit": "Packung (1 kg)" },
+    { "productId": "PR-011", "name": "NordBrew Crema Mild", "taste": "mild", "pricePerPack": 19.9, "unit": "Packung (1 kg)" },
+    { "productId": "PR-012", "name": "NordBrew Bio Fair", "taste": "Bio und Fairtrade", "pricePerPack": 26.5, "unit": "Packung (1 kg)" }
   ],
-  "zubehoer": [
-    { "produktId": "PR-030", "name": "Filterpatrone", "preis": 34.5, "einheit": "Stück" },
-    { "produktId": "PR-031", "name": "Reinigungstabletten", "preis": 28.9, "einheit": "Dose (100 Stück)" },
-    { "produktId": "PR-032", "name": "Milchsystem-Reiniger", "preis": 16.4, "einheit": "Flasche (1 l)" },
-    { "produktId": "PR-033", "name": "Untergestell NB", "preis": 289.0, "einheit": "Stück" },
-    { "produktId": "PR-034", "name": "Festwasseranschluss-Set", "preis": 149.0, "einheit": "Set" }
+  "accessories": [
+    { "productId": "PR-030", "name": "Filterpatrone", "price": 34.5, "unit": "Stück" },
+    { "productId": "PR-031", "name": "Reinigungstabletten", "price": 28.9, "unit": "Dose (100 Stück)" },
+    { "productId": "PR-032", "name": "Milchsystem-Reiniger", "price": 16.4, "unit": "Flasche (1 l)" },
+    { "productId": "PR-033", "name": "Untergestell NB", "price": 289.0, "unit": "Stück" },
+    { "productId": "PR-034", "name": "Festwasseranschluss-Set", "price": 149.0, "unit": "Set" }
   ]
 }

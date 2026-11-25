@@ -1,4 +1,4 @@
-export function Fusszeile() {
+export function Footer() {
   return (
     <footer className="fuss" id="datenschutz">
       <div className="bahn">
