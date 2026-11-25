@@ -1,6 +1,6 @@
 # Aufgaben und Umsetzungsplan
 
-Stand: 24. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+Stand: 25. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
 
 ## Mit Basti abzustimmen (vor weiterer Konkretisierung)
 
@@ -17,6 +17,9 @@ Stand: 24. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 - [ ] T-03: Website mit Anfrage- beziehungsweise Bestellformular aufsetzen. Sie ist die Eingangsquelle der Demo: eine abgeschickte Anfrage löst die Lead-Verarbeitung aus und macht den Ablauf vorführbar, ohne eine E-Mail erfinden zu müssen. Zu klären: Umfang des Formulars (nur Anfrage oder auch Bestellung von Verbrauchsmaterial), Übergabe an n8n, Hosting für die Vorführung, Schutz gegen automatisierte Einsendungen sowie Pflichtangaben und Einwilligung nach DSGVO. Der Code liegt im Unterordner `website`. @Ronny
 - [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden. Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren. @Basti
 - [ ] T-05: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen. @Basti @Ronny
+
+- [ ] T-06: Dublettenprüfung des Lead-Eingangs testen. Der erste Durchlauf am 25. November 2026 deckte nur den Fall ab, dass Firma und Kontakt neu sind. Zu prüfen sind die drei übrigen Fälle: bekannte Firma mit neuem Ansprechpartner, bekannte Firma mit bekanntem Ansprechpartner, sowie neue Firma mit bereits bekannter E-Mail-Adresse. Erwartet wird jeweils, dass nur die fehlenden Datensätze angelegt werden und der Vorgang immer entsteht. Auch die Normalisierung gehört dazu: abweichende Schreibweise von Rechtsform, „Straße“ gegen „Str.“ und Groß- und Kleinschreibung. @Ronny @Claude
+- [ ] T-07: Visualisierung der Datenbank abschließen. DBeaver ist installiert; offen sind die Verbindung zu `localhost:5433`, ein gespeicherter Satz Abfragen für Eingangsprotokoll und Audit-Log sowie die Entscheidung, ob Basti denselben Zugang über pgAdmin im Container bekommt. @Ronny
 
 Die Use-Cases sind seit dem 24. November 2026 nach Priorität gruppiert (specs.md Abschnitt 5). Aufgaben für die Umsetzung der einzelnen Use-Cases werden beim jeweiligen Start aufgenommen; der geplante Ausbauumfang steht in den Phasen weiter unten.
 
