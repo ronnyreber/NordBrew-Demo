@@ -158,6 +158,10 @@ Ablauf: Eingehende Nachricht klassifizieren, Account zuordnen, Zusammenfassung u
 
 Kontrolle: Manuelle Freigabe vor Versand; Unsicherheitsfall an Mitarbeitende.
 
+Entscheidung vom 26. November 2026: Der Vertrieb arbeitet mit **einem gemeinsamen Sales-Postfach** statt mit getrennten Postfächern je Person. Für die Demo ist das `nordbrewvertrieb@gmail.com`, ein kostenloses Testkonto; eine eigene Domain gibt es nicht. Die Adresse steht auch in der Fußzeile der Website.
+
+Ein gemeinsames Postfach bildet die übliche Praxis im Vertrieb ab und macht die eigentliche Frage von UC-01 erst interessant: Wer ist zuständig? Die Zuordnung übernimmt der Workflow anhand des Accounts, bei unbekannten Absendern greift dieselbe Verteilregel wie beim Lead-Eingang. Sichtbar wird sie über Labels im Postfach (`triagiert`, `owner/<kürzel>`, `wartet-auf-freigabe`), damit Mitarbeitende eine Nachricht weiterhin selbst übernehmen können.
+
 #### UC-02 · Lead-Generierung und Qualifizierung
 
 Ablauf: Lead-Daten über Website-Formular abgleichen und ggf. neu anlegen, definierte Qualifizierungskriterien anwenden, Zuständigkeit festlegen.
