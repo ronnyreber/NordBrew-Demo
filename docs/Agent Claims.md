@@ -79,7 +79,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | uc08-hinweis | `feature/uc08-hinweis` | Claude | `docs/specs.md` | 2026-11-26 | Befund aus dem Dublettentest bei UC-08 vermerken |
 | released | kundenvorgaenge | `feature/kundenvorgaenge` | Claude | `docs/specs.md`, `docs/tasks.md` | 2026-11-26 | Tabelle Kundenvorgaenge und neue Ordnerstruktur dokumentieren, T-07 abhaken |
 | released | ticket-opportunity-ids | `feature/ticket-opportunity-ids` | Claude | `docs/specs.md`, `docs/lead-intake.md`, `backend/admin/db/03-intake.sql`, `backend/n8n/workflows/lead-intake.json` | 2026-11-26 | vorgang_id in ticket_id und opportunity_id aufteilen |
-| active | auswahllisten | `feature/auswahllisten` | Claude | `docs/specs.md` | 2026-11-26 | Auswahllisten in den Google Tabellen dokumentieren |
+| released | auswahllisten | `feature/auswahllisten` | Claude | `docs/specs.md` | 2026-11-26 | Auswahllisten in den Google Tabellen dokumentieren |
 
 ## Statuswerte
 
