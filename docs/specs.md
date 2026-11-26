@@ -186,6 +186,10 @@ Kontrolle: Kontaktpräferenzen und zulässige Kommunikationswege prüfen; Versan
 
 Ablauf: Mitarbeiter fragt KI-Assistent ob er eine Aufgabe für ihn erstellen kann ggf. mit Zuordnung zum Kunden.
 
+Offen und vor der Umsetzung zu klären: wann und wo Workflows selbst Aufgaben für Mitarbeitende erzeugen, wo diese Aufgaben liegen und wie die zuständige Person davon erfährt.
+
+Erster bekannter Anlassfall aus dem Lead-Eingang, festgestellt am 26. November 2026: Trifft eine Anfrage mit einer E-Mail-Adresse ein, die bereits zu einem anderen Account gehört, legt der Workflow einen neuen Account und einen Vorgang an, aber keinen Kontakt — der neue Account bleibt ohne Ansprechpartner. Entschieden wurde, dafür künftig eine Aufgabe für Sales zu erzeugen: „Ansprechpartner prüfen, E-Mail-Adresse ist bereits bei einem anderen Account hinterlegt." Der Mensch entscheidet, ob es dieselbe Person mit zwei Firmen ist, ein Tippfehler oder ein Wechsel. Bis UC-08 steht, bleibt es bei einem Vermerk in der Notiz des Vorgangs (siehe [lead-intake.md](lead-intake.md)).
+
 #### UC-10 · Genehmigungsworkflow
 
 Ablauf: Rabattgrenzen, Verfügbarkeit und Zuständigkeiten prüfen; Freigabe der Teamleitung anfordern.
