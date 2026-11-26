@@ -75,7 +75,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | lead-timeout | `feature/lead-timeout` | Claude | `website/app/api/lead/route.ts`, `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md` | 2026-11-25 | Zeitlimit der Website an die Laufzeit des Workflows angleichen, Korrekturen aus dem ersten Durchlauf sichern |
 | released | tasks-naechste-schritte | `feature/tasks-naechste-schritte` | Claude | `docs/tasks.md` | 2026-11-25 | Dublettentest und Datenbank-Visualisierung als Aufgaben aufnehmen |
 | released | dublettentest | `feature/dublettentest` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Ergebnis des Dublettentests festhalten |
-| active | dublettentest-fall4 | `feature/dublettentest-fall4` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Vierten Dublettenfall testen und Befund festhalten |
+| released | dublettentest-fall4 | `feature/dublettentest-fall4` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Vierten Dublettenfall testen und Befund festhalten |
 
 ## Statuswerte
 
