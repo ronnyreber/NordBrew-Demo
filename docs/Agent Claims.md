@@ -76,7 +76,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | tasks-naechste-schritte | `feature/tasks-naechste-schritte` | Claude | `docs/tasks.md` | 2026-11-25 | Dublettentest und Datenbank-Visualisierung als Aufgaben aufnehmen |
 | released | dublettentest | `feature/dublettentest` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Ergebnis des Dublettentests festhalten |
 | released | dublettentest-fall4 | `feature/dublettentest-fall4` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Vierten Dublettenfall testen und Befund festhalten |
-| active | uc08-hinweis | `feature/uc08-hinweis` | Claude | `docs/specs.md` | 2026-11-26 | Befund aus dem Dublettentest bei UC-08 vermerken |
+| released | uc08-hinweis | `feature/uc08-hinweis` | Claude | `docs/specs.md` | 2026-11-26 | Befund aus dem Dublettentest bei UC-08 vermerken |
 
 ## Statuswerte
 
