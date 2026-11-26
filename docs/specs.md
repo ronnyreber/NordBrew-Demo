@@ -162,6 +162,27 @@ Entscheidung vom 26. November 2026: Der Vertrieb arbeitet mit **einem gemeinsame
 
 Ein gemeinsames Postfach bildet die übliche Praxis im Vertrieb ab und macht die eigentliche Frage von UC-01 erst interessant: Wer ist zuständig? Die Zuordnung übernimmt der Workflow anhand des Accounts, bei unbekannten Absendern greift dieselbe Verteilregel wie beim Lead-Eingang. Sichtbar wird sie über Labels im Postfach (`triagiert`, `owner/<kürzel>`, `wartet-auf-freigabe`), damit Mitarbeitende eine Nachricht weiterhin selbst übernehmen können.
 
+##### Festgelegter Ablauf (26. November 2026)
+
+1. **Einordnen.** Jede ungelesene Nachricht im Postfach wird einer von drei Klassen zugeordnet: Werbung, Newsletter oder Vertriebsnachricht. Werbung und Newsletter werden ausschließlich markiert — Label `werbung` beziehungsweise `newsletter` — und nicht weiter verarbeitet. Der Unterschied ist gewollt: Werbung ist unaufgefordert, ein Newsletter ist ein Abonnement, das jemand einmal bestellt hat und das ein Mensch kündigen kann.
+2. **Nur Vertriebsnachrichten lesen.** Erst für diese Klasse wird der Inhalt ausgewertet. Damit wandert kein Werbetext in ein Modell und kein Newsletter in die Kundendatenbank.
+3. **Absender abgleichen.** Die Absenderadresse wird gegen die Kontakte der Kundendatenbank geprüft, kleingeschrieben und ohne Leerzeichen, wie beim Lead-Eingang. Ein Treffer liefert Kontakt, Account und dessen Owner; die Nachricht erhält das Label `owner/<kürzel>` dieser Person.
+4. **Antwortentwurf durch einen KI-Agenten.** Der Agent formuliert einen Entwurf und legt ihn als Gmail-Entwurf **im bestehenden Nachrichtenverlauf** ab, nicht als neue Nachricht. Der zuständige Vertriebsmitarbeiter prüft, ergänzt und versendet. Der Workflow versendet nie selbst; das Label `wartet-auf-freigabe` macht den offenen Entwurf sichtbar.
+
+Benötigte Labels zusätzlich zu den bestehenden: `werbung` und `newsletter`.
+
+##### Modell für den KI-Agenten
+
+Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Modell über Ollama**, das zusätzlich im Docker-Stack betrieben wird. Vorgesehen ist **Gemma 3** (`gemma3` in Ollama). Ronnys Vorgabe lautete „Gemma 4"; eine Version 4 ist nach aktuellem Kenntnisstand nicht veröffentlicht, Gemma 3 ist die aktuelle Reihe. Offen bleibt die Größe: `gemma3:4b` ist auf einem Arbeitsrechner ohne dedizierte Grafikkarte brauchbar schnell, `gemma3:12b` formuliert besser, braucht aber deutlich mehr Speicher. Entschieden wird das beim Einrichten anhand der tatsächlichen Antwortzeit.
+
+Ein lokales Modell ist hier die richtige Wahl, weil der Entwurf echten Kundentext verarbeitet. Es verlässt kein Inhalt die eigene Umgebung (siehe Abschnitt 8).
+
+##### Offene Punkte
+
+- **Unbekannter Absender.** Ohne Treffer in den Kontakten gibt es keinen Owner. Vorgesehen ist die Verteilregel des Lead-Eingangs (die Person mit den wenigsten Accounts, bei Gleichstand alphabetisch). Ob eine solche Nachricht zusätzlich einen Lead erzeugt, gehört zu UC-02 und ist noch nicht entschieden.
+- **Störungsmeldungen.** Eine Nachricht, die eine Gerätestörung meldet, ist keine Vertriebsnachricht, sondern ein Fall für den Kundendienst und damit für ein Ticket (UC-09). Wie die Triage sie abgibt, ist noch offen.
+- **Unsichere Einordnung.** Für den Fall, dass die Klasse nicht sicher bestimmbar ist, braucht es eine vierte Behandlung: markieren und einem Menschen vorlegen, statt zu raten.
+
 #### UC-02 · Lead-Generierung und Qualifizierung
 
 Ablauf: Lead-Daten über Website-Formular abgleichen und ggf. neu anlegen, definierte Qualifizierungskriterien anwenden, Zuständigkeit festlegen.
@@ -292,7 +313,7 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 | --- | --- |
 | Docker Desktop / Compose | Reproduzierbare Konfiguration der selbst betriebenen Dienste |
 | n8n | Workflow-Orchestrierung, Trigger, Integrationen und Freigabeschritte |
-| Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung |
+| Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung. Noch nicht Teil des Stacks; wird für den Antwortentwurf in UC-01 mit Gemma 3 ergänzt |
 | Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand, Lieferanten und Bestellhistorie; von Mitarbeitenden direkt bearbeitbar |
 | Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
 | PostgreSQL | Audit-Log und Protokollierung für Compliance; keine fachlichen Geschäftsdaten |
