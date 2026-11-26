@@ -7,7 +7,7 @@ export function Footer() {
             <p className="fuss__titel">NordBrew Coffee GmbH</p>
             <p>Chausseestraße 112</p>
             <p>10115 Berlin-Mitte</p>
-            <p>030 5550 1180 · anfrage@nordbrew.example</p>
+            <p>030 5550 1180 · vertrieb@nordbrew.example</p>
           </div>
           <div>
             <p className="fuss__titel">Öffnungszeiten Showroom</p>
