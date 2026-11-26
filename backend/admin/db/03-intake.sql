@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS intake.lead_requests (
         CHECK (status IN ('empfangen', 'abgewiesen', 'verarbeitet', 'fehlgeschlagen')),
     account_id TEXT,
     kontakt_id TEXT,
-    vorgang_id TEXT,
+    opportunity_id TEXT,
     processed_at TIMESTAMPTZ,
     note TEXT,
     -- Aufbewahrungsfrist: 90 Tage nach Eingang. Ein spaeterer Aufraeumlauf
