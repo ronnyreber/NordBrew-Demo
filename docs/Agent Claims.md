@@ -74,7 +74,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | discord-schluessel-trennen | `feature/discord-schluessel-trennen` | Claude | `.env.example` | 2026-11-25 | Schluessel der beiden Discord-Bots eindeutig benennen |
 | released | lead-timeout | `feature/lead-timeout` | Claude | `website/app/api/lead/route.ts`, `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md` | 2026-11-25 | Zeitlimit der Website an die Laufzeit des Workflows angleichen, Korrekturen aus dem ersten Durchlauf sichern |
 | released | tasks-naechste-schritte | `feature/tasks-naechste-schritte` | Claude | `docs/tasks.md` | 2026-11-25 | Dublettentest und Datenbank-Visualisierung als Aufgaben aufnehmen |
-| active | dublettentest | `feature/dublettentest` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Ergebnis des Dublettentests festhalten |
+| released | dublettentest | `feature/dublettentest` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-11-26 | Ergebnis des Dublettentests festhalten |
 
 ## Statuswerte
 

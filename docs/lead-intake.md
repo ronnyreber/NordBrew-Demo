@@ -68,6 +68,21 @@ Ein vollständiger Durchlauf dauert rund **neun Sekunden**, weil drei Tabellenbl
 
 Drei Fehler kamen dabei zum Vorschein und sind behoben: Die Weiche las nach dem Einfügen des Protokollknotens das falsche Ergebnis; den Google-Sheets-Knoten fehlte das `columns.schema`; und das Zeitlimit der Website war mit acht Sekunden zu knapp. Die beiden fehlgeschlagenen Versuche stehen als `fehlgeschlagen` mit Begründung im Eingangsprotokoll — genau wofür es gedacht ist.
 
+## Dublettenprüfung getestet
+
+Am 26. November 2026 mit vier Anfragen derselben fiktiven Firma geprüft, alle über das Website-Formular:
+
+| Fall | Eingabe | Ergebnis |
+| --- | --- | --- |
+| Alles neu | Kiez Kaffee Kontor GmbH, Lena Hansen | Account `AC-0121`, Kontakt `KT-0293`, Vorgang `OP-0027` |
+| Bekannte Firma, neuer Ansprechpartner | dieselbe Firma, Jonas Reimer | kein neuer Account, Kontakt `KT-0294`, Vorgang `OP-0028` |
+| Alles bekannt | dieselbe Firma, Lena Hansen | kein neuer Account, kein neuer Kontakt, nur Vorgang `OP-0029` |
+| Abweichende Schreibweise | `kiez kaffee kontor gmbh`, `Chausseestr. 7`, `berlin`, Pia Wendt | als dieselbe Firma erkannt, Kontakt `KT-0295`, Vorgang `OP-0030` |
+
+Die Normalisierung greift also über Kleinschreibung, Rechtsform und die Abkürzung „Str." hinweg. Nach vier Anfragen steht genau ein Account in der Kundendatenbank, mit drei Kontakten und vier Vorgängen.
+
+Nicht geprüft ist der Fall „neue Firma, bereits bekannte E-Mail-Adresse". Erwartet wird dort ein neuer Account samt Vorgang, während der bestehende Kontakt unverändert an seinem bisherigen Account hängen bleibt — der neue Account hätte dann zunächst keinen eigenen Ansprechpartner. Ob das so bleiben soll, ist eine fachliche Entscheidung.
+
 ## Offene Punkte
 
 - Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
