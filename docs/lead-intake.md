@@ -81,7 +81,15 @@ Am 26. November 2026 mit vier Anfragen derselben fiktiven Firma geprüft, alle �
 
 Die Normalisierung greift also über Kleinschreibung, Rechtsform und die Abkürzung „Str." hinweg. Nach vier Anfragen steht genau ein Account in der Kundendatenbank, mit drei Kontakten und vier Vorgängen.
 
-Nicht geprüft ist der Fall „neue Firma, bereits bekannte E-Mail-Adresse". Erwartet wird dort ein neuer Account samt Vorgang, während der bestehende Kontakt unverändert an seinem bisherigen Account hängen bleibt — der neue Account hätte dann zunächst keinen eigenen Ansprechpartner. Ob das so bleiben soll, ist eine fachliche Entscheidung.
+Der vierte Fall wurde am selben Tag nachgeschoben: „Prenzlberg Studios UG" mit der bereits bekannten Adresse `l.hansen@kiez-demo.example`. Ergebnis wie erwartet: neuer Account `AC-0122`, neuer Vorgang `OP-0031`, kein neuer Kontakt. Der Kontakt `KT-0293` bleibt an `AC-0121` hängen.
+
+**Damit hat der neue Account keinen eigenen Ansprechpartner**, und der Vorgang verweist auf einen Account, zu dem kein Kontakt gehört. Für die Demo ist das hinnehmbar und ehrlicher als eine stille Umhängung, im Betrieb aber eine offene Flanke. Drei denkbare Auflösungen:
+
+1. Kontakt beim neuen Account duplizieren, mit eigener Kennung und gleicher E-Mail-Adresse. Dann ist die Adresse nicht mehr eindeutig.
+2. Den Vorgang anlegen und zusätzlich eine Aufgabe für Sales erzeugen: „Ansprechpartner prüfen, Adresse bereits bei einem anderen Account bekannt."
+3. Den Abgleich zweistufig führen: Kontakt nur innerhalb desselben Accounts über die E-Mail-Adresse suchen, firmenübergreifend lediglich einen Hinweis setzen.
+
+Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow bereitet vor", setzt aber das Aufgabenmanagement aus UC-08 voraus. Die Entscheidung steht aus.
 
 ## Offene Punkte
 
