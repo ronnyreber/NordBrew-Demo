@@ -60,14 +60,22 @@ In n8n wird daraus eine Credential vom Typ **Ollama** mit dieser Basis-URL. Verw
 
 ## Netzwerk
 
-`OLLAMA_HOST=0.0.0.0` bedeutet, dass Port 11434 an allen Schnittstellen lauscht, also grundsätzlich auch im lokalen Netz. Die Windows-Firewall blockt eingehende Verbindungen auf diesem Port, solange keine Regel ihn freigibt; der Installer legt keine an. Wer den Rechner in einem fremden Netz betreibt, sollte das vorher prüfen:
+`OLLAMA_HOST=0.0.0.0` bedeutet, dass Port 11434 an allen Schnittstellen lauscht, also auch im lokalen Netz. **Ollama kennt keine Authentifizierung**: Wer den Port erreicht, kann die Modelle nutzen und beliebige Prompts schicken.
+
+Darauf kann man sich nicht verlassen, dass die Windows-Firewall das von sich aus verhindert. Der Installer legt zunächst keine Regel an — **aber sobald der Server zum ersten Mal läuft, erscheinen zwei Freigaberegeln für `ollama.exe` für die Profile Privat und Öffentlich.** Danach ist der Port im lokalen Netz offen. Eine ausdrückliche Sperre ist deshalb Pflicht und nicht Beiwerk. In einer Administrator-Konsole:
 
 ```powershell
-Get-NetFirewallRule -DisplayName "*llama*"
+New-NetFirewallRule -DisplayName "Ollama 11434 blockieren (eingehend)" -Direction Inbound -Protocol TCP -LocalPort 11434 -Action Block -Profile Any
 ```
 
-Ollama kennt keine Authentifizierung. Wer den Port freigibt, gibt die Modelle für jeden im Netz frei.
+Sperrregeln haben in der Windows-Firewall Vorrang vor Freigaberegeln, die beiden Einträge von Ollama bleiben also wirkungslos. Prüfen:
+
+```powershell
+Get-NetFirewallRule -DisplayName "Ollama*" | Select-Object DisplayName, Direction, Action, Enabled, Profile
+```
+
+Der Zugriff aus dem n8n-Container bleibt davon unberührt: Er läuft über die virtuelle Docker-Schnittstelle und wird nicht als eingehende Netzverbindung behandelt. Nach dem Setzen der Regel einmal nachprüfen, siehe oben.
 
 ## Stand
 
-Am 27. November 2026 auf dem Entwicklungsrechner eingerichtet: Ollama 0.40.18, Erreichbarkeit aus dem n8n-Container bestätigt. Hardware: RTX 4090 mit 24 GB Grafikspeicher, 32 GB Arbeitsspeicher, Ryzen 7 3800X. Alle drei Modelle passen damit vollständig in den Grafikspeicher.
+Am 27. November 2026 auf dem Entwicklungsrechner eingerichtet: Ollama 0.40.18, Erreichbarkeit aus dem n8n-Container bestätigt, Sperrregel für Port 11434 angelegt und Zugriff danach erneut geprüft. Hardware: RTX 4090 mit 24 GB Grafikspeicher, 32 GB Arbeitsspeicher, Ryzen 7 3800X. Alle drei Modelle passen damit vollständig in den Grafikspeicher.
