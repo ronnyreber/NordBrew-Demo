@@ -42,6 +42,25 @@ ollama pull gemma4:26b
 
 Für den laufenden Betrieb genügt das Modell aus `OLLAMA_MODEL`. Die anderen beiden sind für den Vergleich in specs.md UC-01 nötig und können danach mit `ollama rm` entfernt werden.
 
+## Messwerte vom 27. November 2026
+
+Alle drei Modelle haben denselben Antwortentwurf formuliert, dieselbe Testmail (die Rückfrage nach Lieferzeit und Kündigungsfrist), `temperature=0.2`, `num_ctx=8192`, Denkmodus aus.
+
+| Modell | Laden (kalt) | Antwort warm | Token |
+| --- | --- | --- | --- |
+| `gemma4:e4b` | 10,7 s | 0,6 s | 86 |
+| `gemma4:12b` | 11,3 s | 0,6 s | 80 |
+| `gemma4:26b` | 21,4 s | 0,7 s | 98 |
+
+**Fachlich haben alle drei bestanden.** Keines hat eine Lieferzeit, eine Frist oder eine Zahl erfunden; alle drei haben den Eingang bestätigt und auf die zuständige Person verwiesen. Die Unterschiede in der Formulierung sind gering — `gemma4:26b` schreibt am flüssigsten, `gemma4:e4b` etwas umständlicher, aber alle drei wären versandfähig.
+
+Zwei Befunde mit Folgen für den Workflow:
+
+- **Der Denkmodus ist standardmäßig an.** Ohne `think: false` erzeugten die Modelle 691 bis 1457 Token statt rund 80, und ein Durchlauf dauerte 73 bis 146 Sekunden statt einer Sekunde. Der Denktext erscheint dabei nicht in `response`, kostet aber die gesamte Zeit. Der Aufruf muss den Denkmodus also ausdrücklich abschalten.
+- **Warm oder kalt entscheidet mehr als die Modellgröße.** Im warmen Zustand liegen alle drei bei 0,6 bis 0,7 Sekunden, der Unterschied zwischen ihnen ist belanglos. Entscheidend ist das Laden: Ollama entlädt ein Modell standardmäßig nach fünf Minuten Leerlauf. Bei einem Triage-Lauf alle fünf Minuten liegt das genau auf der Kippe, deshalb ist `keep_alive` im Aufruf höher zu setzen — oder die 11 bis 21 Sekunden sind als gelegentlicher Aufschlag einzuplanen.
+
+Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits. `gemma4:12b` bleibt Standard, weil es bei gleicher Antwortzeit Reserve für UC-07 bietet, wo echte Fakten abzuwägen sind. Wer die Demo auf einem schwächeren Rechner zeigt, kann ohne fachlichen Verlust auf `e4b` umstellen.
+
 ## Zugriff aus n8n
 
 Der Container erreicht den Host unter `host.docker.internal`. Die Basis-URL steht als `OLLAMA_BASE_URL` in der `.env`:
