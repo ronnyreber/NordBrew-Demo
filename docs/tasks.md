@@ -1,6 +1,6 @@
 # Aufgaben und Umsetzungsplan
 
-Stand: 25. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+Stand: 27. November 2026. Die Dokumentationsstruktur ist angelegt; die technische Umsetzung steht noch aus. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
 
 ## Mit Basti abzustimmen (vor weiterer Konkretisierung)
 
@@ -22,6 +22,12 @@ Stand: 25. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
 - [x] T-07: Visualisierung der Datenbank abgeschlossen. DBeaver ist am 26. November 2026 mit der lokalen Datenbank auf Port 5433 verbunden und geprüft. Offen bleibt die Entscheidung, ob Basti denselben Zugang über pgAdmin im Container bekommt.
 - [x] T-08: E-Mail-Triage des Sales-Postfachs nach UC-01 bauen. Am 27. November 2026 abgeschlossen und gegen 14 Testmails geprüft, darunter sieben Prompt-Injection-Versuche; Ergebnis in docs/sales-triage.md, Testbestand in docs/testmails.md. Ollama läuft dafür auf dem Host mit Gemma 4, siehe docs/ollama-setup.md. Offen: `OLLAMA_MODEL` in `docker-compose.yml` an den n8n-Container durchreichen, Aufräumlauf für das Triageprotokoll, und der Workflow ist in n8n noch nicht aktiviert. @Ronny @Claude
 - [ ] T-09: Temperatur für den Antwortentwurf festlegen. Der Modellvergleich ist am 27. November 2026 entschieden: `gemma4:e4b` ist Standard, die beiden größeren Varianten sind vom Entwicklungsrechner und aus der Dokumentation entfernt (Begründung in docs/ollama-setup.md). Offen bleibt die Temperatur: Der Workflow ruft mit 0,2 auf, Google empfiehlt für Gemma 4 den Wert 1,0. Zu prüfen ist, ob der empfohlene Wert besser formulierte Entwürfe liefert, ohne Angaben zu erfinden. @Ronny
+
+## Für den 28. November 2026 verabredet
+
+- [ ] T-10: Spezifikation des Wissensspeichers festlegen (Grundlage für UC-07). Zu klären: welche Quellen hineingehören (die fünf Google Tabellen, die Website, Verträge und Wartungsunterlagen), wie sie abgelegt werden (direkte Abfrage der Listen gegen Vektorindex), woran Aktualität und Quelle einer Antwort erkennbar sind, und wie internes von extern zeigbarem Wissen getrennt wird. @Basti @Ronny
+- [ ] T-11: Governance-Grundlage mit den Workflows verheiraten. Zu klären: wie die Rollen- und Rechtestruktur aus dem Schema `governance` in den n8n-Flows tatsächlich wirkt — welches technische Dienstkonto welcher Flow benutzt, an welcher Stelle eine menschliche Freigabe verlangt wird und welchen Nachweis jeder Flow nach `governance.audit_events` schreibt. Bisher schreiben Lead-Eingang und Triage ein Audit, ohne dass eine Rechteprüfung davorliegt. @Basti @Ronny
+- [ ] T-12: Chat-Schnittstelle für den rollenabhängigen Zugang zum Unternehmenswissen definieren. Zu klären: über welchen Kanal sie läuft (Website, Discord oder anderes), wie sich eine Person anmeldet und ihre Rolle erkannt wird, wie internes Wissen von dem getrennt bleibt, was ein Interessent sehen darf, und was von jeder Anfrage protokolliert wird. Baut auf T-04 und T-10 auf. @Ronny @Basti
 
 Die Use-Cases sind seit dem 24. November 2026 nach Priorität gruppiert (specs.md Abschnitt 5). Aufgaben für die Umsetzung der einzelnen Use-Cases werden beim jeweiligen Start aufgenommen; der geplante Ausbauumfang steht in den Phasen weiter unten.
 
