@@ -169,11 +169,27 @@ Ein gemeinsames Postfach bildet die übliche Praxis im Vertrieb ab und macht die
 3. **Absender abgleichen.** Die Absenderadresse wird gegen die Kontakte der Kundendatenbank geprüft, kleingeschrieben und ohne Leerzeichen, wie beim Lead-Eingang. Ein Treffer liefert Kontakt, Account und dessen Owner; die Nachricht erhält das Label `owner/<kürzel>` dieser Person.
 4. **Antwortentwurf durch einen KI-Agenten.** Der Agent formuliert einen Entwurf und legt ihn als Gmail-Entwurf **im bestehenden Nachrichtenverlauf** ab, nicht als neue Nachricht. Der zuständige Vertriebsmitarbeiter prüft, ergänzt und versendet. Der Workflow versendet nie selbst; das Label `wartet-auf-freigabe` macht den offenen Entwurf sichtbar.
 
-Benötigte Labels zusätzlich zu den bestehenden: `werbung` und `newsletter`.
+Die Labels `werbung` und `newsletter` sind am 27. November 2026 im Postfach angelegt.
+
+Bedeutung der Labels:
+
+| Label | Bedeutung |
+| --- | --- |
+| `triagiert` | Der Workflow hat diese Nachricht bearbeitet und ist mit ihr fertig. Das Label ist die Abgrenzung zwischen „noch nicht angesehen" und „eingeordnet, Zuständigkeit gesetzt, Entwurf liegt bereit" — es sagt nichts darüber, ob ein Mensch die Nachricht schon gelesen oder beantwortet hat. Es ist zugleich das Signal, die Nachricht beim nächsten Lauf nicht erneut anzufassen. |
+| `owner/<kürzel>` | Zuständige Person im Vertrieb. |
+| `wartet-auf-freigabe` | Es liegt ein Antwortentwurf, den noch niemand geprüft und versendet hat. Wird vom Menschen entfernt. |
+| `werbung` | Unaufgeforderte Werbung. Wird nicht weiter verarbeitet. |
+| `newsletter` | Abonnierter Newsletter. Wird nicht weiter verarbeitet, kann von einem Menschen gekündigt werden. |
+
+`triagiert` wird auch auf Werbung und Newsletter gesetzt, denn auch diese Nachrichten sind fertig bearbeitet — sie sind eingeordnet, und das Ergebnis ist „nichts weiter zu tun".
 
 ##### Modell für den KI-Agenten
 
-Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Modell über Ollama**, das zusätzlich im Docker-Stack betrieben wird. Vorgesehen ist **Gemma 3** (`gemma3` in Ollama). Ronnys Vorgabe lautete „Gemma 4"; eine Version 4 ist nach aktuellem Kenntnisstand nicht veröffentlicht, Gemma 3 ist die aktuelle Reihe. Offen bleibt die Größe: `gemma3:4b` ist auf einem Arbeitsrechner ohne dedizierte Grafikkarte brauchbar schnell, `gemma3:12b` formuliert besser, braucht aber deutlich mehr Speicher. Entschieden wird das beim Einrichten anhand der tatsächlichen Antwortzeit.
+Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Modell über Ollama**, das zusätzlich im Docker-Stack betrieben wird. Vorgesehen ist **Gemma 3** (`gemma3` in Ollama).
+
+Die Größe ist noch offen und wird durch einen Vergleich entschieden, nicht durch Schätzung: `gemma3:4b`, `:12b` und `:27b` formulieren denselben Satz Testmails, bewertet werden Formulierungsqualität, erfundene Fakten und Antwortzeit. Das Maß ist die Qualität der deutschen Antwort, nicht die Größe des Kontextfensters.
+
+Der Modellname gehört in die `.env` und nicht in den Workflow. Hintergrund ist die Portierbarkeit: `:27b` braucht etwa 17 GB Grafikspeicher und läuft damit nur auf einem Rechner wie dem aktuellen Entwicklungsrechner (RTX 4090, 24 GB). Als dokumentierter Standard taugt deshalb nur eine Größe, die auch auf schwächerer Hardware startet; eine größere wird je Rechner über die `.env` zugeschaltet.
 
 Ein lokales Modell ist hier die richtige Wahl, weil der Entwurf echten Kundentext verarbeitet. Es verlässt kein Inhalt die eigene Umgebung (siehe Abschnitt 8).
 
