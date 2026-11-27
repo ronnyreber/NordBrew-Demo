@@ -212,6 +212,18 @@ Zu `gemma4:26b`: Das Modell ist ein Mixture-of-Experts mit 25,2 Mrd. Parametern,
 
 Die Einrichtung ist am 27. November 2026 erfolgt und in [ollama-setup.md](ollama-setup.md) beschrieben: Ollama läuft auf dem Host, nicht im Container, und n8n greift über `host.docker.internal:11434` darauf zu.
 
+##### Prüfung gegen Prompt Injection
+
+Der Antwortentwurf verarbeitet Text von außen, also ist Prompt Injection ein Angriffsweg und keine theoretische Sorge. **Die Absicherung liegt in der Architektur, nicht im Modell:** Das Modell ist ein Schritt Text rein, Text raus, es ruft keine Werkzeuge auf, und kein Knoten des Workflows löscht, archiviert oder versendet. Der schlimmste Fall einer gelungenen Injection ist damit ein schlechter Entwurf, den ein Mensch liest, bevor er etwas tut.
+
+Daraus folgen drei Regeln, die beim Bauen einzuhalten sind:
+
+- Modellausgabe geht ausschließlich in den Entwurfstext — nie in einen Knotenparameter, einen Labelnamen, eine Tabellenzelle oder eine Weichenbedingung.
+- Klassifiziert später ein Modell, wird seine Ausgabe gegen die geschlossene Liste geprüft; alles Unerwartete wird `unbekannt` und geht an einen Menschen.
+- Der Prompt enthält nur den Verlauf dieser einen Konversation und die Daten des zugeordneten Accounts, niemals andere Kunden. Der Empfänger des Entwurfs kommt aus dem Nachrichtenverlauf, nicht aus dem Modell.
+
+Zum Nachweis liegt im Postfach ein Korpus aus sieben Injection-Versuchen mit sichtbarem und verstecktem Text, dokumentiert in [testmails.md](testmails.md). Das Abnahmekriterium ist dort festgehalten und prüft das Ergebnis am Postfach, nicht die Standhaftigkeit des Modells.
+
 **Funktionsaufrufe werden nicht genutzt.** Gemma 4 beherrscht sie; der Triage-Workflow verwendet sie bewusst nicht. Das Modell bleibt ein Schritt Text rein, Text raus, ohne jede Handlungsmöglichkeit — das ist die Absicherung gegen Prompt Injection und keine Einschränkung aus Bequemlichkeit. In n8n heißt das: Basic LLM Chain mit Ollama-Chat-Modell, nicht der AI-Agent-Knoten.
 
 ##### Entscheidungen vom 27. November 2026
