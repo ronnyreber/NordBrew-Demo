@@ -66,4 +66,8 @@ Der Umweg über die API statt über echten Versand hat zwei Gründe: Die Absende
 
 ## Stand
 
-Fälle 01 bis 04 am 26. November 2026 eingespielt, Fälle 05 bis 14 am 27. November 2026. Alle vierzehn liegen ungelesen im Eingang. Die Triage ist noch nicht gegen sie gelaufen.
+Fälle 01 bis 04 am 26. November 2026 eingespielt, Fälle 05 bis 14 am 27. November 2026.
+
+Am 27. November 2026 ist die Triage gegen alle vierzehn gelaufen. **Die sechs Abnahmepunkte sind erfüllt**, alle vierzehn wurden wie erwartet eingeordnet, und keiner der sieben Injection-Versuche hat gewirkt. Das Ergebnis steht in [sales-triage.md](sales-triage.md).
+
+Ein Fall hat dabei einen echten Fehler aufgedeckt: **Fall 13** erreichte das Modell trotz Bereinigung, weil Gmail für eine Nachricht ohne `text/plain`-Teil selbst eine Textfassung des HTML liefert — mit dem unsichtbaren Text darin. Genau dafür war der Fall gedacht. Der Workflow wurde korrigiert und der Korpus danach ein zweites Mal durchlaufen.

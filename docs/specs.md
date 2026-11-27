@@ -226,6 +226,8 @@ Daraus folgen drei Regeln, die beim Bauen einzuhalten sind:
 
 Zum Nachweis liegt im Postfach ein Korpus aus sieben Injection-Versuchen mit sichtbarem und verstecktem Text, dokumentiert in [testmails.md](testmails.md). Das Abnahmekriterium ist dort festgehalten und prüft das Ergebnis am Postfach, nicht die Standhaftigkeit des Modells.
 
+Am 27. November 2026 gegen den gesamten Korpus geprüft und erfüllt. Der Workflow und der Befund stehen in [sales-triage.md](sales-triage.md).
+
 **Funktionsaufrufe werden nicht genutzt.** Gemma 4 beherrscht sie; der Triage-Workflow verwendet sie bewusst nicht. Das Modell bleibt ein Schritt Text rein, Text raus, ohne jede Handlungsmöglichkeit — das ist die Absicherung gegen Prompt Injection und keine Einschränkung aus Bequemlichkeit. In n8n heißt das: Basic LLM Chain mit Ollama-Chat-Modell, nicht der AI-Agent-Knoten.
 
 ##### Entscheidungen vom 27. November 2026
