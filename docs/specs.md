@@ -210,6 +210,8 @@ Zu `gemma4:26b`: Das Modell ist ein Mixture-of-Experts mit 25,2 Mrd. Parametern,
 - **Denkmodus aus.** Gemma 4 kann über ein Token im System-Prompt in einen Denkmodus geschaltet werden. Für eine vier Sätze lange Eingangsbestätigung kostet das nur Zeit, und der Denktext müsste ohnehin aus dem Entwurf entfernt werden. Erst mit UC-07, wenn echte Fakten abgewogen werden, ist er zu prüfen.
 - **Temperatur niedriger als empfohlen.** Google empfiehlt für Gemma 4 `temperature=1.0`. Für diesen Anwendungsfall ist das zu hoch: Eine höhere Temperatur erhöht genau das, was hier verboten ist — erfundene Fakten. Der Vergleich prüft deshalb beides, die empfohlene Einstellung und eine deutlich niedrigere, und entscheidet nach der Zahl der erfundenen Angaben.
 
+Die Einrichtung ist am 27. November 2026 erfolgt und in [ollama-setup.md](ollama-setup.md) beschrieben: Ollama läuft auf dem Host, nicht im Container, und n8n greift über `host.docker.internal:11434` darauf zu.
+
 **Funktionsaufrufe werden nicht genutzt.** Gemma 4 beherrscht sie; der Triage-Workflow verwendet sie bewusst nicht. Das Modell bleibt ein Schritt Text rein, Text raus, ohne jede Handlungsmöglichkeit — das ist die Absicherung gegen Prompt Injection und keine Einschränkung aus Bequemlichkeit. In n8n heißt das: Basic LLM Chain mit Ollama-Chat-Modell, nicht der AI-Agent-Knoten.
 
 ##### Entscheidungen vom 27. November 2026
