@@ -81,6 +81,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | ticket-opportunity-ids | `feature/ticket-opportunity-ids` | Claude | `docs/specs.md`, `docs/lead-intake.md`, `backend/admin/db/03-intake.sql`, `backend/n8n/workflows/lead-intake.json` | 2026-11-26 | vorgang_id in ticket_id und opportunity_id aufteilen |
 | released | auswahllisten | `feature/auswahllisten` | Claude | `docs/specs.md` | 2026-11-26 | Auswahllisten in den Google Tabellen dokumentieren |
 | released | sales-postfach | `feature/sales-postfach` | Claude | `website/components/Footer.tsx`, `docs/specs.md` | 2026-11-26 | Sales-Postfach auf das Gmail-Testkonto umstellen |
+| merged | sales-triage | `feature/sales-triage` | Claude | `backend/n8n/workflows/sales-triage.json`, `backend/admin/db/04-triage.sql`, `docs/sales-triage.md`, `docs/ollama-setup.md`, `docs/testmails.md`, `docs/specs.md`, `docs/tasks.md`, `.env.example` | 2026-11-26 | Triage gebaut und gegen den Injection-Korpus geprueft; Ollama auf dem Host ergaenzt |
 
 ## Statuswerte
 

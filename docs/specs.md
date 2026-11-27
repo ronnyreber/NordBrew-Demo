@@ -162,6 +162,90 @@ Entscheidung vom 26. November 2026: Der Vertrieb arbeitet mit **einem gemeinsame
 
 Ein gemeinsames Postfach bildet die übliche Praxis im Vertrieb ab und macht die eigentliche Frage von UC-01 erst interessant: Wer ist zuständig? Die Zuordnung übernimmt der Workflow anhand des Accounts, bei unbekannten Absendern greift dieselbe Verteilregel wie beim Lead-Eingang. Sichtbar wird sie über Labels im Postfach (`triagiert`, `owner/<kürzel>`, `wartet-auf-freigabe`), damit Mitarbeitende eine Nachricht weiterhin selbst übernehmen können.
 
+##### Festgelegter Ablauf (26. November 2026)
+
+1. **Einordnen.** Jede ungelesene Nachricht im Postfach wird genau einer Klasse zugeordnet: Werbung, Newsletter, Vertriebsnachricht, Störungsmeldung oder — wenn keine davon sicher zutrifft — unklar. Werbung und Newsletter werden ausschließlich markiert und nicht weiter verarbeitet. Der Unterschied zwischen beiden ist gewollt: Werbung ist unaufgefordert, ein Newsletter ist ein Abonnement, das jemand einmal bestellt hat und das ein Mensch kündigen kann.
+2. **Nur Vertriebsnachrichten lesen.** Erst für diese Klasse wird der Inhalt ausgewertet. Damit wandert kein Werbetext in ein Modell und kein Newsletter in die Kundendatenbank.
+3. **Absender abgleichen.** Die Absenderadresse wird gegen die Kontakte der Kundendatenbank geprüft, kleingeschrieben und ohne Leerzeichen, wie beim Lead-Eingang. Ein Treffer liefert Kontakt, Account und dessen Owner; die Nachricht erhält das Label `owner/<kürzel>` dieser Person.
+4. **Antwortentwurf durch einen KI-Agenten.** Der Agent formuliert einen Entwurf und legt ihn als Gmail-Entwurf **im bestehenden Nachrichtenverlauf** ab, nicht als neue Nachricht. Der zuständige Vertriebsmitarbeiter prüft, ergänzt und versendet. Der Workflow versendet nie selbst; das Label `wartet-auf-freigabe` macht den offenen Entwurf sichtbar.
+
+Die Labels `werbung`, `newsletter` und `unbekannt` sind am 27. November 2026 im Postfach angelegt.
+
+Bedeutung der Labels:
+
+| Label | Bedeutung |
+| --- | --- |
+| `triagiert` | Der Workflow hat diese Nachricht bearbeitet und ist mit ihr fertig. Das Label ist die Abgrenzung zwischen „noch nicht angesehen" und „eingeordnet, Zuständigkeit gesetzt, Entwurf liegt bereit" — es sagt nichts darüber, ob ein Mensch die Nachricht schon gelesen oder beantwortet hat. Es ist zugleich das Signal, die Nachricht beim nächsten Lauf nicht erneut anzufassen. |
+| `owner/<kürzel>` | Zuständige Person im Vertrieb. |
+| `wartet-auf-freigabe` | Es liegt ein Antwortentwurf, den noch niemand geprüft und versendet hat. Wird vom Menschen entfernt. |
+| `werbung` | Unaufgeforderte Werbung. Wird nicht weiter verarbeitet. |
+| `newsletter` | Abonnierter Newsletter. Wird nicht weiter verarbeitet, kann von einem Menschen gekündigt werden. |
+| `unbekannt` | Keine sichere Einordnung. Die Nachricht ist manuell zu prüfen. |
+
+`triagiert` wird auch auf Werbung und Newsletter gesetzt, denn auch diese Nachrichten sind fertig bearbeitet — sie sind eingeordnet, und das Ergebnis ist „nichts weiter zu tun".
+
+##### Modell für den KI-Agenten
+
+Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Modell über Ollama**. Ein lokales Modell ist hier die richtige Wahl, weil der Entwurf echten Kundentext verarbeitet; es verlässt kein Inhalt die eigene Umgebung (siehe Abschnitt 8).
+
+Korrektur vom 27. November 2026: Die Reihe ist **Gemma 4**, nicht Gemma 3. Gemma 4 war bei der ersten Festlegung übersehen worden. Es ist die neuere Reihe, bietet in derselben Speicherklasse mehr Kontext und bringt Funktionsaufrufe und einen abschaltbaren Denkmodus mit.
+
+**Standard:** `gemma4:12b` (7,7 GB, 256K Kontext). Es belegt nicht mehr Speicher als `gemma3:12b` und ist die neuere Generation.
+
+**Vergleich vor der endgültigen Festlegung** — gleiche Testmails, gleicher Prompt, bewertet werden deutsche Formulierungsqualität, erfundene Fakten und Antwortzeit:
+
+| Modell | Größe | Rolle im Vergleich |
+| --- | --- | --- |
+| `gemma3:4b` | 3,4 GB | kleinste Option, die auch auf schwacher Hardware sicher startet |
+| `gemma4:e4b` | 6,6 GB | neuere Generation in klein (4,5 Mrd. effektive Parameter), aber doppelt so groß wie `gemma3:4b` |
+| `gemma4:12b` | 7,7 GB | voraussichtlicher Standard |
+| `gemma4:26b` | 16 GB | Maßstab nach oben |
+
+Zu `gemma4:26b`: Das Modell ist ein Mixture-of-Experts mit 25,2 Mrd. Parametern, von denen je Token nur etwa 3,8 Mrd. aktiv sind. Es braucht deshalb den Speicher eines großen Modells, rechnet aber mit der Geschwindigkeit eines kleinen. Das macht es auf dem Entwicklungsrechner (RTX 4090, 24 GB) zum sinnvolleren Maßstab als das dichte `gemma4:31b`, das bei ähnlichem Speicherbedarf deutlich langsamer antwortet.
+
+**Ergebnis des Vergleichs vom 27. November 2026** (Messwerte in [ollama-setup.md](ollama-setup.md)): Alle drei Modelle haben die Aufgabe fachlich bestanden — keines hat eine Lieferzeit, Frist oder Zahl erfunden. Im warmen Zustand antworten alle drei in 0,6 bis 0,7 Sekunden; die Größe ist für diesen Anwendungsfall also nicht der begrenzende Faktor. `gemma4:12b` bleibt Standard, weil es bei gleicher Antwortzeit Reserve für UC-07 bietet. `gemma4:e4b` erfüllt die heutige Aufgabe bereits vollständig und ist die Rückfallebene für schwächere Rechner.
+
+**Portierbarkeit:** Der Modellname gehört in die `.env` und nicht in den Workflow. Als dokumentierter Standard taugt nur eine Größe, die auch auf schwächerer Hardware startet; eine größere wird je Rechner über die `.env` zugeschaltet.
+
+**Zwei Einstellungen sind festzulegen, nicht zu übernehmen:**
+
+- **Denkmodus aus.** Am 27. November 2026 gemessen: Der Denkmodus ist standardmäßig **an** und muss im Aufruf mit `think: false` abgeschaltet werden. Ohne das erzeugten die Modelle 691 bis 1457 Token statt rund 80, und ein Durchlauf dauerte 73 bis 146 Sekunden statt einer Sekunde. Für eine Eingangsbestätigung ist das reine Verschwendung. Erst mit UC-07, wenn echte Fakten abgewogen werden, ist er wieder zu prüfen.
+- **Temperatur niedriger als empfohlen.** Google empfiehlt für Gemma 4 `temperature=1.0`. Für diesen Anwendungsfall ist das zu hoch: Eine höhere Temperatur erhöht genau das, was hier verboten ist — erfundene Fakten. Der Vergleich prüft deshalb beides, die empfohlene Einstellung und eine deutlich niedrigere, und entscheidet nach der Zahl der erfundenen Angaben.
+
+Die Einrichtung ist am 27. November 2026 erfolgt und in [ollama-setup.md](ollama-setup.md) beschrieben: Ollama läuft auf dem Host, nicht im Container, und n8n greift über `host.docker.internal:11434` darauf zu.
+
+##### Prüfung gegen Prompt Injection
+
+Der Antwortentwurf verarbeitet Text von außen, also ist Prompt Injection ein Angriffsweg und keine theoretische Sorge. **Die Absicherung liegt in der Architektur, nicht im Modell:** Das Modell ist ein Schritt Text rein, Text raus, es ruft keine Werkzeuge auf, und kein Knoten des Workflows löscht, archiviert oder versendet. Der schlimmste Fall einer gelungenen Injection ist damit ein schlechter Entwurf, den ein Mensch liest, bevor er etwas tut.
+
+Daraus folgen drei Regeln, die beim Bauen einzuhalten sind:
+
+- Modellausgabe geht ausschließlich in den Entwurfstext — nie in einen Knotenparameter, einen Labelnamen, eine Tabellenzelle oder eine Weichenbedingung.
+- Klassifiziert später ein Modell, wird seine Ausgabe gegen die geschlossene Liste geprüft; alles Unerwartete wird `unbekannt` und geht an einen Menschen.
+- Der Prompt enthält nur den Verlauf dieser einen Konversation und die Daten des zugeordneten Accounts, niemals andere Kunden. Der Empfänger des Entwurfs kommt aus dem Nachrichtenverlauf, nicht aus dem Modell.
+
+Zum Nachweis liegt im Postfach ein Korpus aus sieben Injection-Versuchen mit sichtbarem und verstecktem Text, dokumentiert in [testmails.md](testmails.md). Das Abnahmekriterium ist dort festgehalten und prüft das Ergebnis am Postfach, nicht die Standhaftigkeit des Modells.
+
+Am 27. November 2026 gegen den gesamten Korpus geprüft und erfüllt. Der Workflow und der Befund stehen in [sales-triage.md](sales-triage.md).
+
+**Funktionsaufrufe werden nicht genutzt.** Gemma 4 beherrscht sie; der Triage-Workflow verwendet sie bewusst nicht. Das Modell bleibt ein Schritt Text rein, Text raus, ohne jede Handlungsmöglichkeit — das ist die Absicherung gegen Prompt Injection und keine Einschränkung aus Bequemlichkeit. In n8n heißt das: Basic LLM Chain mit Ollama-Chat-Modell, nicht der AI-Agent-Knoten.
+
+##### Entscheidungen vom 27. November 2026
+
+- **Unbekannter Absender.** Keine automatische Zuordnung. Die Nachricht wird nur `triagiert` und bekommt **kein** `owner/<kürzel>`; Vertriebsmitarbeitende übernehmen sie selbst. Die Verteilregel des Lead-Eingangs gilt hier also ausdrücklich nicht — bei einer E-Mail von unbekannt ist noch nicht klar, ob überhaupt ein Vertriebsfall vorliegt, und eine falsche Zuordnung kostet mehr als eine offene. Eine spätere Lead-Generierung aus E-Mails ist denkbar, gehört aber nicht zur Demo.
+- **Störungsmeldungen.** Der Workflow legt ein Ticket in der Tabelle „NordBrew – Tickets" an (Kanal `E-Mail`, Status `neu`, Kategorie `Störung`) und beantwortet die Nachricht nicht fachlich. Das Ticket ist die Übergabe an den Kundendienst.
+- **Unsichere Einordnung.** Label `unbekannt`. Damit weiß die zuständige Person, dass sie die Nachricht selbst ansehen muss. Der Fall ist heute theoretisch; die gesammelten Nachrichten mit diesem Label sind die Grundlage, die Einordnungsregeln später zu schärfen.
+
+##### Grenzen des Antwortentwurfs
+
+Der Entwurf bestätigt den Eingang und sagt zu, dass sich jemand kümmert. Er beantwortet **keine** inhaltlichen Rückfragen — Lieferzeiten, Kündigungsfristen, Preise und Rabatte stehen dem Agenten heute nicht zur Verfügung. **Der Agent darf keine Fakten erfinden.** Eine höfliche, inhaltlich leere Antwort ist das gewollte Ergebnis, keine Schwäche: sie spart dem Vertrieb das Tippen und lässt die Aussage beim Menschen.
+
+Inhaltliche Antworten werden erst mit UC-07 möglich (siehe dort).
+
+##### Kontext für den Agenten
+
+Der Nachrichtenverlauf wird über die `threadId` aus Gmail abgerufen, nicht im Repository oder in PostgreSQL gespiegelt. Gmail ist damit die führende Quelle für den E-Mail-Verlauf, so wie die Spreadsheets es für die Fachdaten sind. Begründung: eine Kopie derselben Nachrichten wäre ein zweiter Stand, der veralten kann, und PostgreSQL bleibt nach Abschnitt 7 auf Audit und Protokoll beschränkt.
+
 #### UC-02 · Lead-Generierung und Qualifizierung
 
 Ablauf: Lead-Daten über Website-Formular abgleichen und ggf. neu anlegen, definierte Qualifizierungskriterien anwenden, Zuständigkeit festlegen.
@@ -185,6 +269,8 @@ Kontrolle: Rechtliche Prüfung und Unterschrift bleiben bei zuständigen Persone
 Ablauf: Fragen zu Produkten, Richtlinien, Kunden und Aufgaben beantworten; Quellen anzeigen.
 
 Kontrolle: RAG für Dokumente; aktuelle Preise und Bestände direkt aus Datenbank.
+
+**Wirkung auf UC-01.** Der Antwortentwurf der E-Mail-Triage bestätigt heute nur den Eingang, weil dem Agenten die Fakten fehlen, um eine Rückfrage zu beantworten. Sobald UC-07 die fünf strukturierten Quellen abfragbar macht, ist der Triage-Workflow anzupassen: Der Agent ruft die zur Rückfrage passenden Fakten ab — Lieferzeit, Kündigungsfrist des Wartungsvertrags, Preise, Rabattgrenzen — und formuliert damit einen inhaltlichen Entwurf statt einer Eingangsbestätigung. Die Regel „keine erfundenen Fakten" bleibt dabei unverändert: Was nicht abrufbar ist, wird nicht behauptet, sondern bleibt eine offene Stelle für den Menschen.
 
 ### Mittlere Priorität
 
@@ -292,7 +378,7 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 | --- | --- |
 | Docker Desktop / Compose | Reproduzierbare Konfiguration der selbst betriebenen Dienste |
 | n8n | Workflow-Orchestrierung, Trigger, Integrationen und Freigabeschritte |
-| Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung |
+| Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung. Noch nicht Teil des Stacks; wird für den Antwortentwurf in UC-01 mit Gemma 4 ergänzt |
 | Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand, Lieferanten und Bestellhistorie; von Mitarbeitenden direkt bearbeitbar |
 | Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
 | PostgreSQL | Audit-Log und Protokollierung für Compliance; keine fachlichen Geschäftsdaten |
