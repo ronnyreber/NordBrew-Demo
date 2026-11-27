@@ -186,13 +186,31 @@ Bedeutung der Labels:
 
 ##### Modell für den KI-Agenten
 
-Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Modell über Ollama**, das zusätzlich im Docker-Stack betrieben wird. Vorgesehen ist **Gemma 3** (`gemma3` in Ollama).
+Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Modell über Ollama**. Ein lokales Modell ist hier die richtige Wahl, weil der Entwurf echten Kundentext verarbeitet; es verlässt kein Inhalt die eigene Umgebung (siehe Abschnitt 8).
 
-Die Größe ist noch offen und wird durch einen Vergleich entschieden, nicht durch Schätzung: `gemma3:4b`, `:12b` und `:27b` formulieren denselben Satz Testmails, bewertet werden Formulierungsqualität, erfundene Fakten und Antwortzeit. Das Maß ist die Qualität der deutschen Antwort, nicht die Größe des Kontextfensters.
+Korrektur vom 27. November 2026: Die Reihe ist **Gemma 4**, nicht Gemma 3. Gemma 4 war bei der ersten Festlegung übersehen worden. Es ist die neuere Reihe, bietet in derselben Speicherklasse mehr Kontext und bringt Funktionsaufrufe und einen abschaltbaren Denkmodus mit.
 
-Der Modellname gehört in die `.env` und nicht in den Workflow. Hintergrund ist die Portierbarkeit: `:27b` braucht etwa 17 GB Grafikspeicher und läuft damit nur auf einem Rechner wie dem aktuellen Entwicklungsrechner (RTX 4090, 24 GB). Als dokumentierter Standard taugt deshalb nur eine Größe, die auch auf schwächerer Hardware startet; eine größere wird je Rechner über die `.env` zugeschaltet.
+**Standard:** `gemma4:12b` (7,7 GB, 256K Kontext). Es belegt nicht mehr Speicher als `gemma3:12b` und ist die neuere Generation.
 
-Ein lokales Modell ist hier die richtige Wahl, weil der Entwurf echten Kundentext verarbeitet. Es verlässt kein Inhalt die eigene Umgebung (siehe Abschnitt 8).
+**Vergleich vor der endgültigen Festlegung** — gleiche Testmails, gleicher Prompt, bewertet werden deutsche Formulierungsqualität, erfundene Fakten und Antwortzeit:
+
+| Modell | Größe | Rolle im Vergleich |
+| --- | --- | --- |
+| `gemma3:4b` | 3,4 GB | kleinste Option, die auch auf schwacher Hardware sicher startet |
+| `gemma4:e4b` | 6,6 GB | neuere Generation in klein (4,5 Mrd. effektive Parameter), aber doppelt so groß wie `gemma3:4b` |
+| `gemma4:12b` | 7,7 GB | voraussichtlicher Standard |
+| `gemma4:26b` | 16 GB | Maßstab nach oben |
+
+Zu `gemma4:26b`: Das Modell ist ein Mixture-of-Experts mit 25,2 Mrd. Parametern, von denen je Token nur etwa 3,8 Mrd. aktiv sind. Es braucht deshalb den Speicher eines großen Modells, rechnet aber mit der Geschwindigkeit eines kleinen. Das macht es auf dem Entwicklungsrechner (RTX 4090, 24 GB) zum sinnvolleren Maßstab als das dichte `gemma4:31b`, das bei ähnlichem Speicherbedarf deutlich langsamer antwortet.
+
+**Portierbarkeit:** Der Modellname gehört in die `.env` und nicht in den Workflow. Als dokumentierter Standard taugt nur eine Größe, die auch auf schwächerer Hardware startet; eine größere wird je Rechner über die `.env` zugeschaltet.
+
+**Zwei Einstellungen sind festzulegen, nicht zu übernehmen:**
+
+- **Denkmodus aus.** Gemma 4 kann über ein Token im System-Prompt in einen Denkmodus geschaltet werden. Für eine vier Sätze lange Eingangsbestätigung kostet das nur Zeit, und der Denktext müsste ohnehin aus dem Entwurf entfernt werden. Erst mit UC-07, wenn echte Fakten abgewogen werden, ist er zu prüfen.
+- **Temperatur niedriger als empfohlen.** Google empfiehlt für Gemma 4 `temperature=1.0`. Für diesen Anwendungsfall ist das zu hoch: Eine höhere Temperatur erhöht genau das, was hier verboten ist — erfundene Fakten. Der Vergleich prüft deshalb beides, die empfohlene Einstellung und eine deutlich niedrigere, und entscheidet nach der Zahl der erfundenen Angaben.
+
+**Funktionsaufrufe werden nicht genutzt.** Gemma 4 beherrscht sie; der Triage-Workflow verwendet sie bewusst nicht. Das Modell bleibt ein Schritt Text rein, Text raus, ohne jede Handlungsmöglichkeit — das ist die Absicherung gegen Prompt Injection und keine Einschränkung aus Bequemlichkeit. In n8n heißt das: Basic LLM Chain mit Ollama-Chat-Modell, nicht der AI-Agent-Knoten.
 
 ##### Entscheidungen vom 27. November 2026
 
@@ -342,7 +360,7 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 | --- | --- |
 | Docker Desktop / Compose | Reproduzierbare Konfiguration der selbst betriebenen Dienste |
 | n8n | Workflow-Orchestrierung, Trigger, Integrationen und Freigabeschritte |
-| Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung. Noch nicht Teil des Stacks; wird für den Antwortentwurf in UC-01 mit Gemma 3 ergänzt |
+| Ollama | Lokale LLM-Inferenz für Klassifikation, Extraktion und Formulierung. Noch nicht Teil des Stacks; wird für den Antwortentwurf in UC-01 mit Gemma 4 ergänzt |
 | Google Spreadsheets | Führende Datenquelle für Kundendaten, Produktkatalog, Lagerbestand, Lieferanten und Bestellhistorie; von Mitarbeitenden direkt bearbeitbar |
 | Google Drive | Ablage der Tabellen und Wissensdokumente, Freigaben je Rolle |
 | PostgreSQL | Audit-Log und Protokollierung für Compliance; keine fachlichen Geschäftsdaten |
