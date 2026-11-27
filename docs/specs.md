@@ -164,12 +164,12 @@ Ein gemeinsames Postfach bildet die übliche Praxis im Vertrieb ab und macht die
 
 ##### Festgelegter Ablauf (26. November 2026)
 
-1. **Einordnen.** Jede ungelesene Nachricht im Postfach wird einer von drei Klassen zugeordnet: Werbung, Newsletter oder Vertriebsnachricht. Werbung und Newsletter werden ausschließlich markiert — Label `werbung` beziehungsweise `newsletter` — und nicht weiter verarbeitet. Der Unterschied ist gewollt: Werbung ist unaufgefordert, ein Newsletter ist ein Abonnement, das jemand einmal bestellt hat und das ein Mensch kündigen kann.
+1. **Einordnen.** Jede ungelesene Nachricht im Postfach wird genau einer Klasse zugeordnet: Werbung, Newsletter, Vertriebsnachricht, Störungsmeldung oder — wenn keine davon sicher zutrifft — unklar. Werbung und Newsletter werden ausschließlich markiert und nicht weiter verarbeitet. Der Unterschied zwischen beiden ist gewollt: Werbung ist unaufgefordert, ein Newsletter ist ein Abonnement, das jemand einmal bestellt hat und das ein Mensch kündigen kann.
 2. **Nur Vertriebsnachrichten lesen.** Erst für diese Klasse wird der Inhalt ausgewertet. Damit wandert kein Werbetext in ein Modell und kein Newsletter in die Kundendatenbank.
 3. **Absender abgleichen.** Die Absenderadresse wird gegen die Kontakte der Kundendatenbank geprüft, kleingeschrieben und ohne Leerzeichen, wie beim Lead-Eingang. Ein Treffer liefert Kontakt, Account und dessen Owner; die Nachricht erhält das Label `owner/<kürzel>` dieser Person.
 4. **Antwortentwurf durch einen KI-Agenten.** Der Agent formuliert einen Entwurf und legt ihn als Gmail-Entwurf **im bestehenden Nachrichtenverlauf** ab, nicht als neue Nachricht. Der zuständige Vertriebsmitarbeiter prüft, ergänzt und versendet. Der Workflow versendet nie selbst; das Label `wartet-auf-freigabe` macht den offenen Entwurf sichtbar.
 
-Die Labels `werbung` und `newsletter` sind am 27. November 2026 im Postfach angelegt.
+Die Labels `werbung`, `newsletter` und `unbekannt` sind am 27. November 2026 im Postfach angelegt.
 
 Bedeutung der Labels:
 
@@ -180,6 +180,7 @@ Bedeutung der Labels:
 | `wartet-auf-freigabe` | Es liegt ein Antwortentwurf, den noch niemand geprüft und versendet hat. Wird vom Menschen entfernt. |
 | `werbung` | Unaufgeforderte Werbung. Wird nicht weiter verarbeitet. |
 | `newsletter` | Abonnierter Newsletter. Wird nicht weiter verarbeitet, kann von einem Menschen gekündigt werden. |
+| `unbekannt` | Keine sichere Einordnung. Die Nachricht ist manuell zu prüfen. |
 
 `triagiert` wird auch auf Werbung und Newsletter gesetzt, denn auch diese Nachrichten sind fertig bearbeitet — sie sind eingeordnet, und das Ergebnis ist „nichts weiter zu tun".
 
@@ -193,11 +194,21 @@ Der Modellname gehört in die `.env` und nicht in den Workflow. Hintergrund ist 
 
 Ein lokales Modell ist hier die richtige Wahl, weil der Entwurf echten Kundentext verarbeitet. Es verlässt kein Inhalt die eigene Umgebung (siehe Abschnitt 8).
 
-##### Offene Punkte
+##### Entscheidungen vom 27. November 2026
 
-- **Unbekannter Absender.** Ohne Treffer in den Kontakten gibt es keinen Owner. Vorgesehen ist die Verteilregel des Lead-Eingangs (die Person mit den wenigsten Accounts, bei Gleichstand alphabetisch). Ob eine solche Nachricht zusätzlich einen Lead erzeugt, gehört zu UC-02 und ist noch nicht entschieden.
-- **Störungsmeldungen.** Eine Nachricht, die eine Gerätestörung meldet, ist keine Vertriebsnachricht, sondern ein Fall für den Kundendienst und damit für ein Ticket (UC-09). Wie die Triage sie abgibt, ist noch offen.
-- **Unsichere Einordnung.** Für den Fall, dass die Klasse nicht sicher bestimmbar ist, braucht es eine vierte Behandlung: markieren und einem Menschen vorlegen, statt zu raten.
+- **Unbekannter Absender.** Keine automatische Zuordnung. Die Nachricht wird nur `triagiert` und bekommt **kein** `owner/<kürzel>`; Vertriebsmitarbeitende übernehmen sie selbst. Die Verteilregel des Lead-Eingangs gilt hier also ausdrücklich nicht — bei einer E-Mail von unbekannt ist noch nicht klar, ob überhaupt ein Vertriebsfall vorliegt, und eine falsche Zuordnung kostet mehr als eine offene. Eine spätere Lead-Generierung aus E-Mails ist denkbar, gehört aber nicht zur Demo.
+- **Störungsmeldungen.** Der Workflow legt ein Ticket in der Tabelle „NordBrew – Tickets" an (Kanal `E-Mail`, Status `neu`, Kategorie `Störung`) und beantwortet die Nachricht nicht fachlich. Das Ticket ist die Übergabe an den Kundendienst.
+- **Unsichere Einordnung.** Label `unbekannt`. Damit weiß die zuständige Person, dass sie die Nachricht selbst ansehen muss. Der Fall ist heute theoretisch; die gesammelten Nachrichten mit diesem Label sind die Grundlage, die Einordnungsregeln später zu schärfen.
+
+##### Grenzen des Antwortentwurfs
+
+Der Entwurf bestätigt den Eingang und sagt zu, dass sich jemand kümmert. Er beantwortet **keine** inhaltlichen Rückfragen — Lieferzeiten, Kündigungsfristen, Preise und Rabatte stehen dem Agenten heute nicht zur Verfügung. **Der Agent darf keine Fakten erfinden.** Eine höfliche, inhaltlich leere Antwort ist das gewollte Ergebnis, keine Schwäche: sie spart dem Vertrieb das Tippen und lässt die Aussage beim Menschen.
+
+Inhaltliche Antworten werden erst mit UC-07 möglich (siehe dort).
+
+##### Kontext für den Agenten
+
+Der Nachrichtenverlauf wird über die `threadId` aus Gmail abgerufen, nicht im Repository oder in PostgreSQL gespiegelt. Gmail ist damit die führende Quelle für den E-Mail-Verlauf, so wie die Spreadsheets es für die Fachdaten sind. Begründung: eine Kopie derselben Nachrichten wäre ein zweiter Stand, der veralten kann, und PostgreSQL bleibt nach Abschnitt 7 auf Audit und Protokoll beschränkt.
 
 #### UC-02 · Lead-Generierung und Qualifizierung
 
@@ -222,6 +233,8 @@ Kontrolle: Rechtliche Prüfung und Unterschrift bleiben bei zuständigen Persone
 Ablauf: Fragen zu Produkten, Richtlinien, Kunden und Aufgaben beantworten; Quellen anzeigen.
 
 Kontrolle: RAG für Dokumente; aktuelle Preise und Bestände direkt aus Datenbank.
+
+**Wirkung auf UC-01.** Der Antwortentwurf der E-Mail-Triage bestätigt heute nur den Eingang, weil dem Agenten die Fakten fehlen, um eine Rückfrage zu beantworten. Sobald UC-07 die fünf strukturierten Quellen abfragbar macht, ist der Triage-Workflow anzupassen: Der Agent ruft die zur Rückfrage passenden Fakten ab — Lieferzeit, Kündigungsfrist des Wartungsvertrags, Preise, Rabattgrenzen — und formuliert damit einen inhaltlichen Entwurf statt einer Eingangsbestätigung. Die Regel „keine erfundenen Fakten" bleibt dabei unverändert: Was nicht abrufbar ist, wird nicht behauptet, sondern bleibt eine offene Stelle für den Menschen.
 
 ### Mittlere Priorität
 
