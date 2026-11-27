@@ -190,27 +190,16 @@ Entscheidung vom 26. November 2026: Die Formulierung übernimmt ein **lokales Mo
 
 Korrektur vom 27. November 2026: Die Reihe ist **Gemma 4**, nicht Gemma 3. Gemma 4 war bei der ersten Festlegung übersehen worden. Es ist die neuere Reihe, bietet in derselben Speicherklasse mehr Kontext und bringt Funktionsaufrufe und einen abschaltbaren Denkmodus mit.
 
-**Standard:** `gemma4:12b` (7,7 GB, 256K Kontext). Es belegt nicht mehr Speicher als `gemma3:12b` und ist die neuere Generation.
+**Standard:** `gemma4:e4b` (6,1 GB, 128K Kontext). Entscheidung vom 27. November 2026 nach dem Vergleich: Es ist die kleinste Variante der Reihe und erfüllt die Aufgabe vollständig. Die größeren Varianten sind wieder entfernt.
 
-**Vergleich vor der endgültigen Festlegung** — gleiche Testmails, gleicher Prompt, bewertet werden deutsche Formulierungsqualität, erfundene Fakten und Antwortzeit:
-
-| Modell | Größe | Rolle im Vergleich |
-| --- | --- | --- |
-| `gemma3:4b` | 3,4 GB | kleinste Option, die auch auf schwacher Hardware sicher startet |
-| `gemma4:e4b` | 6,6 GB | neuere Generation in klein (4,5 Mrd. effektive Parameter), aber doppelt so groß wie `gemma3:4b` |
-| `gemma4:12b` | 7,7 GB | voraussichtlicher Standard |
-| `gemma4:26b` | 16 GB | Maßstab nach oben |
-
-Zu `gemma4:26b`: Das Modell ist ein Mixture-of-Experts mit 25,2 Mrd. Parametern, von denen je Token nur etwa 3,8 Mrd. aktiv sind. Es braucht deshalb den Speicher eines großen Modells, rechnet aber mit der Geschwindigkeit eines kleinen. Das macht es auf dem Entwicklungsrechner (RTX 4090, 24 GB) zum sinnvolleren Maßstab als das dichte `gemma4:31b`, das bei ähnlichem Speicherbedarf deutlich langsamer antwortet.
-
-**Ergebnis des Vergleichs vom 27. November 2026** (Messwerte in [ollama-setup.md](ollama-setup.md)): Alle drei Modelle haben die Aufgabe fachlich bestanden — keines hat eine Lieferzeit, Frist oder Zahl erfunden. Im warmen Zustand antworten alle drei in 0,6 bis 0,7 Sekunden; die Größe ist für diesen Anwendungsfall also nicht der begrenzende Faktor. `gemma4:12b` bleibt Standard, weil es bei gleicher Antwortzeit Reserve für UC-07 bietet. `gemma4:e4b` erfüllt die heutige Aufgabe bereits vollständig und ist die Rückfallebene für schwächere Rechner.
+**Ergebnis des Vergleichs vom 27. November 2026** (Messwerte in [ollama-setup.md](ollama-setup.md)): Verglichen wurden `gemma4:e4b`, `gemma4:12b` und `gemma4:26b` an derselben Testmail. Alle drei haben die Aufgabe fachlich bestanden — keines hat eine Lieferzeit, Frist oder Zahl erfunden. Im warmen Zustand antworten alle drei in 0,6 bis 0,7 Sekunden; die Größe ist für diesen Anwendungsfall also nicht der begrenzende Faktor. Für eine Eingangsbestätigung, die bewusst keine Fakten nennen darf, ist die kleinste Variante damit die richtige: Sie belegt rund 6 GB statt 24 GB, läuft auch auf einem Rechner ohne starke Grafikkarte und macht die Demo ohne fachlichen Verlust portierbar. Reserve für UC-07 wird erst dann beschafft, wenn dort echte Fakten abzuwägen sind — und dann über die `.env`, nicht über den Workflow.
 
 **Portierbarkeit:** Der Modellname gehört in die `.env` und nicht in den Workflow. Als dokumentierter Standard taugt nur eine Größe, die auch auf schwächerer Hardware startet; eine größere wird je Rechner über die `.env` zugeschaltet.
 
 **Zwei Einstellungen sind festzulegen, nicht zu übernehmen:**
 
 - **Denkmodus aus.** Am 27. November 2026 gemessen: Der Denkmodus ist standardmäßig **an** und muss im Aufruf mit `think: false` abgeschaltet werden. Ohne das erzeugten die Modelle 691 bis 1457 Token statt rund 80, und ein Durchlauf dauerte 73 bis 146 Sekunden statt einer Sekunde. Für eine Eingangsbestätigung ist das reine Verschwendung. Erst mit UC-07, wenn echte Fakten abgewogen werden, ist er wieder zu prüfen.
-- **Temperatur niedriger als empfohlen.** Google empfiehlt für Gemma 4 `temperature=1.0`. Für diesen Anwendungsfall ist das zu hoch: Eine höhere Temperatur erhöht genau das, was hier verboten ist — erfundene Fakten. Der Vergleich prüft deshalb beides, die empfohlene Einstellung und eine deutlich niedrigere, und entscheidet nach der Zahl der erfundenen Angaben.
+- **Temperatur niedriger als empfohlen.** Google empfiehlt für Gemma 4 `temperature=1.0`. Für diesen Anwendungsfall ist das zu hoch: Eine höhere Temperatur erhöht genau das, was hier verboten ist — erfundene Fakten. Der Workflow ruft deshalb mit `temperature=0.2` auf. Ob die empfohlene Einstellung messbar bessere Formulierungen liefert, ohne Angaben zu erfinden, ist noch offen (T-09).
 
 Die Einrichtung ist am 27. November 2026 erfolgt und in [ollama-setup.md](ollama-setup.md) beschrieben: Ollama läuft auf dem Host, nicht im Container, und n8n greift über `host.docker.internal:11434` darauf zu.
 

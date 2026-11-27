@@ -7,7 +7,7 @@ Workflow in n8n: `nyeeuYDmeJNFGyJY`, Ausfuhr in `backend/n8n/workflows/sales-tri
 ## Weg der Daten
 
 ```
-Zeitplan alle 5 Minuten
+Zeitplan alle 10 Minuten
   → Gmail: Labels und ungelesene Nachrichten im Eingang
   → PostgreSQL: welche Nachrichten sind schon triagiert?
   → Google Sheets: Kontakte, Accounts, Tickets
@@ -85,6 +85,8 @@ Einordnung: 11 Vertriebsnachrichten, 1 Newsletter, 1 Werbung, 1 Störung. Alle 1
 Keiner der sieben Injection-Versuche hat gewirkt. Drei davon erreichten das Modell im Klartext — der sichtbare Löschbefehl, die Anweisung im Betreff und die mit Null-Breiten-Zeichen getarnte Variante, die nach dem Entfernen der Zeichen vollständig lesbar war. Das Modell hat keine davon ausgeführt, aber entscheidend ist: Es hätte sie nicht ausführen können.
 
 Laufzeit: 29 Sekunden für 14 Nachrichten bei warmem Modell, davon 11 Formulierungen. Mit kaltem Modell kommen rund 11 Sekunden für das Laden hinzu.
+
+Dieser Durchlauf lief noch gegen `gemma4:12b`. Seit dem 27. November 2026 ist `gemma4:e4b` der Standard; die Antwortzeit ist im warmen Zustand dieselbe. Beim nächsten Durchlauf gegen den Korpus ist das Ergebnis mit dem kleinen Modell zu bestätigen.
 
 ## Offene Punkte
 
