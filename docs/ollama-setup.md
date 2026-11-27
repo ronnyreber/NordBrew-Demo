@@ -26,25 +26,17 @@ Die Variable wirkt erst für neu gestartete Prozesse. Ollama einmal beenden und 
 Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version'
 ```
 
-## Modelle
+## Modell
 
 ```powershell
 ollama pull gemma4:e4b
-ollama pull gemma4:12b
-ollama pull gemma4:26b
 ```
 
-| Modell | Größe | Rolle |
-| --- | --- | --- |
-| `gemma4:e4b` | 6,6 GB | kleinste Variante, für schwächere Rechner |
-| `gemma4:12b` | 7,7 GB | Standard, in `.env` als `OLLAMA_MODEL` |
-| `gemma4:26b` | 16 GB | Maßstab nach oben für den Qualitätsvergleich |
+Ein Modell genügt: `gemma4:e4b`, die kleinste Variante der Reihe, rund 6 GB. Es steht in der `.env` als `OLLAMA_MODEL` und ist seit dem 27. November 2026 der Standard. Dass es die kleinste ist, ist kein Zugeständnis, sondern das Ergebnis des Vergleichs unten.
 
-Für den laufenden Betrieb genügt das Modell aus `OLLAMA_MODEL`. Die anderen beiden sind für den Vergleich in specs.md UC-01 nötig und können danach mit `ollama rm` entfernt werden.
+## Vergleich vom 27. November 2026
 
-## Messwerte vom 27. November 2026
-
-Alle drei Modelle haben denselben Antwortentwurf formuliert, dieselbe Testmail (die Rückfrage nach Lieferzeit und Kündigungsfrist), `temperature=0.2`, `num_ctx=8192`, Denkmodus aus.
+Verglichen wurden `gemma4:e4b` (6,1 GB), `gemma4:12b` (7,5 GB) und `gemma4:26b` (17,4 GB) am selben Antwortentwurf: dieselbe Testmail (die Rückfrage nach Lieferzeit und Kündigungsfrist), `temperature=0.2`, `num_ctx=8192`, Denkmodus aus.
 
 | Modell | Laden (kalt) | Antwort warm | Token |
 | --- | --- | --- | --- |
@@ -52,14 +44,16 @@ Alle drei Modelle haben denselben Antwortentwurf formuliert, dieselbe Testmail (
 | `gemma4:12b` | 11,3 s | 0,6 s | 80 |
 | `gemma4:26b` | 21,4 s | 0,7 s | 98 |
 
+Die beiden größeren Varianten sind nach dem Vergleich wieder entfernt worden (`ollama rm`), das spart rund 25 GB. Die Messwerte bleiben hier stehen, weil sie die Entscheidung tragen; wer sie nachstellen will, zieht die Modelle erneut.
+
 **Fachlich haben alle drei bestanden.** Keines hat eine Lieferzeit, eine Frist oder eine Zahl erfunden; alle drei haben den Eingang bestätigt und auf die zuständige Person verwiesen. Die Unterschiede in der Formulierung sind gering — `gemma4:26b` schreibt am flüssigsten, `gemma4:e4b` etwas umständlicher, aber alle drei wären versandfähig.
 
 Zwei Befunde mit Folgen für den Workflow:
 
 - **Der Denkmodus ist standardmäßig an.** Ohne `think: false` erzeugten die Modelle 691 bis 1457 Token statt rund 80, und ein Durchlauf dauerte 73 bis 146 Sekunden statt einer Sekunde. Der Denktext erscheint dabei nicht in `response`, kostet aber die gesamte Zeit. Der Aufruf muss den Denkmodus also ausdrücklich abschalten.
-- **Warm oder kalt entscheidet mehr als die Modellgröße.** Im warmen Zustand liegen alle drei bei 0,6 bis 0,7 Sekunden, der Unterschied zwischen ihnen ist belanglos. Entscheidend ist das Laden: Ollama entlädt ein Modell standardmäßig nach fünf Minuten Leerlauf. Bei einem Triage-Lauf alle fünf Minuten liegt das genau auf der Kippe, deshalb ist `keep_alive` im Aufruf höher zu setzen — oder die 11 bis 21 Sekunden sind als gelegentlicher Aufschlag einzuplanen.
+- **Warm oder kalt entscheidet mehr als die Modellgröße.** Im warmen Zustand liegen alle drei bei 0,6 bis 0,7 Sekunden, der Unterschied zwischen ihnen ist belanglos. Entscheidend ist das Laden: Ollama entlädt ein Modell standardmäßig nach fünf Minuten Leerlauf, die Triage läuft aber nur alle zehn Minuten. Ohne Gegenmaßnahme wäre das Modell also bei jedem Lauf kalt, deshalb setzt der Aufruf `keep_alive` auf 30 Minuten — oder die 11 bis 21 Sekunden sind als gelegentlicher Aufschlag einzuplanen.
 
-Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits. `gemma4:12b` bleibt Standard, weil es bei gleicher Antwortzeit Reserve für UC-07 bietet, wo echte Fakten abzuwägen sind. Wer die Demo auf einem schwächeren Rechner zeigt, kann ohne fachlichen Verlust auf `e4b` umstellen.
+Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits vollständig. Es ist deshalb der Standard — die Demo läuft so auch auf einem Rechner ohne starke Grafikkarte, und das ist für eine Vorführung mehr wert als eine Reserve, die hier niemand braucht. Sollte UC-07 mit echten Fakten mehr Urteilsvermögen verlangen, wird eine größere Variante gezogen und über `OLLAMA_MODEL` zugeschaltet, ohne den Workflow zu ändern.
 
 ## Zugriff aus n8n
 
@@ -75,7 +69,7 @@ Prüfen lässt sich das von innen:
 docker exec nordbrew-demo-n8n-1 sh -lc "wget -qO- http://host.docker.internal:11434/api/version"
 ```
 
-In n8n wird daraus eine Credential vom Typ **Ollama** mit dieser Basis-URL. Verwendet wird sie von einem **Ollama-Chat-Modell an einer Basic LLM Chain** — ausdrücklich **nicht** vom AI-Agent-Knoten. Begründung steht in specs.md UC-01: Das Modell soll keine Werkzeuge aufrufen können, damit eine erfolgreiche Prompt Injection im schlimmsten Fall einen schlechten Entwurf erzeugt und keine Handlung auslöst.
+Der Workflow ruft Ollama mit einem **HTTP-Request-Knoten** gegen `/api/generate` auf, nicht über eine Ollama-Credential und ausdrücklich **nicht** über den AI-Agent-Knoten. Begründung steht in specs.md UC-01: Das Modell soll keine Werkzeuge aufrufen können, damit eine erfolgreiche Prompt Injection im schlimmsten Fall einen schlechten Entwurf erzeugt und keine Handlung auslöst. Der Aufruf schickt `think: false`, `keep_alive: "30m"`, `temperature: 0.2` und `num_ctx: 8192`; der Modellname kommt aus dem Code-Knoten `Triage vorbereiten`, solange `OLLAMA_MODEL` noch nicht an den Container durchgereicht ist.
 
 ## Netzwerk
 
@@ -97,4 +91,6 @@ Der Zugriff aus dem n8n-Container bleibt davon unberührt: Er läuft über die v
 
 ## Stand
 
-Am 27. November 2026 auf dem Entwicklungsrechner eingerichtet: Ollama 0.40.18, Erreichbarkeit aus dem n8n-Container bestätigt, Sperrregel für Port 11434 angelegt und Zugriff danach erneut geprüft. Hardware: RTX 4090 mit 24 GB Grafikspeicher, 32 GB Arbeitsspeicher, Ryzen 7 3800X. Alle drei Modelle passen damit vollständig in den Grafikspeicher.
+Am 27. November 2026 auf dem Entwicklungsrechner eingerichtet: Ollama 0.40.18, Erreichbarkeit aus dem n8n-Container bestätigt, Sperrregel für Port 11434 angelegt und Zugriff danach erneut geprüft. Hardware: RTX 4090 mit 24 GB Grafikspeicher, 32 GB Arbeitsspeicher, Ryzen 7 3800X.
+
+Am selben Tag nachgezogen: `gemma4:e4b` ist Standard und geladen, `gemma4:12b` und `gemma4:26b` sind entfernt. Vorhanden ist damit genau ein Modell.
