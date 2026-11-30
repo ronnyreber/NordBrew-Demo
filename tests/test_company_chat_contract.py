@@ -27,6 +27,7 @@ for command in ("nb-ask", "nb-revise", "nb-approve"):
     assert f'.setName("{command}")' in adapter, command
 assert "principalFromInteraction" in adapter
 assert "roleIdsFromInteraction" in adapter
+assert "source" in adapter and "principal" in adapter
 assert "N8N_CHAT_URL" in compose
 assert "N8N_SALES_URL" in compose
 assert "x-nordbrew-adapter-secret" in adapter

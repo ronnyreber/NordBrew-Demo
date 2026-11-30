@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && body.source && principal.provider && principal.external_user_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && body.conversation?.conversation_id && body.conversation?.message_id && request.intent === 'ask' && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Company-Chat-Anfrage oder fehlende Identität.' } }];"
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && body.source && principal.provider === body.source && principal.external_user_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && body.conversation?.conversation_id && body.conversation?.message_id && request.intent === 'ask' && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Company-Chat-Anfrage oder fehlende Identität.' } }];"
       },
       "id": "validate-company-chat",
       "name": "Validate Company Chat",

@@ -37,6 +37,8 @@ queries = "\n".join(
 )
 assert "SALES_CONNECTOR_URL" in code
 assert "connector_required" in code
+assert "body.source === 'discord'" in code
+assert "principal.provider === 'discord'" in code
 assert "governance.policies" in queries
 assert "governance.audit_events" in queries
 assert "knowledge.mailbox_routes" in sql
