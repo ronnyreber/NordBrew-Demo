@@ -42,6 +42,21 @@ services:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-nordbrew_local_demo_key_change_me}
       N8N_MCP_MANAGED_BY_ENV: ${N8N_MCP_MANAGED_BY_ENV:-true}
       N8N_MCP_ACCESS_ENABLED: ${N8N_MCP_ACCESS_ENABLED:-true}
+      # Ollama laeuft auf dem Host, nicht im Container (docs/ollama-setup.md).
+      # Beide Werte liest der Triage-Workflow aus der Umgebung, damit der
+      # Modellname auf einem anderen Rechner ohne Eingriff am Workflow
+      # geaendert werden kann.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e4b}
+      # Ohne diese Zeile verweigert n8n jeden Zugriff auf Umgebungsvariablen in
+      # Ausdruecken, auch auf die beiden darueber. Die Einstellung gilt fuer
+      # alle Variablen dieses Containers, also auch fuer das Datenbankkennwort
+      # und den Verschluesselungsschluessel: Jeder Ausdruck in jedem Workflow
+      # kann sie lesen. Entscheidung von Ronny am 30. November 2026 fuer die
+      # lokale Demo; n8n hoert nur auf 127.0.0.1, und die Werte der .env sind
+      # Entwicklungswerte. Fuer einen echten Betrieb gehoert das wieder auf
+      # "true" und der Modellname in eine Konfigurationstabelle.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:
