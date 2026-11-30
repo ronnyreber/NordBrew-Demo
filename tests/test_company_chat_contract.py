@@ -23,11 +23,13 @@ for name, example in examples.items():
     assert example["conversation"]["conversation_id"], name
     assert example["request"]["intent"] in {"ask", "revise", "approve"}, name
 
-for command in ("nb-ask", "nb-revise", "nb-approve"):
+for command in ("nb-ask", "nb-revise", "nb-approve", "commands"):
     assert f'.setName("{command}")' in adapter, command
 assert "principalFromInteraction" in adapter
 assert "roleIdsFromInteraction" in adapter
 assert "source" in adapter and "principal" in adapter
+assert "renderCommands" in adapter
+assert "ephemeral: true" in adapter
 assert "N8N_CHAT_URL" in compose
 assert "N8N_SALES_URL" in compose
 assert "x-nordbrew-adapter-secret" in adapter

@@ -68,6 +68,10 @@ const approveCommand = new SlashCommandBuilder()
   .addStringOption((option) => option.setName("reference").setDescription("Angebots- oder Vertragsnummer").setRequired(true))
   .addIntegerOption((option) => option.setName("revision").setDescription("Zu genehmigende Revision").setRequired(true).setMinValue(1));
 
+const commandsCommand = new SlashCommandBuilder()
+  .setName("commands")
+  .setDescription("Zeigt die verfügbaren NordBrew-Befehle");
+
 function roleIdsFromInteraction(interaction) {
   const roles = interaction.member?.roles;
   if (roles?.cache) return [...roles.cache.keys()];
@@ -89,6 +93,21 @@ function renderDecision(result) {
     `Grund: ${result.reason}`,
     `Correlation ID: \`${result.correlation_id}\``,
     payload,
+  ].join("\n").slice(0, 1900);
+}
+
+function renderCommands() {
+  return [
+    "**NordBrew-Befehle**",
+    `\`/commands\` — diese Hilfe anzeigen`,
+    `\`/${commandName} resource action [record]\` — Rollen- und Datensatzberechtigung prüfen`,
+    "  Aktionen: `read`, `create`, `update`, `approve`, `execute`",
+    "`/nb-ask question` — freigegebenes Unternehmenswissen abfragen",
+    "`/nb-revise kind reference revision changes` — Angebots- oder Vertragsentwurf revidieren",
+    "`/nb-approve kind reference revision` — aktuelle Revision verbindlich freigeben",
+    "  `kind`: `offer` oder `contract`",
+    "",
+    "Antworten sind zunächst ephemer. Freigaben und Dokumentaktionen werden serverseitig rollen- und revisionsgeprüft; externe Nachrichten werden nicht automatisch versendet.",
   ].join("\n").slice(0, 1900);
 }
 
@@ -151,14 +170,20 @@ client.once("ready", async () => {
   await guild.commands.create(askCommand.toJSON());
   await guild.commands.create(reviseCommand.toJSON());
   await guild.commands.create(approveCommand.toJSON());
-  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve`);
+  await guild.commands.create(commandsCommand.toJSON());
+  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve, commands`);
 });
 
 client.on("interactionCreate", async (interaction) => {
-  if (!interaction.isChatInputCommand() || ![commandName, "nb-ask", "nb-revise", "nb-approve"].includes(interaction.commandName)) return;
+  if (!interaction.isChatInputCommand() || ![commandName, "nb-ask", "nb-revise", "nb-approve", "commands"].includes(interaction.commandName)) return;
 
   if (interaction.guildId !== guildId) {
     await interaction.reply({ content: "Dieser Testbefehl ist nur auf dem konfigurierten NordBrew-Testserver erlaubt.", ephemeral: true });
+    return;
+  }
+
+  if (interaction.commandName === "commands") {
+    await interaction.reply({ content: renderCommands(), ephemeral: true });
     return;
   }
 
