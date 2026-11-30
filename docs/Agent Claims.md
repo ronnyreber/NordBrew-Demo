@@ -86,6 +86,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | sales-triage | `feature/sales-triage` | Claude | `backend/n8n/workflows/sales-triage.json`, `backend/admin/db/04-triage.sql`, `docs/sales-triage.md`, `docs/ollama-setup.md`, `docs/testmails.md`, `docs/specs.md`, `docs/tasks.md`, `.env.example` | 2026-11-26 | Triage gebaut und gegen den Injection-Korpus geprueft; Ollama auf dem Host ergaenzt |
 | merged | standard-modell-e4b | `feature/standard-modell-e4b` | Claude | `backend/n8n/workflows/sales-triage.json`, `docs/ollama-setup.md`, `docs/specs.md`, `docs/sales-triage.md`, `docs/tasks.md`, `.env.example` | 2026-11-27 | gemma4:e4b als Standardmodell festlegen, die groesseren Varianten entfernen |
 | merged | aufgaben-morgen | `feature/aufgaben-morgen` | Claude | `docs/tasks.md`, `docs/sales-triage.md` | 2026-11-27 | Aufgaben fuer den 28. November aufgenommen, zweiter Korpuslauf mit gemma4:e4b bestaetigt |0
+| active | n8n-node-version-fix | `feature/data-model-and-compliance-integration` | Codex | `backend/n8n/workflows/lead-intake.json`, `backend/n8n/workflows/sales-triage.json` | 2026-11-30 | Webhook- und PostgreSQL-Nodes an die in n8n 2.22.5 verfügbaren Versionen anpassen |
 ## Statuswerte
 
 - `active`: Dateien sind reserviert und dürfen nicht parallel bearbeitet werden.
