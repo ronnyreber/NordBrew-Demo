@@ -1,0 +1,47 @@
+{
+  "sales_product_catalog": {
+    "version": "2",
+    "source": "discord",
+    "principal": {
+      "provider": "discord",
+      "external_user_id": "sales-01",
+      "guild_id": "test-guild",
+      "role_ids": ["test-role-sales"]
+    },
+    "request": {
+      "resource": "product_catalog",
+      "action": "read",
+      "context": {}
+    }
+  },
+  "sales_own_lead": {
+    "version": "2",
+    "source": "discord",
+    "principal": {
+      "provider": "discord",
+      "external_user_id": "sales-01",
+      "guild_id": "test-guild",
+      "role_ids": ["test-role-sales"]
+    },
+    "request": {
+      "resource": "leads",
+      "action": "read",
+      "context": {"record": "lead-own"}
+    }
+  },
+  "admin_customer_data_denied": {
+    "version": "2",
+    "source": "discord",
+    "principal": {
+      "provider": "discord",
+      "external_user_id": "admin-01",
+      "guild_id": "test-guild",
+      "role_ids": ["test-role-admin"]
+    },
+    "request": {
+      "resource": "accounts",
+      "action": "read",
+      "context": {"record": "account-001"}
+    }
+  }
+}

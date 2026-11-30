@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordbrew-demo.local/contracts/company-chat.v1.schema.json",
+  "title": "NordBrew Company Chat v1",
+  "description": "Kanalneutraler Eingang für Discord und spätere Chat-Adapter.",
+  "type": "object",
+  "required": ["version", "source", "principal", "conversation", "request"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "1" },
+    "source": { "type": "string", "enum": ["discord", "slack", "teams", "website"] },
+    "principal": {
+      "type": "object",
+      "required": ["provider", "external_user_id", "role_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "type": "string", "enum": ["discord", "slack", "teams", "website"] },
+        "external_user_id": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "guild_id": { "type": ["string", "null"], "maxLength": 160 },
+        "role_ids": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 160 } }
+      }
+    },
+    "conversation": {
+      "type": "object",
+      "required": ["conversation_id", "message_id"],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "thread_id": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": ["intent", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "intent": { "type": "string", "enum": ["ask", "revise", "approve"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "reference": { "type": ["string", "null"], "maxLength": 100 },
+        "kind": { "type": ["string", "null"], "enum": ["offer", "contract", null] },
+        "revision": { "type": ["integer", "null"], "minimum": 1, "maximum": 999 }
+      }
+    }
+  }
+}

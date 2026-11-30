@@ -1,0 +1,12 @@
+{
+  "revise_offer": {
+    "version": "1",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-sales-01", "role_key": "sales", "team_key": "sales" },
+    "operation": { "intent": "revise", "kind": "offer", "reference": "AN-0001", "revision": 1, "text": "Bohnenmenge auf 12 Pakete ändern." }
+  },
+  "approve_offer": {
+    "version": "1",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-teamlead", "role_key": "teamlead_sales", "team_key": "sales" },
+    "operation": { "intent": "approve", "kind": "offer", "reference": "AN-0001", "revision": 2, "text": "Angebot freigeben." }
+  }
+}

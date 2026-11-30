@@ -1,6 +1,6 @@
 {
   "id": "nordbrew-governance-v1",
-  "name": "NordBrew · Governance Check v1",
+  "name": "NordBrew · Governance Check v1/v2",
   "active": true,
   "settings": {
     "executionOrder": "v1",
@@ -13,6 +13,7 @@
         "httpMethod": "POST",
         "path": "nordbrew/governance/check",
         "responseMode": "responseNode",
+        "authentication": "headerAuth",
         "options": {}
       },
       "id": "governance-webhook",
@@ -20,11 +21,17 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [-680, 0],
-      "webhookId": "nordbrew-governance-check"
+      "webhookId": "nordbrew-governance-check",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst required = ['version', 'fixture_user', 'resource', 'action'];\nconst missing = required.filter((key) => typeof body[key] !== 'string' || body[key].length === 0);\nif (missing.length > 0 || body.version !== '1') {\n  return [{ json: { valid: false, request: body, error: `Invalid governance request: ${missing.join(', ') || 'version'}` } }];\n}\nreturn [{ json: { valid: true, request: { version: '1', fixture_user: body.fixture_user, resource: body.resource, action: body.action, context: body.context ?? {} } } }];"
+        "jsCode": "const body = $json.body ?? $json;\nconst actions = new Set(['read', 'create', 'update', 'approve', 'execute']);\nconst validText = (value) => typeof value === 'string' && value.length > 0;\nconst invalid = (error) => [{ json: { valid: false, request: { version: String(body.version ?? ''), mode: 'invalid', resource: validText(body.resource) ? body.resource : (body.request?.resource ?? ''), action: validText(body.action) ? body.action : (body.request?.action ?? ''), context: {}, fixture_user: null, principal: null }, error } }];\n\nif (body.version === '1') {\n  const missing = ['fixture_user', 'resource', 'action'].filter((key) => !validText(body[key]));\n  if (missing.length || !actions.has(body.action)) return invalid(`Invalid governance v1 request: ${missing.join(', ') || 'action'}`);\n  return [{ json: { valid: true, request: { version: '1', mode: 'fixture', fixture_user: body.fixture_user, resource: body.resource, action: body.action, context: body.context ?? {}, principal: null } } }];\n}\n\nconst principal = body.principal;\nconst request = body.request;\nif (body.version !== '2' || body.source !== 'discord' || !principal || principal.provider !== 'discord' || !validText(principal.external_user_id) || !validText(principal.guild_id) || !Array.isArray(principal.role_ids) || principal.role_ids.length === 0 || principal.role_ids.some((roleId) => !validText(roleId)) || !request || !validText(request.resource) || !actions.has(request.action)) {\n  return invalid('Invalid governance v2 Discord request');\n}\nreturn [{ json: { valid: true, request: { version: '2', mode: 'discord', source: 'discord', fixture_user: null, principal: { provider: 'discord', external_user_id: principal.external_user_id, guild_id: principal.guild_id, role_ids: principal.role_ids }, resource: request.resource, action: request.action, context: request.context ?? {} } } }];"
       },
       "id": "normalize-request",
       "name": "Validate Request",
@@ -35,9 +42,9 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT u.fixture_key, u.role_key, r.display_name AS role_name, p.decision, p.scope, p.visible_fields, p.reason\nFROM governance.fixture_users u\nJOIN governance.roles r ON r.role_key = u.role_key\nLEFT JOIN governance.policies p\n  ON p.role_key = u.role_key\n AND p.resource_key = $2\n AND p.action = $3\nWHERE u.fixture_key = $1\n  AND u.active = TRUE;",
+        "query": "WITH matching_roles AS (\n    SELECT DISTINCT m.role_key\n    FROM governance.external_role_mappings m\n    WHERE $1 = 'discord'\n      AND m.provider = 'discord'\n      AND m.guild_id = $5\n      AND m.external_role_id = ANY($3::text[])\n      AND m.active = TRUE\n), resolved_discord AS (\n    SELECT min(role_key) AS role_key, count(*)::INTEGER AS role_count\n    FROM matching_roles\n), identity AS (\n    SELECT u.fixture_key AS identity_key, u.fixture_key AS subject_key, u.role_key, r.display_name AS role_name, r.team_key,\n           'fixture' AS provider, NULL::TEXT AS external_user_id, NULL::TEXT AS guild_id, 1::INTEGER AS role_count\n    FROM governance.fixture_users u\n    JOIN governance.roles r ON r.role_key = u.role_key\n    WHERE $1 = 'fixture'\n      AND u.fixture_key = $2\n      AND u.active = TRUE\n    UNION ALL\n    SELECT $4 AS identity_key, $4 AS subject_key, d.role_key, r.display_name AS role_name, r.team_key,\n           'discord' AS provider, $4 AS external_user_id, $5 AS guild_id, d.role_count\n    FROM resolved_discord d\n    JOIN governance.roles r ON r.role_key = d.role_key\n    WHERE $1 = 'discord'\n      AND d.role_count = 1\n)\nSELECT i.identity_key, i.subject_key, i.role_key, i.role_name, i.team_key, i.provider, i.external_user_id, i.guild_id, i.role_count,\n       p.decision, p.scope, p.visible_fields, p.reason, p.policy_version,\n       f.fixture_key AS record_key, f.resource_key AS record_resource, f.owner_fixture, f.team_key AS record_team_key,\n       f.assignee_fixture, f.payload AS record_payload\nFROM identity i\nLEFT JOIN governance.policies p\n  ON p.role_key = i.role_key\n AND p.resource_key = $6\n AND p.action = $7\nLEFT JOIN governance.access_test_records f\n  ON f.fixture_key = $8\n AND f.resource_key = $6;",
         "options": {
-          "queryReplacement": "={{ [$('Validate Request').first().json.request.fixture_user, $('Validate Request').first().json.request.resource, $('Validate Request').first().json.request.action] }}"
+          "queryReplacement": "={{ [$('Validate Request').first().json.request.mode, $('Validate Request').first().json.request.fixture_user ?? null, $('Validate Request').first().json.request.principal?.role_ids ?? [], $('Validate Request').first().json.request.principal?.external_user_id ?? null, $('Validate Request').first().json.request.principal?.guild_id ?? null, $('Validate Request').first().json.request.resource, $('Validate Request').first().json.request.action, $('Validate Request').first().json.request.context?.record ?? null] }}"
         }
       },
       "id": "load-policy",
@@ -55,7 +62,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const request = $('Validate Request').first().json.request;\nconst row = $input.first()?.json ?? {};\nconst hex = (length) => Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');\nconst correlation_id = `${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${hex(3)}-${hex(12)}`;\nlet decision = 'deny';\nlet scope = 'none';\nlet visible_fields = [];\nlet reason = 'Kein aktiver Benutzer oder keine passende Policy gefunden.';\nif (row.fixture_key && row.decision === 'allow') {\n  decision = 'allow';\n  scope = row.scope;\n  visible_fields = row.visible_fields ?? [];\n  reason = row.reason;\n} else if (row.fixture_key && row.reason) {\n  reason = row.reason;\n}\nreturn [{ json: { version: '1', correlation_id, fixture_user: request.fixture_user, role: row.role_key ?? null, resource: request.resource, action: request.action, decision, scope, visible_fields, reason, source: 'n8n-governance-check' } }];"
+        "jsCode": "const request = $('Validate Request').first().json.request;\nconst row = $input.first()?.json ?? {};\nconst hex = (length) => Array.from({ length }, () => Math.floor(Math.random() * 16).toString(16)).join('');\nconst correlation_id = `${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${hex(3)}-${hex(12)}`;\nconst roleIds = request.principal?.role_ids ?? [];\nlet decision = 'deny';\nlet scope = 'none';\nlet visible_fields = [];\nlet visible_payload = {};\nlet reason = request.valid === false ? 'Ungültiger Governance-Request.' : 'Kein aktiver Benutzer, keine eindeutige Rolle oder keine passende Policy gefunden.';\n\nif (request.valid !== false && row.role_key && row.decision === 'allow') {\n  decision = 'allow';\n  scope = row.scope ?? 'none';\n  visible_fields = row.visible_fields ?? [];\n  reason = row.reason;\n  const subjectKey = request.mode === 'fixture' ? request.fixture_user : request.principal.external_user_id;\n  const needsRecord = ['own', 'team', 'assigned'].includes(scope);\n  let scopeMatches = true;\n  if (needsRecord) {\n    if (!row.record_key) {\n      scopeMatches = false;\n      reason = 'Datensatzbezug fehlt für eine eingeschränkte Policy.';\n    } else if (scope === 'own') {\n      scopeMatches = row.owner_fixture === subjectKey;\n    } else if (scope === 'team') {\n      scopeMatches = row.record_team_key === row.team_key;\n    } else if (scope === 'assigned') {\n      scopeMatches = row.assignee_fixture === subjectKey;\n    }\n    if (!scopeMatches && reason === row.reason) reason = 'Der Datensatz liegt außerhalb des eigenen Berechtigungsumfangs.';\n  }\n  if (!scopeMatches) {\n    decision = 'deny';\n    visible_fields = [];\n  } else if (row.record_payload && typeof row.record_payload === 'object') {\n    for (const field of visible_fields) {\n      if (Object.prototype.hasOwnProperty.call(row.record_payload, field)) visible_payload[field] = row.record_payload[field];\n    }\n  }\n} else if (row.role_key && row.reason) {\n  reason = row.reason;\n}\n\nreturn [{ json: {\n  version: request.version,\n  correlation_id,\n  source: request.version === '2' ? 'n8n-governance-check-v2' : 'n8n-governance-check',\n  provider: request.principal?.provider ?? 'internal',\n  fixture_user: request.fixture_user,\n  external_user_id: request.principal?.external_user_id ?? null,\n  guild_id: request.principal?.guild_id ?? null,\n  role_ids: roleIds,\n  role: row.role_key ?? null,\n  role_name: row.role_name ?? null,\n  resource: request.resource,\n  action: request.action,\n  record: row.record_key ?? request.context?.record ?? null,\n  decision,\n  scope,\n  visible_fields,\n  visible_payload,\n  reason,\n  policy_version: row.policy_version ?? null,\n  workflow_version: 'nordbrew-governance-v2'\n} }];"
       },
       "id": "build-decision",
       "name": "Build Decision",
@@ -66,9 +73,9 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO governance.audit_events (correlation_id, source, fixture_user, role_key, resource_key, action, decision, visible_fields, reason)\nVALUES ($1, $2, $3, $4, $5, $6, $7::governance.access_decision, $8::text[], $9);\nSELECT * FROM (VALUES (true)) AS result(logged);",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, fixture_user, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata)\nVALUES ($1, $2, $3, $4, $5, $6, $7::text[], $8, $9, $10, $11::governance.access_decision, $12::text[], $13, $14, $15, $16::jsonb);\nSELECT * FROM (VALUES (true)) AS result(logged);",
         "options": {
-          "queryReplacement": "={{ [$('Build Decision').first().json.correlation_id, $('Build Decision').first().json.source, $('Build Decision').first().json.fixture_user, $('Build Decision').first().json.role, $('Build Decision').first().json.resource, $('Build Decision').first().json.action, $('Build Decision').first().json.decision, $('Build Decision').first().json.visible_fields, $('Build Decision').first().json.reason] }}"
+          "queryReplacement": "={{ [$('Build Decision').first().json.correlation_id, $('Build Decision').first().json.source, $('Build Decision').first().json.provider, $('Build Decision').first().json.fixture_user, $('Build Decision').first().json.external_user_id, $('Build Decision').first().json.guild_id, $('Build Decision').first().json.role_ids, $('Build Decision').first().json.role, $('Build Decision').first().json.resource, $('Build Decision').first().json.action, $('Build Decision').first().json.decision, $('Build Decision').first().json.visible_fields, $('Build Decision').first().json.reason, $('Build Decision').first().json.policy_version, $('Build Decision').first().json.workflow_version, JSON.stringify({record: $('Build Decision').first().json.record})] }}"
         }
       },
       "id": "write-audit",

@@ -399,18 +399,50 @@ die Website berücksichtigt. Die fünf Excel-/Google-Sheets-Listen sind:
 
 Die Website ist die öffentliche Eingangs- und Bedienoberfläche, aber nicht die
 führende Quelle für Preise, Bestände oder Vertragsstatus. Diese Fakten werden
-weiterhin direkt aus den führenden Listen gelesen. Ein Vektorindex und RAG für
-unstrukturierte Wissensdokumente gehören nicht zum MVP und werden erst später
-als eigener Ausbau mit Versionen, Gültigkeitsdaten, Quellen und Rollenrechten
-geplant.
+weiterhin direkt aus den führenden Listen gelesen. Ergänzend gibt es eine
+rollenfilternde Wissens- und Dokumentenschicht: Google Drive/Docs bleiben Quelle
+für unstrukturierte Dokumente, PostgreSQL speichert nur technische
+Quellenmetadaten und Audit-Ereignisse. Ein Vektorindex und RAG sind weiterhin
+nicht Teil des ersten Retrieval-Connectors; die Retrieval-Schnittstelle bleibt
+für einen späteren Index austauschbar.
 
 Geplanter Datenfluss: Oberfläche/Trigger → Authentifizierung und Berechtigungsprüfung → n8n/Anwendungslogik → Tabellen oder freigegebene Wissenssuche → Ollama → validierte Ausgabe → Freigabe/Aktion → Audit-Log.
+
+### 7.1 Companychat und kanalneutrale Adapter
+
+Discord ist der erste interaktive Kanal. `/nb-ask`, `/nb-revise` und `/nb-approve`
+verwenden den Vertrag `company-chat.v1`; der Kernworkflow hängt nicht von
+Discord-spezifischen Nachrichtenformaten ab. Slack, Teams und eine interne
+Website können später denselben Vertrag über eigene Adapter nutzen.
+
+Rollen werden ausschließlich aus verifizierten externen Rollen-IDs und der
+zugehörigen Guild-/Provider-Zuordnung aufgelöst. Chattext, Nutzernamen und
+selbst behauptete Rollen werden nie als Berechtigung akzeptiert. Der Zugriff
+auf Quellen und Felder wird vor dem Abruf geprüft und als minimiertes Ereignis
+in `governance.audit_events` protokolliert.
+
+Die öffentliche Website besitzt eine getrennte, rollenlose Projektion. Sie darf
+nicht als interner Rollenadapter verwendet werden und liefert bei fehlender
+Connector-Konfiguration bewusst keinen Fallback auf interne Daten.
+
+### 7.2 Dokumente, Revisionen und Freigaben
+
+Angebots- und Vertragsvorlagen liegen als Google Docs in den Sales-Unterordnern.
+Ein Workflow kopiert die Vorlage, befüllt validierte Platzhalter und führt jede
+Änderung als neue Revision. Das Google Doc bleibt die bearbeitbare Quelle; für
+den Gmail-Entwurf wird zusätzlich eine PDF-Darstellung als Anhang erzeugt.
+
+Discord meldet Vorgangs-, Angebots- oder Vertragsnummer, Revision, Drive-Dokument
+und Mailbox-Draft. Änderungswünsche erzeugen eine neue Revision. Die verbindliche
+Freigabe erfolgt über `/nb-approve` mit Rollen-, Team-, Datensatz- und
+Revisionsprüfung. Externer Versand bleibt ein separater, nicht automatischer
+Schritt.
 
 ## 8. Persistentes Wissen und Aktualität
 
 - Strukturierte Fakten wie Preis, Bestand und Vertragsstatus aus den führenden Tabellen abfragen; keine statischen LLM-Antworten als Datenquelle.
 
-- **Später:** Unstrukturierte Dokumente in einer kuratierten Wissensbasis speichern, indexieren und über einen Vektorindex mit RAG und Quellenverweisen abrufen.
+- Unstrukturierte Dokumente werden über ein Register aus Drive-Datei, Abteilung, Dokumenttyp, Version, Gültigkeitszeitraum, Klassifikation und erlaubten Rollen kuratiert. Der erste Connector plant direkte aktuelle Abrufe; ein Vektorindex kann später dieselbe Retrieval-Schnittstelle bedienen.
 
 - Versionsstand, Gültigkeitsdatum und Zugriffsrechte pro Dokument berücksichtigen.
 
