@@ -1,0 +1,84 @@
+{
+  "id": "nordbrew-sales-process-v1",
+  "name": "NordBrew · Sales Draft and Approval v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "nordbrew/sales-process", "responseMode": "responseNode", "authentication": "headerAuth" },
+      "id": "sales-webhook",
+      "name": "Sales Process Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-760, 0],
+      "webhookId": "nordbrew-sales-process",
+      "credentials": { "httpHeaderAuth": { "id": "nordbrew-discord-adapter", "name": "NordBrew Discord Adapter" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && body.source === 'discord' && principal.provider === 'discord' && principal.external_user_id && principal.guild_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && ['revise','approve'].includes(request.intent) && ['offer','contract'].includes(request.kind) && /^(AN|VT)-[0-9]{4,}$/.test(request.reference || '') && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Sales-Aktion oder fehlende Identität.' } }];"
+      },
+      "id": "validate-sales-request",
+      "name": "Validate Sales Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-520, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH matching_roles AS (\n  SELECT DISTINCT m.role_key\n  FROM governance.external_role_mappings m\n  WHERE m.provider = 'discord'\n    AND m.guild_id = $1\n    AND m.external_role_id = ANY($2::TEXT[])\n    AND m.active = TRUE\n), resolved_role AS (\n  SELECT min(role_key) AS role_key, count(*)::INTEGER AS role_count FROM matching_roles\n), wanted AS (\n  SELECT CASE WHEN $3 = 'approve' THEN 'approvals' ELSE 'workflow_drafts' END AS resource_key, CASE WHEN $3 = 'approve' THEN 'approve' ELSE 'update' END AS action\n)\nSELECT r.role_key, r.role_count, p.decision, p.scope, p.visible_fields, p.reason, p.policy_version, w.resource_key, w.action\nFROM resolved_role r\nCROSS JOIN wanted w\nLEFT JOIN governance.policies p ON p.role_key = r.role_key AND p.resource_key = w.resource_key AND p.action = w.action;",
+        "options": { "queryReplacement": "={{ [$('Validate Sales Request').first().json.principal.guild_id, $('Validate Sales Request').first().json.principal.role_ids, $('Validate Sales Request').first().json.request.intent] }}" }
+      },
+      "id": "load-sales-policy",
+      "name": "Load Sales Policy",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [-240, 0],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Validate Sales Request').first().json;\nconst row = $input.first()?.json ?? {};\nconst roleResolved = Number(row.role_count ?? 0) === 1 && Boolean(row.role_key);\nconst policyAllows = row.decision === 'allow';\nconst authorized = input.valid && roleResolved && policyAllows;\nconst operation = input.request;\nlet status = authorized ? (operation.intent === 'approve' ? 'approval_authorized' : 'revision_authorized') : 'denied';\nlet message = authorized ? null : (input.error || row.reason || 'Keine passende Rolle oder Policy gefunden.');\nif (authorized && !process.env.SALES_CONNECTOR_URL) {\n  status = 'connector_required';\n  message = 'Governance ist erfüllt. Für Drive-/Gmail-Dokumente muss SALES_CONNECTOR_URL konfiguriert werden.';\n}\nreturn [{ json: { status, message, reference: operation.reference, kind: operation.kind, revision: operation.revision ?? null, role_key: row.role_key ?? null, policy: { resource: row.resource_key ?? null, action: row.action ?? null, scope: row.scope ?? 'none' }, connector: process.env.SALES_CONNECTOR_URL || null, next_action: authorized && operation.intent === 'approve' && operation.kind === 'offer' ? 'create_contract_draft' : null } }];"
+      },
+      "id": "build-sales-action",
+      "name": "Build Sales Action",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [40, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-sales-process-v1', 'discord', $1, $2, $3::TEXT[], $4, $5, $6, $7::governance.access_decision, $8::TEXT[], $9, $10, 'nordbrew-sales-process-v1', $11::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
+        "options": { "queryReplacement": "={{ [$('Validate Sales Request').first().json.principal.external_user_id, $('Validate Sales Request').first().json.principal.guild_id, $('Validate Sales Request').first().json.principal.role_ids, $('Build Sales Action').first().json.role_key, $('Build Sales Action').first().json.policy.resource || 'workflow_drafts', $('Build Sales Action').first().json.policy.action || $('Validate Sales Request').first().json.request.intent, ['approval_authorized','revision_authorized'].includes($('Build Sales Action').first().json.status) ? 'allow' : 'deny', $('Build Sales Action').first().json.status === 'denied' ? [] : ['reference','kind','revision','status'], $('Build Sales Action').first().json.message || 'Sales-Aktion autorisiert; Dokument-Connector muss aktuellen Stand prüfen.', '2026-11-30', JSON.stringify({ reference: $('Build Sales Action').first().json.reference, kind: $('Build Sales Action').first().json.kind, revision: $('Build Sales Action').first().json.revision })] }}" }
+      },
+      "id": "audit-sales-action",
+      "name": "Audit Sales Action",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [320, 0],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Build Sales Action').first().json) }}" },
+      "id": "respond-sales-action",
+      "name": "Return Sales Action",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [600, 0]
+    }
+  ],
+  "connections": {
+    "Sales Process Webhook": { "main": [[{ "node": "Validate Sales Request", "type": "main", "index": 0 }]] },
+    "Validate Sales Request": { "main": [[{ "node": "Load Sales Policy", "type": "main", "index": 0 }]] },
+    "Load Sales Policy": { "main": [[{ "node": "Build Sales Action", "type": "main", "index": 0 }]] },
+    "Build Sales Action": { "main": [[{ "node": "Audit Sales Action", "type": "main", "index": 0 }]] },
+    "Audit Sales Action": { "main": [[{ "node": "Return Sales Action", "type": "main", "index": 0 }]] }
+  }
+}

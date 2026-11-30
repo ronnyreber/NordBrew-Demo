@@ -1,0 +1,216 @@
+{
+  "id": "nordbrew-knowledge-query-v1",
+  "name": "NordBrew · Knowledge Query v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "nordbrew/company-chat", "responseMode": "responseNode", "authentication": "headerAuth" },
+      "id": "knowledge-webhook",
+      "name": "Company Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-760, 0],
+      "webhookId": "nordbrew-company-chat",
+      "credentials": { "httpHeaderAuth": { "id": "nordbrew-discord-adapter", "name": "NordBrew Discord Adapter" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $('Produktkatalog-Antwort erstellen').first().json;\nconst query = String(result.query ?? '');\nconst hasRange = /(?:für|fuer|mit) +[0-9]+(?: *bis *|[-–])[0-9]+|(?:für|fuer|mit) +[0-9]+/i.test(query);\nconst range = query.match(/(?:für|fuer|mit) +([0-9]+)(?: *bis *|[-–])([0-9]+)|(?:für|fuer|mit) +([0-9]+)/i);\nconst from = range ? Number(range[1] ?? range[3]) : null;\nconst to = range ? Number(range[2] ?? range[3]) : null;\nconst records = (result.records ?? []).map((row) => ({ ...row, people_from: Number(row.people_from) === 0 ? null : row.people_from, people_to: Number(row.people_to) === 0 ? null : row.people_to }));\nconst filtered = hasRange ? records.filter((row) => row.people_from !== null && row.people_to !== null && row.people_from <= to && row.people_to >= from) : records;\nconst price = (value) => value === null || value === undefined || value === '' ? 'nicht angegeben' : String(value);\nconst format = (row) => String(row.name ?? 'Unbenannt') + ' (' + String(row.product_id ?? 'ohne ID') + ') – ' + (row.people_from !== null && row.people_to !== null ? String(row.people_from) + '–' + String(row.people_to) + ' Personen; ' : '') + 'Kauf ' + price(row.purchase_price) + '; Miete ' + price(row.rental_price) + '; Verfügbarkeit ' + price(row.availability);\nconst lineBreak = String.fromCharCode(10);\nconst answer = filtered.length ? 'Im Produktkatalog' + (hasRange ? ' für ' + from + (to !== from ? ' bis ' + to : '') + ' Personen' : '') + ' gefunden:' + lineBreak + filtered.map(format).join(lineBreak) : 'Im Produktkatalog wurden' + (hasRange ? ' für ' + from + (to !== from ? ' bis ' + to : '') + ' Personen' : '') + ' keine passenden Produkte gefunden.';\nreturn [{ json: { ...result, answer, records: filtered } }];"
+      },
+      "id": "finalize-product-catalog-answer",
+      "name": "Produktkatalog-Antwort finalisieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $('Produktkatalog-Antwort finalisieren').first().json;\nconst raw = $('Produktkatalog aus Google Sheets lesen').first()?.json ?? {};\nreturn [{ json: { ...result, source_evidence: { ...result.source_evidence, sheet_columns: Object.keys(raw) } } }];"
+      },
+      "id": "document-product-catalog-columns",
+      "name": "Produktkatalog-Quellenspalten dokumentieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1240, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const missing = (value) => value === null || value === undefined || value === '' || value === 'n/a' || Number(value) === 0;\nconst rows = $input.all().map((item) => item.json).map((row) => ({ ...row, people_from: missing(row.people_from) ? 'NaN' : row.people_from, people_to: missing(row.people_to) ? 'NaN' : row.people_to }));\nreturn rows.map((row) => ({ json: row }));"
+      },
+      "id": "clean-product-catalog-data",
+      "name": "Produktkatalog-Daten bereinigen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst clean = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9äöü]/g, '');\nconst find = (row, include, suffixes) => { const key = Object.keys(row).find((candidate) => { const normalized = clean(candidate); return include.some((part) => normalized.includes(part)) && suffixes.some((part) => normalized.includes(part)) && row[candidate] !== '' && row[candidate] !== null && row[candidate] !== undefined; }); return key ? row[key] : null; };\nreturn rows.map((row) => { const productId = row.product_id; const from = row.people_from === 'n/a' || Number(row.people_from) === 0 ? find(row, ['people', 'person', 'mitarbeit', 'employee', 'staff'], ['from', 'min', 'von', 'ab']) : row.people_from; const to = row.people_to === 'n/a' || Number(row.people_to) === 0 ? find(row, ['people', 'person', 'mitarbeit', 'employee', 'staff'], ['to', 'max', 'bis', 'ende']) : row.people_to; const availability = row.availability ?? find(row, ['avail', 'liefer', 'stock', 'bestand', 'verfueg', 'verfüg'], ['']); return { json: { ...row, product_id: productId, people_from: from ?? 'n/a', people_to: to ?? 'n/a', availability: availability ?? row.availability } }; });"
+      },
+      "id": "resolve-product-catalog-hints",
+      "name": "Produktkatalog-Felder auflösen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst read = (row, names) => { for (const name of names) { if (row[name] !== undefined && row[name] !== '') return row[name]; } return null; };\nreturn rows.map((row) => ({ json: { ...row, product_id: read(row, ['product_id', 'produkt_id', 'produktkennung']) ?? row.product_id, name: read(row, ['name', 'produkt', 'bezeichnung']) ?? row.name, category: read(row, ['category', 'kategorie']) ?? row.category, people_from: read(row, ['people_from', 'peopleFrom', 'persons_from', 'personen_von', 'mitarbeitende_von']) ?? 'n/a', people_to: read(row, ['people_to', 'peopleTo', 'persons_to', 'personen_bis', 'mitarbeitende_bis']) ?? 'n/a', purchase_price: read(row, ['purchase_price', 'kaufpreis', 'kaufpreis_netto']) ?? row.purchase_price, rental_price: read(row, ['rental_price', 'rent_per_month', 'monthly_rent', 'miete', 'miete_monat', 'mietpreis', 'mietpreis_monat']) ?? row.rental_price, availability: read(row, ['availability', 'available', 'lieferbar', 'lieferstatus', 'bestand', 'verfuegbar', 'verfügbar', 'bestand_verfuegbar', 'verfügbarer_bestand']) ?? row.availability } }));"
+      },
+      "id": "normalize-product-catalog-rows",
+      "name": "Produktkatalog-Spalten normalisieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [640, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst parseRange = (value) => { const match = String(value ?? '').match(/([0-9]+) *(?:bis|[-–]) *([0-9]+)/i); return match ? [Number(match[1]), Number(match[2])] : null; };\nreturn rows.map((row) => { const range = parseRange(row.zielgruppe ?? row.target_group ?? row.beschreibung); const fromMissing = row.people_from === 'n/a' || Number(row.people_from) === 0; const toMissing = row.people_to === 'n/a' || Number(row.people_to) === 0; return { json: { ...row, people_from: fromMissing ? (range?.[0] ?? 'n/a') : row.people_from, people_to: toMissing ? (range?.[1] ?? 'n/a') : row.people_to, rental_price: row.rental_price ?? row.miete_monat_netto ?? null } }; });"
+      },
+      "id": "extract-product-catalog-target-range",
+      "name": "Produktkatalog-Zielgruppenbereiche extrahieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && body.source && principal.provider === body.source && principal.external_user_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && body.conversation?.conversation_id && body.conversation?.message_id && request.intent === 'ask' && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Company-Chat-Anfrage oder fehlende Identität.' } }];"
+      },
+      "id": "validate-company-chat",
+      "name": "Validate Company Chat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-520, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH matching_roles AS (\n  SELECT DISTINCT m.role_key\n  FROM governance.external_role_mappings m\n  WHERE m.provider = $1\n    AND m.guild_id = $2\n    AND m.external_role_id = ANY($3::text[])\n    AND m.active = TRUE\n), resolved_role AS (\n  SELECT min(role_key) AS role_key, count(*)::INTEGER AS role_count FROM matching_roles\n)\nSELECT r.role_key, r.role_count, s.source_id, s.display_name, s.source_kind, s.department, s.classification, s.current_version, s.public_fields\nFROM resolved_role r\nLEFT JOIN knowledge.source_registry s\n  ON s.active = TRUE\n AND r.role_count = 1\n AND s.allowed_roles @> ARRAY[r.role_key]::TEXT[]\n AND ($4::TEXT[] IS NULL OR cardinality($4::TEXT[]) = 0 OR s.source_id = ANY($4::TEXT[]))\nORDER BY s.source_id;",
+        "options": { "queryReplacement": "={{ [$('Validate Company Chat').first().json.principal.provider, $('Validate Company Chat').first().json.principal.guild_id, $('Validate Company Chat').first().json.principal.role_ids, $('Validate Company Chat').first().json.request.source_ids ?? null] }}" }
+      },
+      "id": "load-knowledge-sources",
+      "name": "Load Authorized Knowledge Sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [-240, 0],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Validate Company Chat').first().json;\nconst rows = $input.all().map((item) => item.json).filter((row) => row.source_id);\nconst role = $input.first()?.json?.role_key ?? null;\nconst roleCount = Number($input.first()?.json?.role_count ?? 0);\nconst sources = rows.map((row) => ({ source_id: row.source_id, display_name: row.display_name, source_kind: row.source_kind, department: row.department, classification: row.classification, current_version: row.current_version, public_fields: row.public_fields ?? [] }));\nconst requestedSourceIds = input.request.source_ids ?? [];\nconst allowed = input.valid && roleCount === 1 && sources.length > 0;\nconst readProductCatalog = allowed && (requestedSourceIds.length === 0 || requestedSourceIds.includes('product_catalog'));\nconst status = !allowed ? 'denied' : (readProductCatalog ? 'authorized' : 'connector_required');\nconst message = !allowed ? (input.error || 'Keine eindeutige Rolle oder keine freigegebene Wissensquelle gefunden.') : (readProductCatalog ? 'Google-Sheets-Connector für den Produktkatalog wird ausgeführt.' : 'Für diese Wissensquelle ist noch kein direkter Connector aktiviert.');\nreturn [{ json: { status, access_decision: allowed ? 'allow' : 'deny', role_key: role, query: input.request.text, requested_source_ids: requestedSourceIds, source_ids: sources.map((source) => source.source_id), sources, read_product_catalog: readProductCatalog, message } }];"
+      },
+      "id": "build-knowledge-plan",
+      "name": "Build Knowledge Retrieval Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [40, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "read-product-catalog", "leftValue": "={{ $('Build Knowledge Retrieval Plan').first().json.read_product_catalog }}", "rightValue": true, "operator": { "type": "boolean", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "product-catalog-requested",
+      "name": "Produktkatalog angefordert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [280, 0]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": { "__rl": true, "mode": "id", "value": "1z0JVw4XCQ3pHmGwXxihLTwf1lkQg3e7V6tOeTn79MP0", "cachedResultName": "NordBrew – Produktkatalog" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Produkte" },
+        "options": {}
+      },
+      "id": "read-product-catalog",
+      "name": "Produktkatalog aus Google Sheets lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "position": [520, -160],
+      "credentials": { "googleApi": { "id": "wp1ECDGgowdxUsOB", "name": "Google Service Account NordBrew Vertrieb" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst input = $('Validate Company Chat').first().json;\nconst plan = $('Build Knowledge Retrieval Plan').first().json;\nconst value = (row, aliases) => { for (const alias of aliases) { if (row[alias] !== undefined && row[alias] !== '') return row[alias]; } return null; };\nconst number = (value) => { const parsed = Number(String(value ?? '').replace(',', '.').replace(/[^0-9.-]/g, '')); return Number.isFinite(parsed) ? parsed : null; };\nconst requestedRange = input.request.text.match(/(?:für|fuer|mit) +([0-9]+)(?: *bis *|[-–])([0-9]+)|(?:für|fuer|mit) +([0-9]+)/i);\nconst from = requestedRange ? number(requestedRange[1] ?? requestedRange[3]) : null;\nconst to = requestedRange ? number(requestedRange[2] ?? requestedRange[3]) : null;\nconst normalized = rows.map((row) => ({ product_id: value(row, ['product_id', 'produkt_id', 'produktkennung']), name: value(row, ['name', 'produkt', 'bezeichnung']), category: value(row, ['category', 'kategorie']), people_from: number(value(row, ['people_from', 'personen_von', 'mitarbeitende_von'])), people_to: number(value(row, ['people_to', 'personen_bis', 'mitarbeitende_bis'])), purchase_price: value(row, ['purchase_price', 'kaufpreis', 'kaufpreis_netto']), rental_price: value(row, ['rental_price', 'mietpreis', 'monatsmiete']), availability: value(row, ['availability', 'verfuegbar', 'verfügbar', 'bestand_verfuegbar']) })).filter((row) => row.product_id || row.name);\nconst matches = normalized.filter((row) => from === null || (row.people_from === null || row.people_from <= to) && (row.people_to === null || row.people_to >= from));\nconst formatPrice = (value) => value === null || value === '' ? 'nicht angegeben' : String(value);\nconst formatRow = (row) => String(row.name ?? 'Unbenannt') + ' (' + String(row.product_id ?? 'ohne ID') + ') – ' + (row.people_from !== null || row.people_to !== null ? String(row.people_from ?? '?') + '–' + String(row.people_to ?? '?') + ' Personen; ' : '') + 'Kauf ' + formatPrice(row.purchase_price) + '; Miete ' + formatPrice(row.rental_price) + '; Verfügbarkeit ' + formatPrice(row.availability);\nconst lineBreak = String.fromCharCode(10);\nconst answer = matches.length ? 'Im Produktkatalog' + (from !== null ? ' für ' + from + (to !== from ? ' bis ' + to : '') + ' Personen' : '') + ' gefunden:' + lineBreak + matches.map(formatRow).join(lineBreak) : 'Im Produktkatalog wurden' + (from !== null ? ' für ' + from + (to !== from ? ' bis ' + to : '') + ' Personen' : '') + ' keine passenden Produkte gefunden.';\nreturn [{ json: { status: 'answered', access_decision: plan.access_decision, role_key: plan.role_key, query: plan.query, answer, records: matches, source_evidence: { source_id: 'product_catalog', display_name: 'NordBrew – Produktkatalog', sheet: 'Produkte', spreadsheet_id: '1z0JVw4XCQ3pHmGwXxihLTwf1lkQg3e7V6tOeTn79MP0', read_at: new Date().toISOString() } } }];"
+      },
+      "id": "answer-product-catalog",
+      "name": "Produktkatalog-Antwort erstellen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, -160]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-knowledge-query-v1', 'discord', $1, $2, $3::TEXT[], $4, 'knowledge_sources', 'read', $5::governance.access_decision, $6::TEXT[], $7, '2026-11-30', 'nordbrew-knowledge-query-v1', $8::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
+        "options": { "queryReplacement": "={{ [$('Validate Company Chat').first().json.principal.external_user_id, $('Validate Company Chat').first().json.principal.guild_id, $('Validate Company Chat').first().json.principal.role_ids, $('Build Knowledge Retrieval Plan').first().json.role_key, $('Build Knowledge Retrieval Plan').first().json.access_decision, $('Build Knowledge Retrieval Plan').first().json.sources.length ? ['source_id','display_name','current_version'] : [], $('Build Knowledge Retrieval Plan').first().json.message || 'Wissensabfrage autorisiert.', JSON.stringify({ conversation_id: $('Validate Company Chat').first().json.body.conversation.conversation_id, source_ids: $('Build Knowledge Retrieval Plan').first().json.source_ids, product_catalog_read: $('Build Knowledge Retrieval Plan').first().json.read_product_catalog })] }}" }
+      },
+      "id": "audit-product-catalog-query",
+      "name": "Audit Product Catalog Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1000, -160],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-knowledge-query-v1', 'discord', $1, $2, $3::TEXT[], $4, 'knowledge_sources', 'read', $5::governance.access_decision, $6::TEXT[], $7, '2026-11-30', 'nordbrew-knowledge-query-v1', $8::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
+        "options": { "queryReplacement": "={{ [$('Validate Company Chat').first().json.principal.external_user_id, $('Validate Company Chat').first().json.principal.guild_id, $('Validate Company Chat').first().json.principal.role_ids, $('Build Knowledge Retrieval Plan').first().json.role_key, $('Build Knowledge Retrieval Plan').first().json.access_decision, $('Build Knowledge Retrieval Plan').first().json.sources.length ? ['source_id','display_name','current_version'] : [], $('Build Knowledge Retrieval Plan').first().json.message || 'Wissensabfrage verweigert oder Connector noch nicht aktiviert.', JSON.stringify({ conversation_id: $('Validate Company Chat').first().json.body.conversation.conversation_id, source_ids: $('Build Knowledge Retrieval Plan').first().json.source_ids, status: $('Build Knowledge Retrieval Plan').first().json.status })] }}" }
+      },
+      "id": "audit-knowledge-status",
+      "name": "Audit Knowledge Status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [520, 160],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Produktkatalog-Quellenspalten dokumentieren').first().json) }}" },
+      "id": "respond-product-catalog",
+      "name": "Return Product Catalog Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1240, -160]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Build Knowledge Retrieval Plan').first().json) }}" },
+      "id": "respond-knowledge-query",
+      "name": "Return Knowledge Plan",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [760, 160]
+    }
+  ],
+  "connections": {
+    "Company Chat Webhook": { "main": [[{ "node": "Validate Company Chat", "type": "main", "index": 0 }]] },
+    "Validate Company Chat": { "main": [[{ "node": "Load Authorized Knowledge Sources", "type": "main", "index": 0 }]] },
+    "Load Authorized Knowledge Sources": { "main": [[{ "node": "Build Knowledge Retrieval Plan", "type": "main", "index": 0 }]] },
+    "Build Knowledge Retrieval Plan": { "main": [[{ "node": "Produktkatalog angefordert?", "type": "main", "index": 0 }]] },
+    "Produktkatalog angefordert?": { "main": [[{ "node": "Produktkatalog aus Google Sheets lesen", "type": "main", "index": 0 }], [{ "node": "Audit Knowledge Status", "type": "main", "index": 0 }]] },
+    "Produktkatalog aus Google Sheets lesen": { "main": [[{ "node": "Produktkatalog-Spalten normalisieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Spalten normalisieren": { "main": [[{ "node": "Produktkatalog-Zielgruppenbereiche extrahieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Zielgruppenbereiche extrahieren": { "main": [[{ "node": "Produktkatalog-Felder auflösen", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Felder auflösen": { "main": [[{ "node": "Produktkatalog-Daten bereinigen", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Daten bereinigen": { "main": [[{ "node": "Produktkatalog-Antwort erstellen", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Antwort erstellen": { "main": [[{ "node": "Produktkatalog-Antwort finalisieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Antwort finalisieren": { "main": [[{ "node": "Produktkatalog-Quellenspalten dokumentieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Quellenspalten dokumentieren": { "main": [[{ "node": "Audit Product Catalog Query", "type": "main", "index": 0 }]] },
+    "Audit Product Catalog Query": { "main": [[{ "node": "Return Product Catalog Answer", "type": "main", "index": 0 }]] },
+    "Audit Knowledge Status": { "main": [[{ "node": "Return Knowledge Plan", "type": "main", "index": 0 }]] }
+  }
+}

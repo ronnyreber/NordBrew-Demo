@@ -1,0 +1,14 @@
+{
+  "provider": "discord",
+  "guild_id": "test-guild",
+  "roles": {
+    "test-role-ceo": "ceo",
+    "test-role-admin": "admin_ai_ops",
+    "test-role-sales-lead": "teamlead_sales",
+    "test-role-service-lead": "teamlead_customer_service",
+    "test-role-sales": "sales",
+    "test-role-purchasing": "purchasing",
+    "test-role-support": "customer_service",
+    "test-role-service": "service_tech"
+  }
+}

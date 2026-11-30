@@ -25,6 +25,14 @@ Die Browser-Validierung ist Komfort; verbindlich sind die Prüfungen in der Rout
 
 `data/products.json` ist ein Abzug aus dem Blatt `Produkte` des Produktkatalogs, mit Quelle und Stand im Dateikopf. Geräte, Preise, Bohnen, Zubehör und der Wartungsvertrag werden ausschließlich daraus gelesen, auch die Produktempfehlung im Formular (`lib/recommendation.ts`, Zuordnung über die Kategoriegrenzen des Katalogs). Führende Quelle bleibt das Spreadsheet: Ändern sich dort Preise, wird diese Datei neu erzeugt.
 
+## Öffentliche Wissensprojektion
+
+`app/api/knowledge/route.ts` ist ein serverseitiger, rollenloser Public-Adapter. Der
+Browser kann keine Rolle und keine Drive-Credentials übergeben. Die Route ruft nur die
+konfigurierte öffentliche Projektion unter `NORDBREW_PUBLIC_KNOWLEDGE_URL` auf und
+antwortet mit `503`, solange dieser Connector nicht eingerichtet ist. Interne Discord-
+Rollen und Dokumente werden nicht über diese Route freigegeben.
+
 ## Gestaltung
 
 `design-vorlage-landingpage-high-resolution.png` mit 2800 × 7360 Pixeln ist die verbindliche Vorlage für Typografie, Abstände und Farben. Gezeigt werden: Hero, Geräteübersicht, Leistungsbausteine, Anfrageformular mit Produktempfehlung und Ablauf in drei Schritten. Die Farbwerte in `app/globals.css` sind aus der Vorlage ausgelesen.

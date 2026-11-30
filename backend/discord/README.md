@@ -1,0 +1,36 @@
+# NordBrew Discord-Adapter
+
+Der Adapter ist die erste Chat-Oberfläche des kanalneutralen NordBrew-Workflows. Er liest
+Discord-Nutzer- und Rollen-IDs und ruft geschützte n8n-Webhooks auf. Fachlogik,
+Datenzugriff und Berechtigungsentscheidungen bleiben in n8n/PostgreSQL.
+
+## Lokaler Start
+
+1. Den Governance-Bot-Token (`DISCORD_GOVERNANCE_BOT_TOKEN`) und die Guild-ID ausschließlich in `.env` oder einer lokalen Secret-Datei setzen.
+2. Die acht Discord-Rollen anlegen und das Mapping in `secrets/discord-role-map.json` ablegen.
+3. Das Mapping importieren:
+
+```bash
+./scripts/configure-discord-roles.sh
+```
+
+4. Den Adapter starten:
+
+```bash
+docker compose --profile discord up -d --build discord-adapter
+```
+
+Der Bot registriert auf dem konfigurierten Testserver die Befehle `/commands`, `/nb-check`, `/nb-ask`,
+`/nb-revise` und `/nb-approve`. `/commands` zeigt eine ephemere Übersicht aller Befehle.
+`/nb-ask` fragt rollenabhängiges Wissen ab. Die beiden
+Sales-Befehle erzeugen neue Entwurfsrevisionen oder beantragen eine verbindliche
+Freigabe; sie versenden keine externe Nachricht automatisch.
+Discord muss dem Bot mindestens `View Channels` und `Send Messages` im Testkanal
+geben. Der Bot muss keine Rollen verwalten.
+
+Die URLs werden über `N8N_GOVERNANCE_URL`, `N8N_CHAT_URL` und `N8N_SALES_URL` gesetzt.
+Alle Requests enthalten dieselbe kanalneutrale `company-chat.v1`-Hülle, damit spätere
+Slack-, Teams- oder Website-Adapter die Kernworkflows wiederverwenden können.
+
+Die Datei `discord-role-map.example.json` enthält nur Platzhalter. Echte Discord-IDs
+und der Bot-Token bleiben vom Repository ausgeschlossen.

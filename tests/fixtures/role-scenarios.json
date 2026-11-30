@@ -1,0 +1,47 @@
+{
+  "roles": {
+    "ceo": {
+      "fixture_user": "ceo-01",
+      "allow": [{"resource": "team_reports", "action": "read"}],
+      "deny": [{"resource": "service_orders", "action": "read", "record": "service-order-own"}]
+    },
+    "admin_ai_ops": {
+      "fixture_user": "admin-01",
+      "allow": [{"resource": "role_policies", "action": "read"}],
+      "deny": [{"resource": "accounts", "action": "read", "record": "account-001"}]
+    },
+    "teamlead_sales": {
+      "fixture_user": "sales-lead-01",
+      "allow": [{"resource": "team_reports", "action": "read", "record": "team-report-sales"}],
+      "deny": [{"resource": "tickets", "action": "read", "record": "ticket-own"}]
+    },
+    "teamlead_customer_service": {
+      "fixture_user": "service-lead-01",
+      "allow": [{"resource": "tickets", "action": "read", "record": "ticket-own"}],
+      "deny": [{"resource": "offers", "action": "read"}]
+    },
+    "sales": {
+      "fixture_user": "sales-01",
+      "allow": [
+        {"resource": "product_catalog", "action": "read", "record": "catalog-01"},
+        {"resource": "leads", "action": "read", "record": "lead-own"}
+      ],
+      "deny": [{"resource": "leads", "action": "read", "record": "lead-other"}]
+    },
+    "purchasing": {
+      "fixture_user": "purchasing-01",
+      "allow": [{"resource": "inventory", "action": "read"}],
+      "deny": [{"resource": "offers", "action": "read"}]
+    },
+    "customer_service": {
+      "fixture_user": "support-01",
+      "allow": [{"resource": "tickets", "action": "read", "record": "ticket-own"}],
+      "deny": [{"resource": "offers", "action": "read"}]
+    },
+    "service_tech": {
+      "fixture_user": "service-01",
+      "allow": [{"resource": "service_orders", "action": "read", "record": "service-order-own"}],
+      "deny": [{"resource": "offers", "action": "read"}]
+    }
+  }
+}

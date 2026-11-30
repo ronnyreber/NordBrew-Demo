@@ -1,0 +1,239 @@
+import {
+  Client,
+  GatewayIntentBits,
+  SlashCommandBuilder,
+} from "discord.js";
+
+const token = process.env.DISCORD_BOT_TOKEN;
+const guildId = process.env.DISCORD_GUILD_ID;
+const commandName = process.env.DISCORD_COMMAND_NAME || "nb-check";
+const governanceUrl = process.env.N8N_GOVERNANCE_URL || "http://n8n:5678/webhook/nordbrew/governance/check";
+const chatUrl = process.env.N8N_CHAT_URL || "http://n8n:5678/webhook/nordbrew/company-chat";
+const salesUrl = process.env.N8N_SALES_URL || "http://n8n:5678/webhook/nordbrew/sales-process";
+const adapterSecret = process.env.N8N_ADAPTER_SHARED_SECRET;
+
+if (!token || !guildId || !adapterSecret) {
+  console.error("DISCORD_BOT_TOKEN, DISCORD_GUILD_ID und N8N_ADAPTER_SHARED_SECRET sind erforderlich.");
+  process.exit(1);
+}
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+const command = new SlashCommandBuilder()
+  .setName(commandName)
+  .setDescription("Prüft eine NordBrew-Rollenberechtigung")
+  .addStringOption((option) =>
+    option.setName("resource").setDescription("NordBrew-Ressource").setRequired(true),
+  )
+  .addStringOption((option) =>
+    option
+      .setName("action")
+      .setDescription("Aktion")
+      .setRequired(true)
+      .addChoices(
+        { name: "read", value: "read" },
+        { name: "create", value: "create" },
+        { name: "update", value: "update" },
+        { name: "approve", value: "approve" },
+        { name: "execute", value: "execute" },
+      ),
+  )
+  .addStringOption((option) =>
+    option.setName("record").setDescription("Optionaler synthetischer Datensatz").setRequired(false),
+  );
+
+const askCommand = new SlashCommandBuilder()
+  .setName("nb-ask")
+  .setDescription("Fragt freigegebenes NordBrew-Wissen ab")
+  .addStringOption((option) => option.setName("question").setDescription("Frage an das Unternehmenswissen").setRequired(true));
+
+const reviseCommand = new SlashCommandBuilder()
+  .setName("nb-revise")
+  .setDescription("Erstellt eine neue Entwurfsrevision")
+  .addStringOption((option) => option.setName("kind").setDescription("Entwurfstyp").setRequired(true).addChoices(
+    { name: "Angebot", value: "offer" },
+    { name: "Vertrag", value: "contract" },
+  ))
+  .addStringOption((option) => option.setName("reference").setDescription("Angebots- oder Vertragsnummer").setRequired(true))
+  .addIntegerOption((option) => option.setName("revision").setDescription("Aktuelle Revision").setRequired(true).setMinValue(1))
+  .addStringOption((option) => option.setName("changes").setDescription("Änderungsvorschlag").setRequired(true));
+
+const approveCommand = new SlashCommandBuilder()
+  .setName("nb-approve")
+  .setDescription("Gibt einen aktuellen Entwurf frei")
+  .addStringOption((option) => option.setName("kind").setDescription("Entwurfstyp").setRequired(true).addChoices(
+    { name: "Angebot", value: "offer" },
+    { name: "Vertrag", value: "contract" },
+  ))
+  .addStringOption((option) => option.setName("reference").setDescription("Angebots- oder Vertragsnummer").setRequired(true))
+  .addIntegerOption((option) => option.setName("revision").setDescription("Zu genehmigende Revision").setRequired(true).setMinValue(1));
+
+const commandsCommand = new SlashCommandBuilder()
+  .setName("commands")
+  .setDescription("Zeigt die verfügbaren NordBrew-Befehle");
+
+function roleIdsFromInteraction(interaction) {
+  const roles = interaction.member?.roles;
+  if (roles?.cache) return [...roles.cache.keys()];
+  if (Array.isArray(roles)) return roles;
+  return [];
+}
+
+function renderDecision(result) {
+  const decision = result.decision === "allow" ? "ERLAUBT" : "VERWEIGERT";
+  const fields = result.visible_fields?.length ? result.visible_fields.join(", ") : "keine";
+  const payload = result.visible_payload && Object.keys(result.visible_payload).length
+    ? `\nSynthetische Daten: \`${JSON.stringify(result.visible_payload)}\``
+    : "";
+  return [
+    `**NordBrew: ${decision}**`,
+    `Rolle: ${result.role ?? "keine eindeutige Rolle"}`,
+    `Ressource/Aktion: ${result.resource}/${result.action}`,
+    `Sichtbare Felder: ${fields}`,
+    `Grund: ${result.reason}`,
+    `Correlation ID: \`${result.correlation_id}\``,
+    payload,
+  ].join("\n").slice(0, 1900);
+}
+
+function renderCommands() {
+  return [
+    "**NordBrew-Befehle**",
+    `\`/commands\` — diese Hilfe anzeigen`,
+    `\`/${commandName} resource action [record]\` — Rollen- und Datensatzberechtigung prüfen`,
+    "  Aktionen: `read`, `create`, `update`, `approve`, `execute`",
+    "`/nb-ask question` — freigegebenes Unternehmenswissen abfragen",
+    "`/nb-revise kind reference revision changes` — Angebots- oder Vertragsentwurf revidieren",
+    "`/nb-approve kind reference revision` — aktuelle Revision verbindlich freigeben",
+    "  `kind`: `offer` oder `contract`",
+    "",
+    "Antworten sind zunächst ephemer. Freigaben und Dokumentaktionen werden serverseitig rollen- und revisionsgeprüft; externe Nachrichten werden nicht automatisch versendet.",
+  ].join("\n").slice(0, 1900);
+}
+
+function principalFromInteraction(interaction) {
+  return {
+    provider: "discord",
+    external_user_id: interaction.user.id,
+    guild_id: interaction.guildId,
+    role_ids: roleIdsFromInteraction(interaction),
+  };
+}
+
+function chatEnvelope(interaction, request) {
+  return {
+    version: "1",
+    source: "discord",
+    principal: principalFromInteraction(interaction),
+    conversation: {
+      conversation_id: interaction.channelId,
+      message_id: interaction.id,
+      thread_id: interaction.channel?.isThread?.() ? interaction.channelId : null,
+    },
+    request,
+  };
+}
+
+function renderResult(result) {
+  if (result.decision) return renderDecision(result);
+  const lines = [
+    `**NordBrew: ${result.status ?? "VERARBEITET"}**`,
+    result.answer ? `Antwort: ${result.answer}` : null,
+    result.message ? result.message : null,
+    result.reference ? `Vorgang: \`${result.reference}\`` : null,
+    result.revision ? `Revision: ${result.revision}` : null,
+    result.sources?.length ? `Quellen: ${result.sources.map((source) => source.display_name || source.source_id).join(", ")}` : null,
+    result.drive_url ? `Drive: ${result.drive_url}` : null,
+    result.mailbox ? `Mailbox: ${result.mailbox}` : null,
+    result.correlation_id ? `Correlation ID: \`${result.correlation_id}\`` : null,
+  ].filter(Boolean);
+  return lines.join("\n").slice(0, 1900);
+}
+
+async function callWorkflow(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-nordbrew-adapter-secret": adapterSecret,
+    },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(`n8n HTTP ${response.status}`);
+  return result;
+}
+
+client.once("ready", async () => {
+  const guild = await client.guilds.fetch(guildId);
+  await guild.commands.create(command.toJSON());
+  await guild.commands.create(askCommand.toJSON());
+  await guild.commands.create(reviseCommand.toJSON());
+  await guild.commands.create(approveCommand.toJSON());
+  await guild.commands.create(commandsCommand.toJSON());
+  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve, commands`);
+});
+
+client.on("interactionCreate", async (interaction) => {
+  if (!interaction.isChatInputCommand() || ![commandName, "nb-ask", "nb-revise", "nb-approve", "commands"].includes(interaction.commandName)) return;
+
+  if (interaction.guildId !== guildId) {
+    await interaction.reply({ content: "Dieser Testbefehl ist nur auf dem konfigurierten NordBrew-Testserver erlaubt.", ephemeral: true });
+    return;
+  }
+
+  if (interaction.commandName === "commands") {
+    await interaction.reply({ content: renderCommands(), ephemeral: true });
+    return;
+  }
+
+  await interaction.deferReply({ ephemeral: true });
+
+  let url = governanceUrl;
+  let payload;
+  if (interaction.commandName === commandName) {
+    const record = interaction.options.getString("record") || undefined;
+    payload = {
+      version: "2",
+      source: "discord",
+      principal: principalFromInteraction(interaction),
+      request: {
+        resource: interaction.options.getString("resource"),
+        action: interaction.options.getString("action"),
+        context: record ? { record } : {},
+      },
+    };
+  } else if (interaction.commandName === "nb-ask") {
+    url = chatUrl;
+    payload = chatEnvelope(interaction, {
+      intent: "ask",
+      text: interaction.options.getString("question"),
+      reference: null,
+      kind: null,
+      revision: null,
+    });
+  } else {
+    url = salesUrl;
+    const kind = interaction.options.getString("kind");
+    const reference = interaction.options.getString("reference");
+    const revision = interaction.options.getInteger("revision");
+    const isApprove = interaction.commandName === "nb-approve";
+    payload = chatEnvelope(interaction, {
+      intent: isApprove ? "approve" : "revise",
+      text: isApprove ? `${kind} ${reference} freigeben` : interaction.options.getString("changes"),
+      reference,
+      kind,
+      revision,
+    });
+  }
+
+  try {
+    const result = await callWorkflow(url, payload);
+    await interaction.editReply(renderResult(result));
+  } catch (error) {
+    console.error("Governance request failed:", error.message);
+    await interaction.editReply("NordBrew-Governance konnte nicht erreicht werden. Zugriff bleibt sicherheitshalber verweigert.");
+  }
+});
+
+client.login(token);

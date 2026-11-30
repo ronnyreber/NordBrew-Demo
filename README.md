@@ -6,9 +6,12 @@ Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage üb
 
 ## Projektstand
 
-Die gemeinsame Phase-1-Governance-Basis ist lokal reproduzierbar startbar; Website,
-fachliche Workflows und Ollama-Integration werden anschließend ausgebaut. Alle
-Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
+Die gemeinsame Phase-1-Governance-Basis und die Discord-first Companychat-Verträge
+sind lokal reproduzierbar prüfbar. Rollenfilternde Wissensabfragen sowie die
+Sales-Aktionen für Entwurfsrevision und Freigabe sind als n8n-Workflows vorbereitet.
+Google-Sheets-/Drive-/Gmail-Connectoren bleiben bis zur Konfiguration der
+Dienstkonten fail-closed. Alle Unternehmens-, Kunden- und Vertragsdaten der Demo
+sind synthetisch.
 
 ## Struktur
 
@@ -16,6 +19,7 @@ Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
 - `backend/`: PostgreSQL-Schema/Fixtures und n8n-Verträge/Workflows.
 - `website/`: lokale Website als Eingangspunkt der Demo.
 - `scripts/` und `tests/`: reproduzierbarer Bootstrap, Smoke-Test und Vertragsprüfungen.
+- `backend/n8n/contracts/`: kanalneutraler Companychat-, Knowledge- und Sales-Prozessvertrag.
 
 ## Branchmodell
 
@@ -38,6 +42,10 @@ Unternehmens-, Kunden- und Vertragsdaten der Demo sind synthetisch.
 ## Geplante technische Grundlage
 
 Docker Desktop / Compose für die selbst betriebenen Dienste, n8n für Workflows und Ollama für lokale Sprachmodelle. Strukturierte Geschäftsdaten werden in Google Spreadsheets geführt, weil sie im Alltag ohne eigene Oberfläche bearbeitbar sind. Ein ausschließlich lokaler Betrieb ist keine Vorgabe; maßgeblich sind Datenschutzkonformität und geringe laufende Kosten. Eine Web-/Chat-Oberfläche soll Fragen, Aufgaben und Freigaben bündeln.
+
+Discord ist derzeit der erste interaktive Adapter. Die Befehle `/nb-ask`,
+`/nb-revise` und `/nb-approve` übertragen verifizierte Discord-Rollen an n8n;
+Slack/Teams und eine interne Website können später denselben Vertrag nutzen.
 
 ## Einstieg und Mitarbeit
 
