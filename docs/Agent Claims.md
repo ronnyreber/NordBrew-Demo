@@ -85,7 +85,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | standard-modell-e4b | `feature/standard-modell-e4b` | Claude | `backend/n8n/workflows/sales-triage.json`, `docs/ollama-setup.md`, `docs/specs.md`, `docs/sales-triage.md`, `docs/tasks.md`, `.env.example` | 2026-11-27 | gemma4:e4b als Standardmodell festlegen, die groesseren Varianten entfernen |
 | merged | aufgaben-morgen | `feature/aufgaben-morgen` | Claude | `docs/tasks.md`, `docs/sales-triage.md` | 2026-11-27 | Aufgaben fuer den 28. November aufgenommen, zweiter Korpuslauf mit gemma4:e4b bestaetigt |
 | merged | ollama-env | `feature/ollama-env` | Claude | `docker-compose.yml`, `backend/n8n/workflows/sales-triage.json`, `docs/ollama-setup.md`, `docs/sales-triage.md`, `docs/tasks.md` | 2026-11-30 | Modellname und Basis-URL aus der Umgebung durchgereicht (env-Sperre dafuer geoeffnet), T-03 und T-09 abgehakt |
-| active | technikerplanung | `feature/technikerplanung` | Claude | `docs/specs.md` | 2026-11-30 | Google Tabelle Technikerplanung fuer UC-16 anlegen und dokumentieren |
+| merged | technikerplanung | `feature/technikerplanung` | Claude | `docs/specs.md` | 2026-11-30 | Google Tabelle Technikerplanung fuer UC-16 anlegen und dokumentieren |
 ## Statuswerte
 
 - `active`: Dateien sind reserviert und dürfen nicht parallel bearbeitet werden.
