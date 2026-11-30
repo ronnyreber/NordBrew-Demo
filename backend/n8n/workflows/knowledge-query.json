@@ -1,7 +1,7 @@
 {
   "id": "nordbrew-knowledge-query-v1",
   "name": "NordBrew · Knowledge Query v1",
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",

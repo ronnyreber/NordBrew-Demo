@@ -14,6 +14,7 @@ sql = (ROOT / "backend/admin/db/05-knowledge-sales.sql").read_text()
 assert schema["properties"]["operation"]["properties"]["intent"]["enum"] == ["revise", "approve"]
 assert schema["properties"]["operation"]["properties"]["kind"]["enum"] == ["offer", "contract"]
 assert schema["properties"]["operation"]["properties"]["reference"]["pattern"] == "^(AN|VT)-[0-9]{4,}$"
+assert workflow["active"] is True
 for name, example in examples.items():
     assert example["principal"]["role_key"], name
     assert example["operation"]["reference"].startswith(("AN-", "VT-")), name

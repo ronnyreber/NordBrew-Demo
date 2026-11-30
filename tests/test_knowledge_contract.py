@@ -15,6 +15,7 @@ public_route = (ROOT / "website/app/api/knowledge/route.ts").read_text()
 assert schema["properties"]["version"]["const"] == "1"
 assert set(schema["required"]) == {"version", "principal", "query"}
 assert schema["properties"]["principal"]["properties"]["role_key"]["pattern"]
+assert workflow["active"] is True
 for name, example in examples.items():
     assert example["version"] == "1", name
     assert example["principal"]["role_key"], name

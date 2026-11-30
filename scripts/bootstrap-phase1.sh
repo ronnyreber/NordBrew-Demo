@@ -120,6 +120,16 @@ MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/sales-process.json
 
+for workflow_name in "NordBrew · Knowledge Query v1" "NordBrew · Sales Draft and Approval v1"; do
+  workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = '$workflow_name' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
+  workflow_id="${workflow_id//[[:space:]]/}"
+  if [ -z "$workflow_id" ]; then
+    echo "[phase1] Workflow nicht gefunden: $workflow_name" >&2
+    exit 1
+  fi
+  MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n publish:workflow --id="$workflow_id"
+done
+
 workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
 workflow_id="${workflow_id//[[:space:]]/}"
 if [ -z "$workflow_id" ]; then

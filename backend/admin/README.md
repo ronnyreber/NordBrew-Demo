@@ -42,8 +42,8 @@ an, falls sie noch fehlt, und importiert den Workflow bei jedem Bootstrap reprod
 aktualisiert. Die Credential wird nicht ins Repository geschrieben.
 
 Zusätzlich wird die idempotente Migration `backend/admin/db/05-knowledge-sales.sql`
-angewendet und die derzeit bewusst inaktive `knowledge-query.json`- sowie
-`sales-process.json`-Definition importiert. Ohne `KNOWLEDGE_GATEWAY_URL` bzw.
+angewendet und die `knowledge-query.json`- sowie `sales-process.json`-Definition
+importiert und veröffentlicht. Ohne `KNOWLEDGE_GATEWAY_URL` bzw.
 `SALES_CONNECTOR_URL` liefern diese Workflows nur einen sicheren
 `connector_required`-Status und führen keine fachliche Datei- oder Mailaktion aus.
 
