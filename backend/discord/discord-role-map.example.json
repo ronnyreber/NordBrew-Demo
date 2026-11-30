@@ -1,0 +1,14 @@
+{
+  "provider": "discord",
+  "guild_id": "replace-with-discord-guild-id",
+  "roles": {
+    "replace-with-ceo-role-id": "ceo",
+    "replace-with-admin-role-id": "admin_ai_ops",
+    "replace-with-sales-lead-role-id": "teamlead_sales",
+    "replace-with-service-lead-role-id": "teamlead_customer_service",
+    "replace-with-sales-role-id": "sales",
+    "replace-with-purchasing-role-id": "purchasing",
+    "replace-with-support-role-id": "customer_service",
+    "replace-with-service-role-id": "service_tech"
+  }
+}
