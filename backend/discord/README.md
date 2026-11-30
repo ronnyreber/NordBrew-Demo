@@ -20,8 +20,9 @@ Datenzugriff und Berechtigungsentscheidungen bleiben in n8n/PostgreSQL.
 docker compose --profile discord up -d --build discord-adapter
 ```
 
-Der Bot registriert auf dem konfigurierten Testserver die Befehle `/nb-check`, `/nb-ask`,
-`/nb-revise` und `/nb-approve`. `/nb-ask` fragt rollenabhängiges Wissen ab. Die beiden
+Der Bot registriert auf dem konfigurierten Testserver die Befehle `/commands`, `/nb-check`, `/nb-ask`,
+`/nb-revise` und `/nb-approve`. `/commands` zeigt eine ephemere Übersicht aller Befehle.
+`/nb-ask` fragt rollenabhängiges Wissen ab. Die beiden
 Sales-Befehle erzeugen neue Entwurfsrevisionen oder beantragen eine verbindliche
 Freigabe; sie versenden keine externe Nachricht automatisch.
 Discord muss dem Bot mindestens `View Channels` und `Send Messages` im Testkanal
