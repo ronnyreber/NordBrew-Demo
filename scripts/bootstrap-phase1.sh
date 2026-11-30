@@ -30,6 +30,10 @@ echo "[phase1] Wende idempotente Governance-Migration an ..."
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v ON_ERROR_STOP=1 -f - < backend/admin/db/03-role-compliance.sql
 
+echo "[phase1] Wende Knowledge-/Sales-Migration an ..."
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f - < backend/admin/db/05-knowledge-sales.sql
+
 credential_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.credentials_entity WHERE name = 'NordBrew PostgreSQL';")"
 if [ "${credential_count//[[:space:]]/}" = "0" ]; then
   credential_file="$(mktemp)"
@@ -109,6 +113,12 @@ fi
 
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/governance-check.json
+
+echo "[phase1] Importiere Companychat-, Knowledge- und Sales-Workflows ..."
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/knowledge-query.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/sales-process.json
 
 workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
 workflow_id="${workflow_id//[[:space:]]/}"

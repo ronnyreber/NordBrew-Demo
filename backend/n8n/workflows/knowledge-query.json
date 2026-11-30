@@ -1,0 +1,84 @@
+{
+  "id": "nordbrew-knowledge-query-v1",
+  "name": "NordBrew · Knowledge Query v1",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "nordbrew/company-chat", "responseMode": "responseNode", "authentication": "headerAuth" },
+      "id": "knowledge-webhook",
+      "name": "Company Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-760, 0],
+      "webhookId": "nordbrew-company-chat",
+      "credentials": { "httpHeaderAuth": { "id": "nordbrew-discord-adapter", "name": "NordBrew Discord Adapter" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && body.source && principal.provider && principal.external_user_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && body.conversation?.conversation_id && body.conversation?.message_id && request.intent === 'ask' && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Company-Chat-Anfrage oder fehlende Identität.' } }];"
+      },
+      "id": "validate-company-chat",
+      "name": "Validate Company Chat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-520, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH matching_roles AS (\n  SELECT DISTINCT m.role_key\n  FROM governance.external_role_mappings m\n  WHERE m.provider = $1\n    AND m.guild_id = $2\n    AND m.external_role_id = ANY($3::text[])\n    AND m.active = TRUE\n), resolved_role AS (\n  SELECT min(role_key) AS role_key, count(*)::INTEGER AS role_count FROM matching_roles\n)\nSELECT r.role_key, r.role_count, s.source_id, s.display_name, s.source_kind, s.department, s.classification, s.current_version, s.public_fields\nFROM resolved_role r\nLEFT JOIN knowledge.source_registry s\n  ON s.active = TRUE\n AND r.role_count = 1\n AND s.allowed_roles @> ARRAY[r.role_key]::TEXT[]\n AND ($4::TEXT[] IS NULL OR cardinality($4::TEXT[]) = 0 OR s.source_id = ANY($4::TEXT[]))\nORDER BY s.source_id;",
+        "options": { "queryReplacement": "={{ [$('Validate Company Chat').first().json.principal.provider, $('Validate Company Chat').first().json.principal.guild_id, $('Validate Company Chat').first().json.principal.role_ids, $('Validate Company Chat').first().json.request.source_ids ?? null] }}" }
+      },
+      "id": "load-knowledge-sources",
+      "name": "Load Authorized Knowledge Sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [-240, 0],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Validate Company Chat').first().json;\nconst rows = $input.all().map((item) => item.json).filter((row) => row.source_id);\nconst role = $input.first()?.json?.role_key ?? null;\nconst roleCount = Number($input.first()?.json?.role_count ?? 0);\nconst sources = rows.map((row) => ({ source_id: row.source_id, display_name: row.display_name, source_kind: row.source_kind, department: row.department, classification: row.classification, current_version: row.current_version, public_fields: row.public_fields ?? [] }));\nconst allowed = input.valid && roleCount === 1 && sources.length > 0;\nconst connector = $env.KNOWLEDGE_GATEWAY_URL || null;\nreturn [{ json: { status: allowed ? (connector ? 'connector_ready' : 'connector_required') : 'denied', role_key: role, query: input.request.text, source_ids: sources.map((source) => source.source_id), sources, retrieval_plan: allowed ? { connector, current_data_required: true, vector_search: false } : null, message: allowed ? (connector ? 'Governance erfüllt; Retrieval-Connector übernimmt den aktuellen Quellenabruf.' : 'Governance erfüllt. Für aktuelle Antworten muss KNOWLEDGE_GATEWAY_URL konfiguriert werden.') : (input.error || 'Keine eindeutige Rolle oder keine freigegebene Wissensquelle gefunden.') } }];"
+      },
+      "id": "build-knowledge-plan",
+      "name": "Build Knowledge Retrieval Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [40, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-knowledge-query-v1', 'discord', $1, $2, $3::TEXT[], $4, 'knowledge_sources', 'read', $5::governance.access_decision, $6::TEXT[], $7, '2026-11-30', 'nordbrew-knowledge-query-v1', $8::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
+        "options": { "queryReplacement": "={{ [$('Validate Company Chat').first().json.principal.external_user_id, $('Validate Company Chat').first().json.principal.guild_id, $('Validate Company Chat').first().json.principal.role_ids, $('Build Knowledge Retrieval Plan').first().json.role_key, $('Build Knowledge Retrieval Plan').first().json.status === 'authorized' ? 'allow' : 'deny', $('Build Knowledge Retrieval Plan').first().json.sources.length ? ['source_id','display_name','current_version'] : [], $('Build Knowledge Retrieval Plan').first().json.message || 'Wissensabfrage autorisiert; aktuelle Quellen müssen durch den Connector gelesen werden.', JSON.stringify({ conversation_id: $('Validate Company Chat').first().json.body.conversation.conversation_id, source_ids: $('Build Knowledge Retrieval Plan').first().json.source_ids })] }}" }
+      },
+      "id": "audit-knowledge-query",
+      "name": "Audit Knowledge Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [320, 0],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Build Knowledge Retrieval Plan').first().json) }}" },
+      "id": "respond-knowledge-query",
+      "name": "Return Knowledge Plan",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [600, 0]
+    }
+  ],
+  "connections": {
+    "Company Chat Webhook": { "main": [[{ "node": "Validate Company Chat", "type": "main", "index": 0 }]] },
+    "Validate Company Chat": { "main": [[{ "node": "Load Authorized Knowledge Sources", "type": "main", "index": 0 }]] },
+    "Load Authorized Knowledge Sources": { "main": [[{ "node": "Build Knowledge Retrieval Plan", "type": "main", "index": 0 }]] },
+    "Build Knowledge Retrieval Plan": { "main": [[{ "node": "Audit Knowledge Query", "type": "main", "index": 0 }]] },
+    "Audit Knowledge Query": { "main": [[{ "node": "Return Knowledge Plan", "type": "main", "index": 0 }]] }
+  }
+}

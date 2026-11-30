@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordbrew-demo.local/contracts/sales-process.v1.schema.json",
+  "title": "NordBrew Sales Process v1",
+  "type": "object",
+  "required": ["version", "principal", "operation"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "1" },
+    "principal": {
+      "type": "object",
+      "required": ["provider", "external_user_id", "role_key"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "type": "string" },
+        "external_user_id": { "type": "string", "minLength": 1 },
+        "role_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,79}$" },
+        "team_key": { "type": ["string", "null"] }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "required": ["intent", "kind", "reference", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "intent": { "type": "string", "enum": ["revise", "approve"] },
+        "kind": { "type": "string", "enum": ["offer", "contract"] },
+        "reference": { "type": "string", "pattern": "^(AN|VT)-[0-9]{4,}$" },
+        "revision": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 }
+      }
+    }
+  }
+}

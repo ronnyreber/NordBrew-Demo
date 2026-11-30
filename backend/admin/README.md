@@ -9,6 +9,9 @@ Sichtbarkeit und technische Nachvollziehbarkeit.
 - n8n führt den Governance-Check aus und ist die gemeinsame Brücke für spätere Website- und Workflow-Aufrufe.
 - Google Sheets bleiben die fachliche Arbeitsoberfläche für Geschäftsdaten.
 - Ollama ist in dieser Prüfung nicht beteiligt. Berechtigungen werden deterministisch geprüft.
+- `knowledge.source_registry` und `knowledge.mailbox_routes` enthalten ausschließlich
+  technische Quellen-/Routingmetadaten; Dokumentinhalte und fachliche Vorgänge bleiben
+  in Google Drive/Sheets.
 
 ## Lokaler Start
 
@@ -37,6 +40,12 @@ Für den reproduzierbaren Phase-1-Start stehen zwei Scripts bereit:
 `bootstrap-phase1.sh` legt die lokale n8n-Credential aus den Compose-Umgebungsvariablen
 an, falls sie noch fehlt, und importiert den Workflow bei jedem Bootstrap reproduzierbar
 aktualisiert. Die Credential wird nicht ins Repository geschrieben.
+
+Zusätzlich wird die idempotente Migration `backend/admin/db/05-knowledge-sales.sql`
+angewendet und die derzeit bewusst inaktive `knowledge-query.json`- sowie
+`sales-process.json`-Definition importiert. Ohne `KNOWLEDGE_GATEWAY_URL` bzw.
+`SALES_CONNECTOR_URL` liefern diese Workflows nur einen sicheren
+`connector_required`-Status und führen keine fachliche Datei- oder Mailaktion aus.
 
 Der Workflow liegt als Export unter `backend/n8n/workflows/governance-check.json` und verwendet
 die Credential `NordBrew PostgreSQL` für die Datenbank `nordbrew`.
