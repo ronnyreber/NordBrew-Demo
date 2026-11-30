@@ -1,7 +1,7 @@
 {
   "id": "nordbrew-sales-process-v1",
   "name": "NordBrew · Sales Draft and Approval v1",
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
