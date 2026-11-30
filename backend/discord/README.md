@@ -7,7 +7,7 @@ n8n/PostgreSQL.
 
 ## Lokaler Start
 
-1. Bot-Token und Guild-ID ausschließlich in `.env` oder einer lokalen Secret-Datei setzen.
+1. Den Governance-Bot-Token (`DISCORD_GOVERNANCE_BOT_TOKEN`) und die Guild-ID ausschließlich in `.env` oder einer lokalen Secret-Datei setzen.
 2. Die acht Discord-Rollen anlegen und das Mapping in `secrets/discord-role-map.json` ablegen.
 3. Das Mapping importieren:
 

@@ -57,7 +57,9 @@ services:
     depends_on:
       - n8n
     environment:
-      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      # The adapter keeps its internal variable name; the host-side secret is
+      # explicitly named for the governance bot because the lead bot is separate.
+      DISCORD_BOT_TOKEN: ${DISCORD_GOVERNANCE_BOT_TOKEN:-}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_COMMAND_NAME: ${DISCORD_COMMAND_NAME:-nb-check}
       N8N_GOVERNANCE_URL: ${DISCORD_N8N_URL:-http://n8n:5678/webhook/nordbrew/governance/check}
