@@ -20,6 +20,26 @@
     },
     {
       "parameters": {
+        "jsCode": "const result = $('Produktkatalog-Antwort erstellen').first().json;\nconst query = String(result.query ?? '');\nconst hasRange = /(?:für|fuer|mit) +[0-9]+(?: *bis *|[-–])[0-9]+|(?:für|fuer|mit) +[0-9]+/i.test(query);\nconst range = query.match(/(?:für|fuer|mit) +([0-9]+)(?: *bis *|[-–])([0-9]+)|(?:für|fuer|mit) +([0-9]+)/i);\nconst from = range ? Number(range[1] ?? range[3]) : null;\nconst to = range ? Number(range[2] ?? range[3]) : null;\nconst records = (result.records ?? []).map((row) => ({ ...row, people_from: Number(row.people_from) === 0 ? null : row.people_from, people_to: Number(row.people_to) === 0 ? null : row.people_to }));\nconst filtered = hasRange ? records.filter((row) => row.people_from !== null && row.people_to !== null && row.people_from <= to && row.people_to >= from) : records;\nconst price = (value) => value === null || value === undefined || value === '' ? 'nicht angegeben' : String(value);\nconst format = (row) => String(row.name ?? 'Unbenannt') + ' (' + String(row.product_id ?? 'ohne ID') + ') – ' + (row.people_from !== null && row.people_to !== null ? String(row.people_from) + '–' + String(row.people_to) + ' Personen; ' : '') + 'Kauf ' + price(row.purchase_price) + '; Miete ' + price(row.rental_price) + '; Verfügbarkeit ' + price(row.availability);\nconst lineBreak = String.fromCharCode(10);\nconst answer = filtered.length ? 'Im Produktkatalog' + (hasRange ? ' für ' + from + (to !== from ? ' bis ' + to : '') + ' Personen' : '') + ' gefunden:' + lineBreak + filtered.map(format).join(lineBreak) : 'Im Produktkatalog wurden' + (hasRange ? ' für ' + from + (to !== from ? ' bis ' + to : '') + ' Personen' : '') + ' keine passenden Produkte gefunden.';\nreturn [{ json: { ...result, answer, records: filtered } }];"
+      },
+      "id": "finalize-product-catalog-answer",
+      "name": "Produktkatalog-Antwort finalisieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const missing = (value) => value === null || value === undefined || value === '' || value === 'n/a' || Number(value) === 0;\nconst rows = $input.all().map((item) => item.json).map((row) => ({ ...row, people_from: missing(row.people_from) ? 'NaN' : row.people_from, people_to: missing(row.people_to) ? 'NaN' : row.people_to }));\nreturn rows.map((row) => ({ json: row }));"
+      },
+      "id": "clean-product-catalog-data",
+      "name": "Produktkatalog-Daten bereinigen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, -160]
+    },
+    {
+      "parameters": {
         "jsCode": "const rows = $input.all().map((item) => item.json);\nconst clean = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9äöü]/g, '');\nconst find = (row, include, suffixes) => { const key = Object.keys(row).find((candidate) => { const normalized = clean(candidate); return include.some((part) => normalized.includes(part)) && suffixes.some((part) => normalized.includes(part)) && row[candidate] !== '' && row[candidate] !== null && row[candidate] !== undefined; }); return key ? row[key] : null; };\nreturn rows.map((row) => { const productId = row.product_id; const from = row.people_from === 'n/a' || Number(row.people_from) === 0 ? find(row, ['people', 'person', 'mitarbeit', 'employee', 'staff'], ['from', 'min', 'von', 'ab']) : row.people_from; const to = row.people_to === 'n/a' || Number(row.people_to) === 0 ? find(row, ['people', 'person', 'mitarbeit', 'employee', 'staff'], ['to', 'max', 'bis', 'ende']) : row.people_to; const availability = row.availability ?? find(row, ['avail', 'liefer', 'stock', 'bestand', 'verfueg', 'verfüg'], ['']); return { json: { ...row, product_id: productId, people_from: from ?? 'n/a', people_to: to ?? 'n/a', availability: availability ?? row.availability } }; });"
       },
       "id": "resolve-product-catalog-hints",
@@ -140,7 +160,7 @@
       "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
     },
     {
-      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Produktkatalog-Antwort erstellen').first().json) }}" },
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Produktkatalog-Antwort finalisieren').first().json) }}" },
       "id": "respond-product-catalog",
       "name": "Return Product Catalog Answer",
       "type": "n8n-nodes-base.respondToWebhook",
@@ -164,8 +184,10 @@
     "Produktkatalog angefordert?": { "main": [[{ "node": "Produktkatalog aus Google Sheets lesen", "type": "main", "index": 0 }], [{ "node": "Audit Knowledge Status", "type": "main", "index": 0 }]] },
     "Produktkatalog aus Google Sheets lesen": { "main": [[{ "node": "Produktkatalog-Spalten normalisieren", "type": "main", "index": 0 }]] },
     "Produktkatalog-Spalten normalisieren": { "main": [[{ "node": "Produktkatalog-Felder auflösen", "type": "main", "index": 0 }]] },
-    "Produktkatalog-Felder auflösen": { "main": [[{ "node": "Produktkatalog-Antwort erstellen", "type": "main", "index": 0 }]] },
-    "Produktkatalog-Antwort erstellen": { "main": [[{ "node": "Audit Product Catalog Query", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Felder auflösen": { "main": [[{ "node": "Produktkatalog-Daten bereinigen", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Daten bereinigen": { "main": [[{ "node": "Produktkatalog-Antwort erstellen", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Antwort erstellen": { "main": [[{ "node": "Produktkatalog-Antwort finalisieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Antwort finalisieren": { "main": [[{ "node": "Audit Product Catalog Query", "type": "main", "index": 0 }]] },
     "Audit Product Catalog Query": { "main": [[{ "node": "Return Product Catalog Answer", "type": "main", "index": 0 }]] },
     "Audit Knowledge Status": { "main": [[{ "node": "Return Knowledge Plan", "type": "main", "index": 0 }]] }
   }
