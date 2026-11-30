@@ -39,7 +39,7 @@ INSERT INTO knowledge.source_registry
     (source_id, display_name, source_kind, department, classification, allowed_roles, public_fields, current_version)
 VALUES
     ('customer_database', 'NordBrew – Kundendatenbank', 'sheet', 'sales', 'restricted', ARRAY['ceo', 'teamlead_sales', 'sales', 'customer_service'], ARRAY[]::TEXT[], 'sheet-current'),
-    ('product_catalog', 'NordBrew – Produktkatalog', 'sheet', 'sales', 'internal', ARRAY['ceo', 'teamlead_sales', 'sales', 'purchasing', 'customer_service', 'service_tech'], ARRAY['product_id', 'name', 'category', 'rental_price', 'availability'], 'sheet-current'),
+    ('product_catalog', 'NordBrew – Produktkatalog', 'sheet', 'sales', 'internal', ARRAY['ceo', 'teamlead_sales', 'sales', 'purchasing'], ARRAY['product_id', 'name', 'category', 'rental_price', 'availability'], 'sheet-current'),
     ('inventory', 'NordBrew – Lagerbestand', 'sheet', 'purchasing', 'internal', ARRAY['ceo', 'teamlead_sales', 'purchasing', 'sales'], ARRAY['product_id', 'available'], 'sheet-current'),
     ('supplier_purchase', 'NordBrew – Lieferanten und Einkauf', 'sheet', 'purchasing', 'restricted', ARRAY['ceo', 'purchasing'], ARRAY[]::TEXT[], 'sheet-current'),
     ('order_history', 'NordBrew – Bestellhistorie', 'sheet', 'sales', 'restricted', ARRAY['ceo', 'teamlead_sales', 'sales', 'purchasing'], ARRAY[]::TEXT[], 'sheet-current'),

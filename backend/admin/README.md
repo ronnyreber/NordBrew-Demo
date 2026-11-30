@@ -43,9 +43,12 @@ aktualisiert. Die Credential wird nicht ins Repository geschrieben.
 
 Zusätzlich wird die idempotente Migration `backend/admin/db/05-knowledge-sales.sql`
 angewendet und die `knowledge-query.json`- sowie `sales-process.json`-Definition
-importiert und veröffentlicht. Ohne `KNOWLEDGE_GATEWAY_URL` bzw.
-`SALES_CONNECTOR_URL` liefern diese Workflows nur einen sicheren
-`connector_required`-Status und führen keine fachliche Datei- oder Mailaktion aus.
+importiert und veröffentlicht. Der Produktkatalog wird im Knowledge-Workflow direkt
+aus dem Google Sheet `NordBrew – Produktkatalog`, Tabellenblatt `Produkte`, gelesen.
+Dafür muss die n8n-Credential `NordBrew Google Dienstkonto` vorhanden sein und das
+Dienstkonto mindestens Leserechte auf dem Sheet haben. Andere Quellen, für die noch
+kein direkter Connector angeschlossen ist, bleiben bei `connector_required`; es gibt
+keinen Fallback auf eine veraltete Website-Kopie.
 
 Der Workflow liegt als Export unter `backend/n8n/workflows/governance-check.json` und verwendet
 die Credential `NordBrew PostgreSQL` für die Datenbank `nordbrew`.
