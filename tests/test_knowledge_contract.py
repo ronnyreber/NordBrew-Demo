@@ -27,9 +27,21 @@ assert {
     "Validate Company Chat",
     "Load Authorized Knowledge Sources",
     "Build Knowledge Retrieval Plan",
-    "Audit Knowledge Query",
+    "Produktkatalog angefordert?",
+    "Produktkatalog aus Google Sheets lesen",
+    "Produktkatalog-Antwort erstellen",
+    "Audit Product Catalog Query",
+    "Audit Knowledge Status",
+    "Return Product Catalog Answer",
     "Return Knowledge Plan",
 }.issubset(node_names)
+sheet_nodes = [node for node in workflow["nodes"] if node["name"] == "Produktkatalog aus Google Sheets lesen"]
+assert len(sheet_nodes) == 1
+sheet = sheet_nodes[0]
+assert sheet["type"] == "n8n-nodes-base.googleSheets"
+assert sheet["parameters"]["documentId"]["value"] == "demo-file-80943a5e11"
+assert sheet["parameters"]["sheetName"]["value"] == "Produkte"
+assert sheet["credentials"]["googleApi"]["name"] == "NordBrew Google Dienstkonto"
 workflow_queries = "\n".join(
     node.get("parameters", {}).get("query", "")
     for node in workflow["nodes"]
@@ -38,9 +50,13 @@ workflow_queries = "\n".join(
 assert "knowledge.source_registry" in workflow_queries
 assert "external_role_mappings" in workflow_queries
 assert "governance.audit_events" in workflow_queries
-assert "current_data_required" in "\n".join(
+assert "read_product_catalog" in "\n".join(
     node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
 )
+assert "source_evidence" in "\n".join(
+    node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
+)
+assert "KNOWLEDGE_GATEWAY_URL" not in json.dumps(workflow)
 assert "CREATE TABLE IF NOT EXISTS knowledge.source_registry" in sql
 assert "document body" in sql or "raw" in sql
 assert "NORDBREW_PUBLIC_KNOWLEDGE_URL" in public_route
