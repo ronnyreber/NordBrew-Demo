@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordbrew-demo.local/contracts/knowledge-query.v1.schema.json",
+  "title": "NordBrew Knowledge Query v1",
+  "type": "object",
+  "required": ["version", "principal", "query"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "1" },
+    "principal": {
+      "type": "object",
+      "required": ["provider", "external_user_id", "role_key"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "type": "string" },
+        "external_user_id": { "type": "string", "minLength": 1 },
+        "role_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,79}$" },
+        "team_key": { "type": ["string", "null"] }
+      }
+    },
+    "query": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "source_ids": { "type": "array", "maxItems": 20, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,79}$" } },
+        "record": { "type": ["string", "null"], "maxLength": 100 }
+      }
+    }
+  }
+}

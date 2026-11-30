@@ -15,6 +15,7 @@ services:
       - ./backend/admin/db/03-role-compliance.sql:/docker-entrypoint-initdb.d/03-role-compliance.sql:ro
       - ./backend/admin/db/03-intake.sql:/docker-entrypoint-initdb.d/04-intake.sql:ro
       - ./backend/admin/db/04-triage.sql:/docker-entrypoint-initdb.d/05-triage.sql:ro
+      - ./backend/admin/db/05-knowledge-sales.sql:/docker-entrypoint-initdb.d/06-knowledge-sales.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -45,6 +46,8 @@ services:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-nordbrew_local_demo_key_change_me}
       N8N_MCP_MANAGED_BY_ENV: ${N8N_MCP_MANAGED_BY_ENV:-true}
       N8N_MCP_ACCESS_ENABLED: ${N8N_MCP_ACCESS_ENABLED:-true}
+      KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
+      SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:
@@ -65,6 +68,8 @@ services:
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_COMMAND_NAME: ${DISCORD_COMMAND_NAME:-nb-check}
       N8N_GOVERNANCE_URL: ${DISCORD_N8N_URL:-http://n8n:5678/webhook/nordbrew/governance/check}
+      N8N_CHAT_URL: ${DISCORD_N8N_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat}
+      N8N_SALES_URL: ${DISCORD_N8N_SALES_URL:-http://n8n:5678/webhook/nordbrew/sales-process}
       N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:-nordbrew_adapter_dev_only}
 
 volumes:
