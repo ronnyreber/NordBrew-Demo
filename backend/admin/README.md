@@ -45,7 +45,7 @@ Zusätzlich wird die idempotente Migration `backend/admin/db/05-knowledge-sales.
 angewendet und die `knowledge-query.json`- sowie `sales-process.json`-Definition
 importiert und veröffentlicht. Der Produktkatalog wird im Knowledge-Workflow direkt
 aus dem Google Sheet `NordBrew – Produktkatalog`, Tabellenblatt `Produkte`, gelesen.
-Dafür muss die n8n-Credential `NordBrew Google Dienstkonto` vorhanden sein und das
+Dafür muss die n8n-Credential `Google Service Account NordBrew Vertrieb` vorhanden sein und das
 Dienstkonto mindestens Leserechte auf dem Sheet haben. Andere Quellen, für die noch
 kein direkter Connector angeschlossen ist, bleiben bei `connector_required`; es gibt
 keinen Fallback auf eine veraltete Website-Kopie.
