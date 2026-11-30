@@ -87,6 +87,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | standard-modell-e4b | `feature/standard-modell-e4b` | Claude | `backend/n8n/workflows/sales-triage.json`, `docs/ollama-setup.md`, `docs/specs.md`, `docs/sales-triage.md`, `docs/tasks.md`, `.env.example` | 2026-11-27 | gemma4:e4b als Standardmodell festlegen, die groesseren Varianten entfernen |
 | merged | aufgaben-morgen | `feature/aufgaben-morgen` | Claude | `docs/tasks.md`, `docs/sales-triage.md` | 2026-11-27 | Aufgaben fuer den 28. November aufgenommen, zweiter Korpuslauf mit gemma4:e4b bestaetigt |0
 | active | n8n-node-version-fix | `feature/data-model-and-compliance-integration` | Codex | `backend/n8n/workflows/lead-intake.json`, `backend/n8n/workflows/sales-triage.json` | 2026-11-30 | Webhook- und PostgreSQL-Nodes an die in n8n 2.22.5 verfügbaren Versionen anpassen |
+| active | intake-schema-bootstrap | `feature/data-model-and-compliance-integration` | Codex | `docker-compose.yml`, `backend/admin/db/03-intake.sql`, `backend/admin/db/04-triage.sql` | 2026-11-30 | Intake- und Triage-Schemas bei neuen Compose-Volumes reproduzierbar initialisieren |
 ## Statuswerte
 
 - `active`: Dateien sind reserviert und dürfen nicht parallel bearbeitet werden.
