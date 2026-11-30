@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && principal.provider && principal.external_user_id && principal.guild_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && ['revise','approve'].includes(request.intent) && ['offer','contract'].includes(request.kind) && /^(AN|VT)-[0-9]{4,}$/.test(request.reference || '') && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Sales-Aktion oder fehlende Identität.' } }];"
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst valid = body.version === '1' && body.source === 'discord' && principal.provider === 'discord' && principal.external_user_id && principal.guild_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0 && ['revise','approve'].includes(request.intent) && ['offer','contract'].includes(request.kind) && /^(AN|VT)-[0-9]{4,}$/.test(request.reference || '') && typeof request.text === 'string' && request.text.trim();\nreturn [{ json: { valid: Boolean(valid), body, principal, request, error: valid ? null : 'Ungültige Sales-Aktion oder fehlende Identität.' } }];"
       },
       "id": "validate-sales-request",
       "name": "Validate Sales Request",
