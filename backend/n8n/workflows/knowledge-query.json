@@ -30,6 +30,16 @@
     },
     {
       "parameters": {
+        "jsCode": "const result = $('Produktkatalog-Antwort finalisieren').first().json;\nconst raw = $('Produktkatalog aus Google Sheets lesen').first()?.json ?? {};\nreturn [{ json: { ...result, source_evidence: { ...result.source_evidence, sheet_columns: Object.keys(raw) } } }];"
+      },
+      "id": "document-product-catalog-columns",
+      "name": "Produktkatalog-Quellenspalten dokumentieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1240, -160]
+    },
+    {
+      "parameters": {
         "jsCode": "const missing = (value) => value === null || value === undefined || value === '' || value === 'n/a' || Number(value) === 0;\nconst rows = $input.all().map((item) => item.json).map((row) => ({ ...row, people_from: missing(row.people_from) ? 'NaN' : row.people_from, people_to: missing(row.people_to) ? 'NaN' : row.people_to }));\nreturn rows.map((row) => ({ json: row }));"
       },
       "id": "clean-product-catalog-data",
@@ -57,6 +67,16 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [640, -160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst parseRange = (value) => { const match = String(value ?? '').match(/([0-9]+) *(?:bis|[-–]) *([0-9]+)/i); return match ? [Number(match[1]), Number(match[2])] : null; };\nreturn rows.map((row) => { const range = parseRange(row.zielgruppe ?? row.target_group ?? row.beschreibung); const fromMissing = row.people_from === 'n/a' || Number(row.people_from) === 0; const toMissing = row.people_to === 'n/a' || Number(row.people_to) === 0; return { json: { ...row, people_from: fromMissing ? (range?.[0] ?? 'n/a') : row.people_from, people_to: toMissing ? (range?.[1] ?? 'n/a') : row.people_to, rental_price: row.rental_price ?? row.miete_monat_netto ?? null } }; });"
+      },
+      "id": "extract-product-catalog-target-range",
+      "name": "Produktkatalog-Zielgruppenbereiche extrahieren",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, -160]
     },
     {
       "parameters": {
@@ -160,7 +180,7 @@
       "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
     },
     {
-      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Produktkatalog-Antwort finalisieren').first().json) }}" },
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Produktkatalog-Quellenspalten dokumentieren').first().json) }}" },
       "id": "respond-product-catalog",
       "name": "Return Product Catalog Answer",
       "type": "n8n-nodes-base.respondToWebhook",
@@ -183,11 +203,13 @@
     "Build Knowledge Retrieval Plan": { "main": [[{ "node": "Produktkatalog angefordert?", "type": "main", "index": 0 }]] },
     "Produktkatalog angefordert?": { "main": [[{ "node": "Produktkatalog aus Google Sheets lesen", "type": "main", "index": 0 }], [{ "node": "Audit Knowledge Status", "type": "main", "index": 0 }]] },
     "Produktkatalog aus Google Sheets lesen": { "main": [[{ "node": "Produktkatalog-Spalten normalisieren", "type": "main", "index": 0 }]] },
-    "Produktkatalog-Spalten normalisieren": { "main": [[{ "node": "Produktkatalog-Felder auflösen", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Spalten normalisieren": { "main": [[{ "node": "Produktkatalog-Zielgruppenbereiche extrahieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Zielgruppenbereiche extrahieren": { "main": [[{ "node": "Produktkatalog-Felder auflösen", "type": "main", "index": 0 }]] },
     "Produktkatalog-Felder auflösen": { "main": [[{ "node": "Produktkatalog-Daten bereinigen", "type": "main", "index": 0 }]] },
     "Produktkatalog-Daten bereinigen": { "main": [[{ "node": "Produktkatalog-Antwort erstellen", "type": "main", "index": 0 }]] },
     "Produktkatalog-Antwort erstellen": { "main": [[{ "node": "Produktkatalog-Antwort finalisieren", "type": "main", "index": 0 }]] },
-    "Produktkatalog-Antwort finalisieren": { "main": [[{ "node": "Audit Product Catalog Query", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Antwort finalisieren": { "main": [[{ "node": "Produktkatalog-Quellenspalten dokumentieren", "type": "main", "index": 0 }]] },
+    "Produktkatalog-Quellenspalten dokumentieren": { "main": [[{ "node": "Audit Product Catalog Query", "type": "main", "index": 0 }]] },
     "Audit Product Catalog Query": { "main": [[{ "node": "Return Product Catalog Answer", "type": "main", "index": 0 }]] },
     "Audit Knowledge Status": { "main": [[{ "node": "Return Knowledge Plan", "type": "main", "index": 0 }]] }
   }

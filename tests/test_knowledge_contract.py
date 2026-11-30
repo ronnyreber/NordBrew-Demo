@@ -30,10 +30,12 @@ assert {
     "Produktkatalog angefordert?",
     "Produktkatalog aus Google Sheets lesen",
     "Produktkatalog-Spalten normalisieren",
+    "Produktkatalog-Zielgruppenbereiche extrahieren",
     "Produktkatalog-Felder auflösen",
     "Produktkatalog-Daten bereinigen",
     "Produktkatalog-Antwort erstellen",
     "Produktkatalog-Antwort finalisieren",
+    "Produktkatalog-Quellenspalten dokumentieren",
     "Audit Product Catalog Query",
     "Audit Knowledge Status",
     "Return Product Catalog Answer",
@@ -55,6 +57,12 @@ assert "knowledge.source_registry" in workflow_queries
 assert "external_role_mappings" in workflow_queries
 assert "governance.audit_events" in workflow_queries
 assert "read_product_catalog" in "\n".join(
+    node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
+)
+assert "zielgruppe" in "\n".join(
+    node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
+)
+assert "miete_monat_netto" in "\n".join(
     node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
 )
 assert "source_evidence" in "\n".join(
