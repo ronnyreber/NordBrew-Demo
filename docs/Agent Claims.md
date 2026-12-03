@@ -98,6 +98,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | ollama-env | `feature/ollama-env` | Claude | `docker-compose.yml`, `backend/n8n/workflows/sales-triage.json`, `docs/ollama-setup.md`, `docs/sales-triage.md`, `docs/tasks.md` | 2026-11-30 | Modellname und Basis-URL aus der Umgebung durchgereicht (env-Sperre dafuer geoeffnet), T-03 und T-09 abgehakt |
 | merged | technikerplanung | `feature/technikerplanung` | Claude | `docs/specs.md` | 2026-11-30 | Google Tabelle Technikerplanung fuer UC-16 anlegen und dokumentieren |
 | merged | wissensquellen-rechtepruefung | `feature/wissensquellen-rechtepruefung` | Claude | `backend/n8n/workflows/knowledge-query.json` | 2026-12-03 | Produktkatalog nur noch fuer Rollen lesen, denen die Quelle freigegeben ist |
+| active | notiz-basti-knowledge | `feature/notiz-basti-knowledge` | Claude | `docs/tasks.md` | 2026-12-03 | Offene Punkte aus dem Workflow-Import als T-16 fuer Basti festhalten |
 | released | n8n-node-version-fix | `feature/data-model-and-compliance-integration` | Codex | `backend/n8n/workflows/lead-intake.json`, `backend/n8n/workflows/sales-triage.json` | 2026-11-30 | Webhook- und PostgreSQL-Nodes an die in n8n 2.22.5 verfügbaren Versionen anpassen |
 | released | intake-schema-bootstrap | `feature/data-model-and-compliance-integration` | Codex | `docker-compose.yml`, `backend/admin/db/03-intake.sql`, `backend/admin/db/04-triage.sql` | 2026-11-30 | Intake- und Triage-Schemas bei neuen Compose-Volumes reproduzierbar initialisieren |
 ## Statuswerte
