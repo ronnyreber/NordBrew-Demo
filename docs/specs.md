@@ -249,6 +249,28 @@ Ablauf: Aus freigegebenen Preisen, Produkten und Kundendaten einen Angebotsentwu
 
 Kontrolle: Preis-/Rabattregeln deterministisch prüfen; Freigabe vor Versand.
 
+**Ausgeplant am 3. Dezember 2026.** Die Angebotserstellung ist der Schritt zwischen dem Lead-Eingang und dem Vertragsentwurf von UC-05. Sie erzeugt Angebote, sie gibt sie nicht frei: `sales-process.v1` prüft die Freigabe, siehe Abschnitt 7.2.
+
+**Auslöser.** Eine Opportunity in der Phase `Angebot angefordert`, per Zeitplan abgefragt wie die E-Mail-Triage. Kein Chatbefehl: Angebote entstehen aus dem Vorgang, nicht aus einer Nachricht.
+
+**Datenstruktur.** Ein eigenes Spreadsheet mit den Blättern `Angebote` und `Angebotspositionen`, getrennt wie die Bestellhistorie und über `angebot_id` verbunden. Die Angebotsnummer folgt dem Muster `AN-0001`, weil `sales-process.v1` genau dieses Muster als Referenz erwartet. Je Angebot: `opportunity_id`, `account_id`, `kontakt_id`, `revision`, `auftragsvolumen_netto`, `rabatt_prozent`, `rabatt_regel`, `freigabe_rolle`, `freigabe_status`, `gueltig_bis`, `status`, `dokument_link`, `kundenwunsch`. Die Revision ist Pflicht, weil Änderungswünsche über `/nb-revise` eine neue Revision erzeugen.
+
+**Positionen und Preise, ohne Sprachmodell.** Das Gerätemodell ergibt sich aus der Mitarbeitendenstufe des Formulars über dieselbe Regel, die die Website für ihre Empfehlung benutzt (`website/lib/recommendation.ts`). Kauf oder Miete und der Wartungsvertrag folgen aus den angekreuzten Interessen. Preise kommen aus dem Produktkatalog und werden mit ihrem `gueltig_ab` in die Positionen geschrieben, damit ein Angebot auch nach einer Preisänderung nachvollziehbar bleibt. Ein Angebot gilt 30 Tage.
+
+**Mengen und Rabattwunsch aus dem Freitext.** Entschieden am 3. Dezember 2026: Die Menge ergibt sich aus der Zahl der Standorte des Accounts, der Rabatt im Entwurf ist immer 0. Die Kundennachricht wird wörtlich als `kundenwunsch` an das Angebot gehängt; Abweichungen trägt der zuständige Vertriebsmitarbeitende selbst ein. Damit fällt kein Modelloutput in die Preisrechnung, und eine Anweisung im Text eines Absenders kann weder Menge noch Rabatt verändern. Der Preis dafür ist eine Handarbeit je Angebot — bewusst in Kauf genommen, weil die Alternative die Rechnung an einen Text aus fremder Hand bindet.
+
+**Rabatt und Freigabe.** Die Rabattregel kommt aus dem Blatt `Rabatte`, ausgewählt nach Kategorie und Auftragsvolumen. Ein Rabatt über `max_rabatt` erzeugt kein Angebot, sondern eine Aufgabe für Sales. Ab `freigabe_ab` (5 %) steht das Angebot auf `Freigabe ausstehend` mit der `freigabe_rolle` der Regel, also Teamleitung Sales oder bei RM-03 und RM-06 die Geschäftsführung.
+
+Die Freigabe ist dabei in zwei Rechte getrennt (Entscheidung von Ronny am 3. Dezember 2026). Die **Versandfreigabe** eines Angebots liegt beim zuständigen Vertriebsmitarbeitenden mit Scope `own`: Wer den Vorgang führt, verschickt sein Angebot selbst. Die **Rabattfreigabe** ist ein eigenes Recht der Teamleitung Sales und der Geschäftsführung, passend zur Spalte `freigabe_rolle` der Rabattmatrix. Ohne freizugebenden Rabatt gibt es also keine Freigabeaufgabe; mit einem solchen Rabatt liegen zwei Entscheidungen vor, die getrennt protokolliert werden.
+
+Dafür fehlen in `governance.policies` noch Zeilen: `sales` hat auf `offers` bisher kein Recht, weder `create` noch `read`, und `approvals/approve` steht für `sales` auf `deny`. Ohne diese Zeilen kann der Workflow kein Angebot anlegen und die Rolle Sales nichts freigeben.
+
+**Ergebnis.** Ein Google Doc aus der Angebotsvorlage im Sales-Unterordner, befüllt über geprüfte Platzhalter, dazu die Zeile in `Angebote` und die nachgezogene Pipeline-Phase `Angebot erstellt` mit aktualisiertem `wert_netto`. Der Versand an den Kunden bleibt ein eigener Schritt nach der Freigabe.
+
+**Idempotenz und Nachweis.** Ein zweiter Lauf über dieselbe `opportunity_id` erzeugt bei unverändertem Positionsstand kein zweites Angebot; geänderte Positionen ergeben eine neue Revision. Jeder Lauf schreibt ein Ereignis nach `governance.audit_events`, mit der Version der verwendeten Vorlage.
+
+**Rolle des Sprachmodells.** Das Begleitschreiben und eine kurze Zusammenfassung der Abweichungen für die Freigabe. Keine Preise, keine Mengen, keine Vertrags- oder Angebotsklauseln. UC-04 ist damit der Use-Case, in dem das Modell am wenigsten tut; das ist das Ergebnis der Abwägung, nicht ein fehlender Ausbau.
+
 #### UC-05 · Vertragsentwürfe
 
 Ablauf: Genehmigtes Angebot mit geprüfter Vorlage in einen Vertragsentwurf überführen.
