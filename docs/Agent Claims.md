@@ -105,6 +105,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | n8n-node-version-fix | `feature/data-model-and-compliance-integration` | Codex | `backend/n8n/workflows/lead-intake.json`, `backend/n8n/workflows/sales-triage.json` | 2026-11-30 | Webhook- und PostgreSQL-Nodes an die in n8n 2.22.5 verfügbaren Versionen anpassen |
 | released | intake-schema-bootstrap | `feature/data-model-and-compliance-integration` | Codex | `docker-compose.yml`, `backend/admin/db/03-intake.sql`, `backend/admin/db/04-triage.sql` | 2026-11-30 | Intake- und Triage-Schemas bei neuen Compose-Volumes reproduzierbar initialisieren |
 | active | knowledge-ask-opportunity-revise | `feature/knowledge-ask-opportunity-revise` | Codex | `backend/discord/src/index.js`, `backend/discord/README.md`, `backend/admin/db/05-knowledge-sales.sql`, `backend/n8n/contracts/knowledge-query.v1.schema.json`, `backend/n8n/contracts/knowledge-query.v1.examples.json`, `backend/n8n/workflows/knowledge-query.json`, `tests/test_knowledge_contract.py`, `tests/test_company_chat_contract.py` | 2026-12-04 | NB Ask um Opportunity-/Angebotsabfragen erweitern und NB Revise als externen Workflow-Trigger absichern; Ronnys Workflow bleibt unberührt |
+| active | knowledge-owner-alias-config | `feature/knowledge-ask-opportunity-revise` | Codex | `docker-compose.yml`, `.env.example` | 2026-12-04 | Owner-/Techniker-Zuordnung für persönliche Wissens-Scopes an n8n durchreichen |
 ## Statuswerte
 
 - `active`: Dateien sind reserviert und dürfen nicht parallel bearbeitet werden.
