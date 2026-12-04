@@ -45,5 +45,7 @@ assert "MessageContent" in adapter
 assert "product_catalog" in adapter
 assert "publicChatChannelIds" in adapter
 assert "publicChatRoleIds" in adapter
+assert "publicSensitiveQuestionPattern" in adapter
+assert "geschützte Vorgänge" in adapter
 
 print("company chat contract: PASS")
