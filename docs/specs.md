@@ -154,6 +154,8 @@ Die Use-Cases sind nach der Priorisierung vom 24. November 2026 gruppiert. Die K
 
 **Prozessbild der Sales-Kette.** Seit dem 4. Dezember 2026 liegt der zusammenhängende Ablauf im Miro-Board [NordBrew – Sales-Prozess End-to-End](https://miro.com/app/board/uXjVEG-ElB4=/): vom Lead über Website-Formular oder E-Mail bis zur Vertragsunterzeichnung, in vier Spuren (Kunde und Website, automatisierte Workflows, Sales als Mensch, Freigabe und Governance). Die Farbe eines Knotens zeigt den Stand — umgesetzt, geplant oder offen —, die Form unterscheidet Schritt, Entscheidung und Handschritt, gestrichelte Linien sind Zulieferungen wie der Wissensassistent oder der Governance-Check und keine Prozessschritte.
 
+Am 4. Dezember 2026 nachgezogen: Die Discord-Nachricht an den zuständigen Vertriebsmitarbeitenden fehlte im Bild, obwohl sie der Übergabepunkt des Lead-Intakes an den Menschen ist (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)). Sie steht jetzt zwischen UC-02 und der Qualifizierung. Im selben Zug ist UC-11 an die Stelle gerückt, an die seine eigene Beschreibung ihn stellt: vor die Angebotsabgabe, nicht vor die Qualifizierung.
+
 Das Board ist die Übersicht, nicht die Quelle: verbindlich bleiben die Use-Case-Abschnitte hier und die Workflow-Definitionen in `backend/n8n/workflows/`. Wer einen Use-Case ändert, zieht das Board nach. Bewusst nicht enthalten sind UC-03, UC-12 und UC-18, weil sie außerhalb der Kette vom Lead bis zur Unterschrift liegen.
 
 ### Hohe Priorität
@@ -266,6 +268,8 @@ Kontrolle: Preis-/Rabattregeln deterministisch prüfen; Freigabe vor Versand.
 **Rabatt und Freigabe.** Die Rabattregel kommt aus dem Blatt `Rabatte`, ausgewählt nach Kategorie und Auftragsvolumen. Ein Rabatt über `max_rabatt` erzeugt kein Angebot, sondern eine Aufgabe für Sales. Ab `freigabe_ab` (5 %) steht das Angebot auf `Freigabe ausstehend` mit der `freigabe_rolle` der Regel, also Teamleitung Sales oder bei RM-03 und RM-06 die Geschäftsführung.
 
 Die Freigabe ist dabei in zwei Rechte getrennt (Entscheidung von Ronny am 3. Dezember 2026). Die **Versandfreigabe** eines Angebots liegt beim zuständigen Vertriebsmitarbeitenden mit Scope `own`: Wer den Vorgang führt, verschickt sein Angebot selbst. Die **Rabattfreigabe** ist ein eigenes Recht der Teamleitung Sales und der Geschäftsführung, passend zur Spalte `freigabe_rolle` der Rabattmatrix. Ohne freizugebenden Rabatt gibt es also keine Freigabeaufgabe; mit einem solchen Rabatt liegen zwei Entscheidungen vor, die getrennt protokolliert werden.
+
+Eine Freigabeaufgabe muss die zuständige Person erreichen, nicht in einer Tabelle auf sie warten (Anmerkung von Ronny am Prozessbild, 4. Dezember 2026). Die Anfrage geht deshalb als Discord-Nachricht an die Teamleitung Sales oder die Geschäftsführung, auf demselben Weg wie die Lead-Benachrichtigung. Der Weg steht, der Auslöser fehlt noch (T-17).
 
 Dafür fehlen in `governance.policies` noch Zeilen: `sales` hat auf `offers` bisher kein Recht, weder `create` noch `read`, und `approvals/approve` steht für `sales` auf `deny`. Ohne diese Zeilen kann der Workflow kein Angebot anlegen und die Rolle Sales nichts freigeben.
 
