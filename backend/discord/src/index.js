@@ -14,6 +14,7 @@ const adapterSecret = process.env.N8N_ADAPTER_SHARED_SECRET;
 const publicChatEnabled = process.env.DISCORD_PUBLIC_CHAT_ENABLED === "true";
 const publicChatChannelIds = parseList(process.env.DISCORD_PUBLIC_CHAT_CHANNEL_IDS);
 const publicChatRoleIds = parseList(process.env.DISCORD_PUBLIC_CHAT_ROLE_IDS);
+const publicSensitiveQuestionPattern = /\b(?:opportun|pipeline|kunden?|kundendaten|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*/i;
 
 if (!token || !guildId || !adapterSecret) {
   console.error("DISCORD_BOT_TOKEN, DISCORD_GUILD_ID und N8N_ADAPTER_SHARED_SECRET sind erforderlich.");
@@ -277,6 +278,14 @@ client.on("messageCreate", async (message) => {
   if (!question) {
     await message.reply({
       content: "Bitte stelle eine generische Frage zum NordBrew-Produktkatalog.",
+      allowedMentions: { repliedUser: false },
+    });
+    return;
+  }
+
+  if (publicSensitiveQuestionPattern.test(question)) {
+    await message.reply({
+      content: "Im öffentlichen Chat sind nur generische Fragen zum NordBrew-Produktkatalog erlaubt. Für geschützte Vorgänge nutze bitte `/nb-ask`.",
       allowedMentions: { repliedUser: false },
     });
     return;
