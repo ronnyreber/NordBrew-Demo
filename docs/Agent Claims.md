@@ -104,7 +104,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | angebotsvorlage | `feature/angebotsvorlage` | Claude | `docs/specs.md`, `docs/tasks.md` | 2026-12-03 | Angebotsvorlage und Platzhalter dokumentieren |
 | merged | miro-sales-prozess | `feature/miro-sales-prozess` | Claude | `docs/specs.md` | 2026-12-04 | Miro-Board zum Sales-Prozess verlinken |
 | merged | discord-im-prozessbild | `feature/discord-im-prozessbild` | Claude | `docs/specs.md`, `docs/tasks.md` | 2026-12-04 | Discord-Benachrichtigungen im Prozessbild nachziehen |
-| active | zustaendigkeiten-uc04 | `feature/zustaendigkeiten-uc04` | Claude | `docs/tasks.md` | 2026-12-04 | Aufteilung UC-04 und Freigabelogik festhalten |
+| merged | zustaendigkeiten-uc04 | `feature/zustaendigkeiten-uc04` | Claude | `docs/tasks.md` | 2026-12-04 | Aufteilung UC-04 und Freigabelogik festhalten |
 | released | n8n-node-version-fix | `feature/data-model-and-compliance-integration` | Codex | `backend/n8n/workflows/lead-intake.json`, `backend/n8n/workflows/sales-triage.json` | 2026-11-30 | Webhook- und PostgreSQL-Nodes an die in n8n 2.22.5 verfügbaren Versionen anpassen |
 | released | intake-schema-bootstrap | `feature/data-model-and-compliance-integration` | Codex | `docker-compose.yml`, `backend/admin/db/03-intake.sql`, `backend/admin/db/04-triage.sql` | 2026-11-30 | Intake- und Triage-Schemas bei neuen Compose-Volumes reproduzierbar initialisieren |
 ## Statuswerte
