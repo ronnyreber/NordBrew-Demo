@@ -56,7 +56,7 @@ sheet = sheet_nodes[0]
 assert sheet["type"] == "n8n-nodes-base.googleSheets"
 assert sheet["parameters"]["documentId"]["value"] == "demo-file-80943a5e11"
 assert sheet["parameters"]["sheetName"]["value"] == "Produkte"
-assert sheet["credentials"]["googleApi"]["name"] == "NordBrew Google Sheets"
+assert sheet["credentials"]["googleApi"]["name"] == "Google Service Account NordBrew Vertrieb"
 workflow_queries = "\n".join(
     node.get("parameters", {}).get("query", "")
     for node in workflow["nodes"]
