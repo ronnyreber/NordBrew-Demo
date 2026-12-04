@@ -152,6 +152,10 @@ Autorisierung wird server- bzw. datenbankseitig durchgesetzt, nicht allein per P
 
 Die Use-Cases sind nach der Priorisierung vom 24. November 2026 gruppiert. Die Kennungen UC-01 bis UC-20 bleiben unverändert, damit Verweise gültig bleiben.
 
+**Prozessbild der Sales-Kette.** Seit dem 4. Dezember 2026 liegt der zusammenhängende Ablauf im Miro-Board [NordBrew – Sales-Prozess End-to-End](https://miro.com/app/board/uXjVEG-ElB4=/): vom Lead über Website-Formular oder E-Mail bis zur Vertragsunterzeichnung, in vier Spuren (Kunde und Website, automatisierte Workflows, Sales als Mensch, Freigabe und Governance). Die Farbe eines Knotens zeigt den Stand — umgesetzt, geplant oder offen —, die Form unterscheidet Schritt, Entscheidung und Handschritt, gestrichelte Linien sind Zulieferungen wie der Wissensassistent oder der Governance-Check und keine Prozessschritte.
+
+Das Board ist die Übersicht, nicht die Quelle: verbindlich bleiben die Use-Case-Abschnitte hier und die Workflow-Definitionen in `backend/n8n/workflows/`. Wer einen Use-Case ändert, zieht das Board nach. Bewusst nicht enthalten sind UC-03, UC-12 und UC-18, weil sie außerhalb der Kette vom Lead bis zur Unterschrift liegen.
+
 ### Hohe Priorität
 
 #### UC-01 · E-Mail-Triage
