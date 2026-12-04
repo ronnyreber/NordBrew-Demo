@@ -15,6 +15,10 @@ public_route = (ROOT / "website/app/api/knowledge/route.ts").read_text()
 assert schema["properties"]["version"]["const"] == "1"
 assert set(schema["required"]) == {"version", "principal", "query"}
 assert schema["properties"]["principal"]["properties"]["role_key"]["pattern"]
+assert set(schema["properties"]["query"]["properties"]["query_type"]["enum"]) >= {
+    "auto", "catalog_lookup", "open_opportunities", "opportunity_status",
+    "offer_status", "offer_document", "service_entitlement", "ticket_status",
+}
 assert workflow["active"] is True
 for name, example in examples.items():
     assert example["version"] == "1", name
@@ -40,6 +44,11 @@ assert {
     "Audit Knowledge Status",
     "Return Product Catalog Answer",
     "Return Knowledge Plan",
+    "Strukturierte Wissensabfrage angefordert?",
+    "Strukturierte Wissensquelle aus Google Sheets lesen",
+    "Strukturierte Wissensantwort erstellen",
+    "Audit Structured Knowledge Query",
+    "Return Structured Knowledge Answer",
 }.issubset(node_names)
 sheet_nodes = [node for node in workflow["nodes"] if node["name"] == "Produktkatalog aus Google Sheets lesen"]
 assert len(sheet_nodes) == 1
@@ -47,7 +56,7 @@ sheet = sheet_nodes[0]
 assert sheet["type"] == "n8n-nodes-base.googleSheets"
 assert sheet["parameters"]["documentId"]["value"] == "demo-file-80943a5e11"
 assert sheet["parameters"]["sheetName"]["value"] == "Produkte"
-assert sheet["credentials"]["googleApi"]["name"] == "Google Service Account NordBrew Vertrieb"
+assert sheet["credentials"]["googleApi"]["name"] == "NordBrew Google Sheets"
 workflow_queries = "\n".join(
     node.get("parameters", {}).get("query", "")
     for node in workflow["nodes"]
@@ -68,8 +77,18 @@ assert "miete_monat_netto" in "\n".join(
 assert "source_evidence" in "\n".join(
     node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
 )
+workflow_code = "\n".join(
+    node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
+)
+assert "open_opportunities" in workflow_code
+assert "customer_database_sales" in workflow_code
+assert "pdf_url" in workflow_code
+assert "scope_mapping_required" in workflow_code
 assert "KNOWLEDGE_GATEWAY_URL" not in json.dumps(workflow)
 assert "CREATE TABLE IF NOT EXISTS knowledge.source_registry" in sql
+assert "customer_database_sales" in sql
+assert "customer_database_support" in sql
+assert "customer_database_service" in sql
 assert "document body" in sql or "raw" in sql
 assert "NORDBREW_PUBLIC_KNOWLEDGE_URL" in public_route
 assert "role" not in public_route.split("body: JSON.stringify", 1)[1]

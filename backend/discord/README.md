@@ -22,15 +22,21 @@ docker compose --profile discord up -d --build discord-adapter
 
 Der Bot registriert auf dem konfigurierten Testserver die Befehle `/commands`, `/nb-check`, `/nb-ask`,
 `/nb-revise` und `/nb-approve`. `/commands` zeigt eine ephemere Übersicht aller Befehle.
-`/nb-ask` fragt rollenabhängiges Wissen ab. Die beiden
-Sales-Befehle erzeugen neue Entwurfsrevisionen oder beantragen eine verbindliche
-Freigabe; sie versenden keine externe Nachricht automatisch.
+`/nb-ask` fragt rollenabhängiges Wissen ab, darunter Produktkatalog, offene Opportunitys,
+Pipeline- und Angebotsstatus, Konditionen sowie freigegebene PDF-/Dokumentlinks.
+`/nb-revise` wird erst nach der manuellen Änderung in Google Sheets aufgerufen und feuert
+den konfigurierten Sales-Workflow. Der Adapter schreibt selbst weder Sheets noch Drive.
+Die beiden Sales-Befehle versenden keine externe Nachricht automatisch.
 Discord muss dem Bot mindestens `View Channels` und `Send Messages` im Testkanal
 geben. Der Bot muss keine Rollen verwalten.
 
 Die URLs werden über `N8N_GOVERNANCE_URL`, `N8N_CHAT_URL` und `N8N_SALES_URL` gesetzt.
 Alle Requests enthalten dieselbe kanalneutrale `company-chat.v1`-Hülle, damit spätere
 Slack-, Teams- oder Website-Adapter die Kernworkflows wiederverwenden können.
+
+Für persönliche `own`- und `assigned`-Scopes muss n8n die Discord-User-ID über
+`NORDBREW_OWNER_ALIAS_MAP` auf den Owner-/Techniker-Schlüssel in den Tabellen abbilden.
+Fehlt diese Zuordnung, verweigert die Wissensabfrage den persönlichen Trefferzugriff.
 
 Die Datei `discord-role-map.example.json` enthält nur Platzhalter. Echte Discord-IDs
 und der Bot-Token bleiben vom Repository ausgeschlossen.
