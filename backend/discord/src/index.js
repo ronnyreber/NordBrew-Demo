@@ -11,13 +11,18 @@ const governanceUrl = process.env.N8N_GOVERNANCE_URL || "http://n8n:5678/webhook
 const chatUrl = process.env.N8N_CHAT_URL || "http://n8n:5678/webhook/nordbrew/company-chat";
 const salesUrl = process.env.N8N_SALES_URL || "http://n8n:5678/webhook/nordbrew/sales-process";
 const adapterSecret = process.env.N8N_ADAPTER_SHARED_SECRET;
+const publicChatEnabled = process.env.DISCORD_PUBLIC_CHAT_ENABLED === "true";
+const publicChatChannelIds = parseList(process.env.DISCORD_PUBLIC_CHAT_CHANNEL_IDS);
+const publicChatRoleIds = parseList(process.env.DISCORD_PUBLIC_CHAT_ROLE_IDS);
 
 if (!token || !guildId || !adapterSecret) {
   console.error("DISCORD_BOT_TOKEN, DISCORD_GUILD_ID und N8N_ADAPTER_SHARED_SECRET sind erforderlich.");
   process.exit(1);
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const intents = [GatewayIntentBits.Guilds];
+if (publicChatEnabled) intents.push(GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent);
+const client = new Client({ intents });
 
 const command = new SlashCommandBuilder()
   .setName(commandName)
@@ -79,6 +84,29 @@ function roleIdsFromInteraction(interaction) {
   return [];
 }
 
+function parseList(value) {
+  return String(value || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function roleIdsFromMessage(message) {
+  const roles = message.member?.roles;
+  if (roles?.cache) return [...roles.cache.keys()];
+  if (Array.isArray(roles)) return roles;
+  return [];
+}
+
+function principalFromMessage(message) {
+  return {
+    provider: "discord",
+    external_user_id: message.author.id,
+    guild_id: message.guildId,
+    role_ids: roleIdsFromMessage(message),
+  };
+}
+
 function renderDecision(result) {
   const decision = result.decision === "allow" ? "ERLAUBT" : "VERWEIGERT";
   const fields = result.visible_fields?.length ? result.visible_fields.join(", ") : "keine";
@@ -107,6 +135,8 @@ function renderCommands() {
     "`/nb-approve kind reference revision` — aktuelle Revision verbindlich freigeben",
     "  `kind`: `offer` oder `contract`",
     "",
+    "In `#sales` und `#management`: `@NordBrew Frage` — öffentliche, generische Produktkatalog-Antwort",
+    "",
     "Antworten sind zunächst ephemer. Freigaben und Dokumentaktionen werden serverseitig rollen- und revisionsgeprüft; externe Nachrichten werden nicht automatisch versendet.",
   ].join("\n").slice(0, 1900);
 }
@@ -134,6 +164,28 @@ function chatEnvelope(interaction, request) {
   };
 }
 
+function publicChatEnvelope(message, question) {
+  return {
+    version: "1",
+    source: "discord",
+    principal: principalFromMessage(message),
+    conversation: {
+      conversation_id: message.channelId,
+      message_id: message.id,
+      thread_id: message.channel?.isThread?.() ? message.channelId : null,
+    },
+    request: {
+      intent: "ask",
+      text: question,
+      reference: null,
+      kind: null,
+      revision: null,
+      query_type: "catalog_lookup",
+      source_ids: ["product_catalog"],
+    },
+  };
+}
+
 function renderResult(result) {
   if (result.decision) return renderDecision(result);
   const links = Array.isArray(result.links)
@@ -152,8 +204,9 @@ function renderResult(result) {
       })
       .filter(Boolean)
     : [];
+  const evidenceSource = result.source_evidence?.display_name || result.source_evidence?.source_id;
   const evidence = result.source_evidence?.read_at
-    ? `Stand: ${result.source_evidence.read_at}`
+    ? `Quelle: ${evidenceSource || "unbekannt"}\nStand: ${result.source_evidence.read_at}`
     : null;
   const lines = [
     `**NordBrew: ${result.status ?? "VERARBEITET"}**`,
@@ -199,7 +252,50 @@ client.once("ready", async () => {
   await guild.commands.create(reviseCommand.toJSON());
   await guild.commands.create(approveCommand.toJSON());
   await guild.commands.create(commandsCommand.toJSON());
-  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve, commands`);
+  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve, commands; public chat: ${publicChatEnabled ? publicChatChannelIds.join(",") || "keine Channels" : "wartet auf Message Content Intent"}`);
+});
+
+client.on("messageCreate", async (message) => {
+  if (!publicChatEnabled) return;
+  if (!message.inGuild() || message.author.bot) return;
+  if (!publicChatChannelIds.includes(message.channelId)) return;
+  if (!message.mentions.users.has(client.user.id)) return;
+
+  const roleIds = roleIdsFromMessage(message);
+  const allowed = roleIds.some((roleId) => publicChatRoleIds.includes(roleId));
+  if (!allowed) {
+    await message.reply({
+      content: "NordBrew ist in diesem öffentlichen Chat für deine Rolle nicht freigeschaltet.",
+      allowedMentions: { repliedUser: false },
+    });
+    return;
+  }
+
+  const question = message.content
+    .replace(new RegExp(`<@!?${client.user.id}>`, "g"), "")
+    .trim();
+  if (!question) {
+    await message.reply({
+      content: "Bitte stelle eine generische Frage zum NordBrew-Produktkatalog.",
+      allowedMentions: { repliedUser: false },
+    });
+    return;
+  }
+
+  try {
+    await message.channel.sendTyping();
+    const result = await callWorkflow(chatUrl, publicChatEnvelope(message, question));
+    await message.reply({
+      content: renderResult(result),
+      allowedMentions: { repliedUser: false },
+    });
+  } catch (error) {
+    console.error("Public chat request failed:", error.message);
+    await message.reply({
+      content: "NordBrew konnte die öffentliche Wissensabfrage gerade nicht beantworten.",
+      allowedMentions: { repliedUser: false },
+    });
+  }
 });
 
 client.on("interactionCreate", async (interaction) => {

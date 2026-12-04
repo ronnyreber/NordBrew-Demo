@@ -6,6 +6,13 @@
     "conversation": { "conversation_id": "channel-sales", "message_id": "message-001", "thread_id": null },
     "request": { "intent": "ask", "text": "Welche NB Office 50 sind aktuell lieferbar?", "reference": null, "kind": null, "revision": null }
   },
+  "public_catalog_ask": {
+    "version": "1",
+    "source": "discord",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-sales-01", "guild_id": "guild-demo", "role_ids": ["role-sales"] },
+    "conversation": { "conversation_id": "channel-sales", "message_id": "message-public-001", "thread_id": null },
+    "request": { "intent": "ask", "text": "Welche Produkte passen für 25 bis 60 Personen?", "reference": null, "kind": null, "revision": null, "query_type": "catalog_lookup", "source_ids": ["product_catalog"] }
+  },
   "revise": {
     "version": "1",
     "source": "discord",
