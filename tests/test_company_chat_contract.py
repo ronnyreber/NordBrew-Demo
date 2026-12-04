@@ -14,6 +14,8 @@ compose = (ROOT / "docker-compose.yml").read_text()
 assert schema["properties"]["version"]["const"] == "1"
 assert set(schema["required"]) == {"version", "source", "principal", "conversation", "request"}
 assert schema["properties"]["request"]["properties"]["intent"]["enum"] == ["ask", "revise", "approve"]
+assert "query_type" in schema["properties"]["request"]["properties"]
+assert "source_ids" in schema["properties"]["request"]["properties"]
 
 for name, example in examples.items():
     assert example["version"] == "1", name
@@ -34,6 +36,14 @@ assert 'intent: isApprove ? "approve" : "revise"' in adapter
 assert "Antwort war kein JSON" in adapter
 assert "N8N_CHAT_URL" in compose
 assert "N8N_SALES_URL" in compose
+assert "DISCORD_PUBLIC_CHAT_ENABLED" in compose
+assert "DISCORD_PUBLIC_CHAT_CHANNEL_IDS" in compose
+assert "DISCORD_PUBLIC_CHAT_ROLE_IDS" in compose
 assert "x-nordbrew-adapter-secret" in adapter
+assert "messageCreate" in adapter
+assert "MessageContent" in adapter
+assert "product_catalog" in adapter
+assert "publicChatChannelIds" in adapter
+assert "publicChatRoleIds" in adapter
 
 print("company chat contract: PASS")
