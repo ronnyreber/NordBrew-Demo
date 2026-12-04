@@ -61,6 +61,7 @@ services:
       # Entwicklungswerte. Fuer einen echten Betrieb gehoert das wieder auf
       # "true" und der Modellname in eine Konfigurationstabelle.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NORDBREW_OWNER_ALIAS_MAP: "${NORDBREW_OWNER_ALIAS_MAP:-{}}"
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
     ports:

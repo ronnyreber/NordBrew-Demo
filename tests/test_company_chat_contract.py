@@ -30,6 +30,8 @@ assert "roleIdsFromInteraction" in adapter
 assert "source" in adapter and "principal" in adapter
 assert "renderCommands" in adapter
 assert "ephemeral: true" in adapter
+assert 'intent: isApprove ? "approve" : "revise"' in adapter
+assert "Antwort war kein JSON" in adapter
 assert "N8N_CHAT_URL" in compose
 assert "N8N_SALES_URL" in compose
 assert "x-nordbrew-adapter-secret" in adapter

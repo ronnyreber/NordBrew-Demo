@@ -7,6 +7,16 @@
   "service_entitlement": {
     "version": "1",
     "principal": { "provider": "discord", "external_user_id": "discord-user-support-01", "role_key": "customer_service", "team_key": "customer_service" },
-    "query": { "text": "Welche Wartungsleistung hat Vertrag VT-0001?", "source_ids": ["customer_database"], "record": "VT-0001" }
+    "query": { "text": "Welche Wartungsleistung hat Vertrag VT-0001?", "query_type": "service_entitlement", "source_ids": ["customer_database_support"], "record": "VT-0001" }
+  },
+  "open_opportunities": {
+    "version": "1",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-sales-01", "role_key": "sales", "team_key": "sales" },
+    "query": { "text": "Welche Opportunitys müssen wir noch verarbeiten?", "query_type": "open_opportunities", "source_ids": ["customer_database_sales"], "record": null }
+  },
+  "latest_offer": {
+    "version": "1",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-teamlead-01", "role_key": "teamlead_sales", "team_key": "sales" },
+    "query": { "text": "Was ist der aktuelle Stand des letzten Angebots für OP-0001?", "query_type": "offer_status", "source_ids": ["customer_database_sales"], "record": "OP-0001" }
   }
 }

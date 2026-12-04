@@ -49,7 +49,7 @@ const askCommand = new SlashCommandBuilder()
 
 const reviseCommand = new SlashCommandBuilder()
   .setName("nb-revise")
-  .setDescription("Erstellt eine neue Entwurfsrevision")
+  .setDescription("Löst nach Änderungen in Google Sheets eine Entwurfsrevision aus")
   .addStringOption((option) => option.setName("kind").setDescription("Entwurfstyp").setRequired(true).addChoices(
     { name: "Angebot", value: "offer" },
     { name: "Vertrag", value: "contract" },
@@ -102,8 +102,8 @@ function renderCommands() {
     `\`/commands\` — diese Hilfe anzeigen`,
     `\`/${commandName} resource action [record]\` — Rollen- und Datensatzberechtigung prüfen`,
     "  Aktionen: `read`, `create`, `update`, `approve`, `execute`",
-    "`/nb-ask question` — freigegebenes Unternehmenswissen abfragen",
-    "`/nb-revise kind reference revision changes` — Angebots- oder Vertragsentwurf revidieren",
+    "`/nb-ask question` — Produkt-, Pipeline-, Opportunity-, Angebots- und Vertragswissen abfragen",
+    "`/nb-revise kind reference revision changes` — nach Sheets-Änderungen den Revisionsworkflow auslösen",
     "`/nb-approve kind reference revision` — aktuelle Revision verbindlich freigeben",
     "  `kind`: `offer` oder `contract`",
     "",
@@ -136,10 +136,32 @@ function chatEnvelope(interaction, request) {
 
 function renderResult(result) {
   if (result.decision) return renderDecision(result);
+  const links = Array.isArray(result.links)
+    ? result.links
+      .filter((link) => link?.url && link?.label)
+      .slice(0, 3)
+      .map((link) => `${link.label}: ${link.url}`)
+    : [];
+  const records = Array.isArray(result.records)
+    ? result.records
+      .slice(0, 12)
+      .map((record) => {
+        const reference = record.reference || record.opportunity_id || record.angebot_id || record.vertrag_id;
+        const label = record.title || record.name || record.firma || record.display_name || record.status;
+        return reference && label ? `- ${reference}: ${label}` : null;
+      })
+      .filter(Boolean)
+    : [];
+  const evidence = result.source_evidence?.read_at
+    ? `Stand: ${result.source_evidence.read_at}`
+    : null;
   const lines = [
     `**NordBrew: ${result.status ?? "VERARBEITET"}**`,
     result.answer ? `Antwort: ${result.answer}` : null,
     result.message ? result.message : null,
+    records.length ? `Treffer:\n${records.join("\n")}` : null,
+    links.length ? `Links:\n${links.join("\n")}` : null,
+    evidence,
     result.reference ? `Vorgang: \`${result.reference}\`` : null,
     result.revision ? `Revision: ${result.revision}` : null,
     result.sources?.length ? `Quellen: ${result.sources.map((source) => source.display_name || source.source_id).join(", ")}` : null,
@@ -159,7 +181,13 @@ async function callWorkflow(url, payload) {
     },
     body: JSON.stringify(payload),
   });
-  const result = await response.json();
+  const body = await response.text();
+  let result;
+  try {
+    result = body ? JSON.parse(body) : {};
+  } catch {
+    throw new Error(`n8n HTTP ${response.status}: Antwort war kein JSON`);
+  }
   if (!response.ok) throw new Error(`n8n HTTP ${response.status}`);
   return result;
 }

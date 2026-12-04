@@ -39,6 +39,9 @@ INSERT INTO knowledge.source_registry
     (source_id, display_name, source_kind, department, classification, allowed_roles, public_fields, current_version)
 VALUES
     ('customer_database', 'NordBrew – Kundendatenbank', 'sheet', 'sales', 'restricted', ARRAY['ceo', 'teamlead_sales', 'sales', 'customer_service'], ARRAY[]::TEXT[], 'sheet-current'),
+    ('customer_database_sales', 'NordBrew – Kundendatenbank / Sales-Sicht', 'sheet', 'sales', 'restricted', ARRAY['ceo', 'teamlead_sales', 'sales'], ARRAY['account_id', 'firma', 'status', 'owner', 'opportunity_id', 'phase', 'angebot_id', 'revision', 'freigabe_status', 'dokument_link', 'pdf_link'], 'sheet-current'),
+    ('customer_database_support', 'NordBrew – Kundendatenbank / Kundendienst-Sicht', 'sheet', 'customer_service', 'restricted', ARRAY['ceo', 'teamlead_customer_service', 'customer_service'], ARRAY['account_id', 'firma', 'kontakt_id', 'vertrag_id', 'service_paket', 'status', 'ticket_id', 'prioritaet'], 'sheet-current'),
+    ('customer_database_service', 'NordBrew – Kundendatenbank / Service-Sicht', 'sheet', 'service', 'restricted', ARRAY['ceo', 'teamlead_customer_service', 'service_tech'], ARRAY['account_id', 'geraet_id', 'vertrag_id', 'modell', 'standort', 'naechste_wartung', 'ticket_id', 'status'], 'sheet-current'),
     ('product_catalog', 'NordBrew – Produktkatalog', 'sheet', 'sales', 'internal', ARRAY['ceo', 'teamlead_sales', 'sales', 'purchasing'], ARRAY['product_id', 'name', 'category', 'rental_price', 'availability'], 'sheet-current'),
     ('inventory', 'NordBrew – Lagerbestand', 'sheet', 'purchasing', 'internal', ARRAY['ceo', 'teamlead_sales', 'purchasing', 'sales'], ARRAY['product_id', 'available'], 'sheet-current'),
     ('supplier_purchase', 'NordBrew – Lieferanten und Einkauf', 'sheet', 'purchasing', 'restricted', ARRAY['ceo', 'purchasing'], ARRAY[]::TEXT[], 'sheet-current'),
