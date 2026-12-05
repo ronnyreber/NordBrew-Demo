@@ -52,15 +52,24 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 - **Audit:** Jeder Durchlauf schreibt ein Ereignis mit Dienstkonto `dienstkonto-lead-intake`, Ressource `leads`, Aktion `create` und den vergebenen Kennungen in `metadata`.
 - **Kein Sprachmodell.** Das Formular liefert strukturierte Felder; Zuordnung und Empfehlung sind Regeln.
 
-## Voraussetzungen
+## Status und Abnahmegates (Readback 2026-12-05)
 
-1. **Google-Dienstkonto.** Der Workflow nutzt die Credential `NordBrew Google Dienstkonto` vom Typ Service Account. Sie ist noch nicht angelegt. Der Drive-Ordner „NordBrew KI Demo“ muss für die Dienstkonto-Adresse freigegeben sein, mit Schreibrecht auf die Kundendatenbank.
-2. **Webhook-Token.** Die Website schickt `X-NordBrew-Token`, wenn `NORDBREW_LEAD_WEBHOOK_TOKEN` gesetzt ist. Die passende Header-Auth am Webhook-Knoten fehlt noch.
-3. **PostgreSQL-Credential** `NordBrew PostgreSQL` ist vorhanden und wurde dem Audit-Knoten automatisch zugeordnet.
+Der NordBrew-Compose-Stack läuft lokal; n8n antwortet auf `127.0.0.1:4269/healthz`
+mit HTTP 200 und PostgreSQL ist healthy. Die Workflow-Definition ist im Repository
+vorhanden und JSON-syntaktisch lesbar. Nicht erneut bestätigt wurden in diesem
+Readback: die tatsächliche Credential-Auflösung, der Webhook-Token, Google-Sheet-
+und Drive-Zugriff sowie ein aktueller sichtbarer Discord-Durchlauf.
 
-Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt deshalb als Entwurf in n8n und ist nicht veröffentlicht.
+Vor einer externen Demo bleiben deshalb diese Gates:
 
-## Erster Durchlauf
+1. **Google-Dienstkonto und Berechtigungen** auf den relevanten Sheets-/Drive-Ordnern.
+2. **Webhook-Token** und Header-Auth am Webhook-Knoten.
+3. **PostgreSQL-Credential** und korrekte Zuordnung im aktuellen n8n-Checkout.
+4. Sichtbare End-to-End-Abnahme mit synthetischem Lead, Audit-Ereignis, Datenbankstatus und Discord-Nachricht.
+
+## Erster Durchlauf (historischer Nachweis)
+
+Die folgenden Ergebnisse stammen vom 25./26. November 2026 und sind kein aktueller Live-Readback:
 
 Am 25. November 2026 durchgespielt, mit der fiktiven Kiez Kaffee Kontor GmbH: Account `AC-0121`, Kontakt `KT-0293` und Opportunity `OP-0027` wurden angelegt, das Eingangsprotokoll steht auf `verarbeitet`, das Audit-Log hat den Eintrag, und die Meldung erschien im Discord-Kanal. Zuständig wurde `r.pawlak` — die Person mit den wenigsten Accounts.
 
