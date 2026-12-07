@@ -52,9 +52,14 @@ Stand: 27. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
   5. Jede Entscheidung schreibt ein Ereignis nach `governance.audit_events`, mit Rolle, Datensatz, Revision und Begründung.
 
 - [ ] T-19: Standortbezug im Datenmodell nachziehen. Am 7. Dezember 2026 wurden die Standorte im Blatt `Accounts` zu eigenen Zeilen mit eigener `account_id` und einer gemeinsamen `customer_id` (specs.md Abschnitt 2.4). Die abhängigen Stellen fehlen noch. @Ronny @Claude
-  1. `lead-intake` schreibt Accounts über eine Feldzuordnung nach Spaltennamen. `customer_id` fehlt dort und bleibt bei neuen Leads leer; `standorte` wird mit der festen 1 beschrieben und überschreibt damit in der neuen Zeile die Formel. Beide Felder müssen angepasst werden: Kundennummer fortschreiben wie `account_id`, `standorte` nicht mehr schreiben.
+  1. ~~`lead-intake` schreibt `customer_id` nicht mit und beschreibt `standorte` mit der festen 1.~~ Erledigt am 7. Dezember 2026: Die Kundennummer wird wie die `account_id` fortgeschrieben, `standorte` wird nicht mehr geschrieben, und der Formelbereich der Spalte reicht jetzt bis zur letzten Zeile des Blattes, sodass eine angehängte Zeile mitgezählt wird.
   2. Geräte und Verträge mehrstandortiger Kunden zeigen weiterhin auf die `account_id` des Hauptstandorts, obwohl das Gerät physisch an einem Standort steht. Das Feld `standort` im Blatt `Geräte` enthält nur einen Ortsnamen und trägt die Zuordnung nicht. Zu entscheiden ist, ob die `account_id` je Gerät auf die Standortzeile umgezogen wird — das betrifft auch die Technikerplanung von UC-16.
   3. Die Mengenregel von UC-04 zählt seither über `customer_id`. Beim Bau des Workflows ist das zu prüfen, damit ein Angebot nicht die Standortzahl einer einzelnen Zeile verwendet.
+
+- [ ] T-21: Lead-Qualifizierung absichern und nachweisen. Der optionale Qualifizierungsschritt des Lead-Eingangs läuft seit dem 7. Dezember 2026 (specs.md Abschnitt 2.4, [lead-intake.md](lead-intake.md)). Drei Punkte fehlen. @Ronny @Claude
+  1. Sie schreibt kein Audit-Ereignis, obwohl sie Zeilen in der Kundendatenbank anlegt. Nach `governance.audit_events` gehört ein Eintrag mit der Quellseite und den vergebenen Kennungen.
+  2. Getestet ist bisher nur die Prüflogik mit nachgestellten Seiten und Modellantworten. Ein Durchlauf gegen eine echte Website fehlt, weil der Demo-Datenbestand nur Adressen auf `.example` führt. Dafür braucht es eine erreichbare Testseite mit mehreren Standorten.
+  3. Zu entscheiden ist, ob der Schritt auch bei einem bekannten Account laufen soll. Heute läuft er nur bei einem neu angelegten.
 
 - [x] T-20: Unternehmenswebsite in den Accounts speichern. Entschieden und erledigt am 7. Dezember 2026: eine eigene Spalte `webseite` zwischen `land` und `owner`, nicht ein Eintrag in `notiz`, weil die Angabe sonst nicht auswertbar wäre. Der Bestand ist aus der E-Mail-Domain des ersten Kontakts abgeleitet, der Lead-Eingang schreibt die Angabe aus dem Formular mit. @Ronny
 
