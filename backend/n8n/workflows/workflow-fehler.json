@@ -1,0 +1,58 @@
+{
+  "id": "BoQ0fZWYvmbyz0Pb",
+  "name": "NordBrew · Workflow-Fehler melden v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "4c124517-ece6-4412-aa41-ae84effb671c",
+      "name": "Fehler empfangen",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.workflow_runs (execution_id, workflow_id, workflow_name, status, mode, failed_node, error_message, error_log) SELECT $1::bigint, $2, $3, 'failed', NULLIF($4, ''), NULLIF($5, ''), NULLIF($6, ''), $7::jsonb WHERE $1::bigint IS NOT NULL ON CONFLICT (execution_id) DO UPDATE SET status = 'failed', failed_node = COALESCE(EXCLUDED.failed_node, governance.workflow_runs.failed_node), error_message = COALESCE(EXCLUDED.error_message, governance.workflow_runs.error_message), error_log = COALESCE(EXCLUDED.error_log, governance.workflow_runs.error_log), updated_at = now() RETURNING execution_id;",
+        "options": {
+          "queryReplacement": "={{ [ $json.execution?.id ?? null, $json.workflow?.id ?? '', $json.workflow?.name ?? '', $json.execution?.mode ?? '', $json.execution?.lastNodeExecuted ?? '', ($json.execution?.error?.message ?? '').slice(0, 1000), JSON.stringify({ message: $json.execution?.error?.message ?? null, name: $json.execution?.error?.name ?? null, node: $json.execution?.error?.node?.name ?? $json.execution?.lastNodeExecuted ?? null, url: $json.execution?.url ?? null, stack: ($json.execution?.error?.stack ?? '').slice(0, 2000) }) ] }}"
+        }
+      },
+      "id": "4e4a9ba4-5161-44fb-a31b-e4c17eda1f18",
+      "name": "Lauf protokollieren",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [224, 0],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "guildId": { "__rl": true, "value": "demo-discord-1e1d06bd", "mode": "id" },
+        "channelId": { "__rl": true, "value": "demo-discord-a68dd680", "mode": "id" },
+        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + (t.execution?.error?.message ?? 'keine Meldung').slice(0, 300)]; if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
+        "options": {}
+      },
+      "id": "c32fdd5e-6c87-47bf-a097-145c963e6462",
+      "name": "Fehler nach ci melden",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [448, 0],
+      "credentials": {
+        "discordBotApi": { "id": "demo-discordBotApi", "name": "NordBrew Lead Bot" }
+      }
+    }
+  ],
+  "connections": {
+    "Fehler empfangen": { "main": [[{ "node": "Lauf protokollieren", "type": "main", "index": 0 }]] },
+    "Lauf protokollieren": { "main": [[{ "node": "Fehler nach ci melden", "type": "main", "index": 0 }]] }
+  }
+}
