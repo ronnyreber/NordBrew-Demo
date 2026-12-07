@@ -79,6 +79,8 @@ Eingetragen ist er seit dem 7. Dezember 2026 bei allen Fachworkflows:
 
 Die drei älteren Workflows waren zunächst nicht erreichbar, weil ihnen der Schalter `availableInMCP` fehlte — sie entstanden, bevor es die MCP-Freigabe je Workflow gab. Ronny hat sie am 7. Dezember 2026 in n8n freigegeben, danach war der Eintrag eine Sache von drei Aufrufen. Die E-Mail-Triage hat den Eintrag ebenfalls, er greift, sobald der Workflow aktiv ist.
 
+Der Eintrag steht auch in den exportierten Workflow-Dateien unter `backend/n8n/workflows/` (`settings.errorWorkflow`). Das ist nicht Zierde: `bootstrap-phase1.sh` importiert `knowledge-query.json` und `sales-process.json` bei jedem Bootstrap, und ohne den Eintrag in der Datei wäre die Einstellung nach einem Neuaufsetzen wieder weg.
+
 Ohne Eintrag bleiben: `NordBrew · Workflow-Fehler melden v1` selbst, damit er sich nicht selbst aufruft, und die archivierten Test- und Hilfsworkflows. Der Error Trigger feuert ohnehin nur bei Produktionsausführungen, nicht bei einem manuellen Testlauf im Editor.
 
 ## Der Erfassungslauf
