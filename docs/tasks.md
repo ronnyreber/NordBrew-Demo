@@ -51,6 +51,11 @@ Stand: 27. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
   4. Discord-Benachrichtigung der Freigabeanfrage an die Teamleitung Sales oder die Geschäftsführung, mit Angebotsnummer, Revision, Rabatt und Regel (Anmerkung von Ronny am Prozessbild, 4. Dezember 2026). Ohne sie wartet die Freigabe in der Tabelle, bis jemand nachsieht. Kanal und Adapter existieren bereits für die Lead-Benachrichtigung.
   5. Jede Entscheidung schreibt ein Ereignis nach `governance.audit_events`, mit Rolle, Datensatz, Revision und Begründung.
 
+- [ ] T-19: Standortbezug im Datenmodell nachziehen. Am 7. Dezember 2026 wurden die Standorte im Blatt `Accounts` zu eigenen Zeilen mit eigener `account_id` und einer gemeinsamen `kunde_nr` (specs.md Abschnitt 2.4). Die abhängigen Stellen fehlen noch. @Ronny @Claude
+  1. `lead-intake` schreibt Accounts über eine Feldzuordnung nach Spaltennamen. `kunde_nr` fehlt dort und bleibt bei neuen Leads leer; `standorte` wird mit der festen 1 beschrieben und überschreibt damit in der neuen Zeile die Formel. Beide Felder müssen angepasst werden: Kundennummer fortschreiben wie `account_id`, `standorte` nicht mehr schreiben.
+  2. Geräte und Verträge mehrstandortiger Kunden zeigen weiterhin auf die `account_id` des Hauptstandorts, obwohl das Gerät physisch an einem Standort steht. Das Feld `standort` im Blatt `Geräte` enthält nur einen Ortsnamen und trägt die Zuordnung nicht. Zu entscheiden ist, ob die `account_id` je Gerät auf die Standortzeile umgezogen wird — das betrifft auch die Technikerplanung von UC-16.
+  3. Die Mengenregel von UC-04 zählt seither über `kunde_nr`. Beim Bau des Workflows ist das zu prüfen, damit ein Angebot nicht die Standortzahl einer einzelnen Zeile verwendet.
+
 Die Use-Cases sind seit dem 24. November 2026 nach Priorität gruppiert (specs.md Abschnitt 5). Aufgaben für die Umsetzung der einzelnen Use-Cases werden beim jeweiligen Start aufgenommen; der geplante Ausbauumfang steht in den Phasen weiter unten.
 
 ## Phasen und Abnahmekriterien
