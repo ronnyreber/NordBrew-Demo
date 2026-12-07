@@ -106,6 +106,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | merged | discord-im-prozessbild | `feature/discord-im-prozessbild` | Claude | `docs/specs.md`, `docs/tasks.md` | 2026-12-04 | Discord-Benachrichtigungen im Prozessbild nachziehen |
 | merged | zustaendigkeiten-uc04 | `feature/zustaendigkeiten-uc04` | Claude | `docs/tasks.md` | 2026-12-04 | Aufteilung UC-04 und Freigabelogik festhalten |
 | merged | standorte-im-datenmodell | `feature/standorte-im-datenmodell` | Claude | `docs/specs.md`, `docs/tasks.md` | 2026-12-07 | Standortzeilen, Kundennummer und abgeleitete Standortzahl dokumentieren |
+| active | customer-id-als-spalte-a | `feature/customer-id-als-spalte-a` | Claude | `docs/specs.md`, `docs/tasks.md`, `.claude/launch.json` | 2026-12-07 | Kundennummer als customer_id in Spalte A dokumentieren |
 | released | n8n-node-version-fix | `feature/data-model-and-compliance-integration` | Codex | `backend/n8n/workflows/lead-intake.json`, `backend/n8n/workflows/sales-triage.json` | 2026-11-30 | Webhook- und PostgreSQL-Nodes an die in n8n 2.22.5 verfügbaren Versionen anpassen |
 | released | intake-schema-bootstrap | `feature/data-model-and-compliance-integration` | Codex | `docker-compose.yml`, `backend/admin/db/03-intake.sql`, `backend/admin/db/04-triage.sql` | 2026-11-30 | Intake- und Triage-Schemas bei neuen Compose-Volumes reproduzierbar initialisieren |
 ## Statuswerte
