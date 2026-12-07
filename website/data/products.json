@@ -10,7 +10,7 @@
     "productId": "PR-020",
     "name": "Wartungsvertrag",
     "pricePerMachineAndMonth": 39.0,
-    "termMonths": 12,
+    "termMonths": 36,
     "scope": "Quartalsweise Wartung mit Reinigung und Kalibrierung sowie eine kostenfreie Reparatur je Vertragsjahr."
   },
   "machines": [
