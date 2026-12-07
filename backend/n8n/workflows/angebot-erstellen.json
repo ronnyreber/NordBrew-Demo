@@ -1169,50 +1169,6 @@
           "name": "NordBrew Vertrieb Service Account"
         }
       }
-    },
-    {
-      "id": "f392e439-2f49-49c6-a7db-f6cf5fdde49e",
-      "name": "Probelauf",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        -220,
-        200
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "weeks",
-              "weeksInterval": 52
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "7e236720-2d3d-473b-aae2-5788b3059719",
-      "name": "Vorgang vorgeben",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        -60,
-        200
-      ],
-      "parameters": {
-        "mode": "manual",
-        "assignments": {
-          "assignments": [
-            {
-              "id": "op",
-              "name": "opportunity_id",
-              "value": "OP-0002",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      }
     }
   ],
   "connections": {
@@ -1485,28 +1441,6 @@
         [
           {
             "node": "Positionen lesen",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Probelauf": {
-      "main": [
-        [
-          {
-            "node": "Vorgang vorgeben",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Vorgang vorgeben": {
-      "main": [
-        [
-          {
-            "node": "Opportunity lesen",
             "type": "main",
             "index": 0
           }

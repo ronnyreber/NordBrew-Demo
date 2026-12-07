@@ -2,7 +2,7 @@
 
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
-Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über OP-0002.
+Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 26 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über OP-0002, damals noch über den Probelauf-Zweig.
 
 ## Ablauf
 
@@ -25,7 +25,7 @@ Die Benutzergeschichte dazu, von Ronny am 7. Dezember 2026: *Als Sales-Mitarbeit
 ## Festlegungen
 
 - **Nur der Status löst aus.** Der Google-Sheets-Trigger beobachtet allein die Spalte `phase` (`options.columnsToWatch`). Eine Änderung an einer Position, am Auftragswert oder an der Notiz löst nichts aus. Entscheidung von Ronny am 7. Dezember 2026 gegen die Zeitplan-Abfrage, die specs.md ursprünglich vorsah.
-- **Der Workflow liest die Zeile selbst.** Nach dem Filter holt `Opportunity lesen` die Zeile erneut aus dem Blatt, statt der Trigger-Nutzlast zu vertrauen. Das kostet einen Lesezugriff und bringt zwei Dinge: Der Ablauf hängt nicht am Format des Triggers, und er lässt sich ohne Statuswechsel anstoßen — ohne diese Trennung wäre der Workflow nur über eine echte Tabellenänderung testbar.
+- **Der Workflow liest die Zeile selbst.** Nach dem Filter holt `Opportunity lesen` die Zeile erneut aus dem Blatt, statt der Trigger-Nutzlast zu vertrauen. Das kostet einen Lesezugriff, hält den Ablauf aber unabhängig vom Format der Trigger-Nutzlast. Solange der Probelauf-Zweig bestand, war das außerdem die Voraussetzung dafür, den Workflow ohne Statuswechsel anstoßen zu können.
 - **Das Umsetzen der Phase ist die Idempotenzsicherung.** Am Ende steht `Angebot erstellt`; ein zweiter Lauf findet den Vorgang nicht mehr. Bleibt die Phase stehen, ist das Angebot nicht fertig geworden. Weil der Workflow selbst in die beobachtete Spalte schreibt, löst er den Trigger erneut aus — der Filter auf `Angebot angefordert` fängt das ab.
 - **Eine Zeile je Revision.** Entscheidung von Ronny am 7. Dezember 2026: Setzt der Vertrieb die Phase nach Änderungen erneut auf `Angebot angefordert`, bleibt die `angebot_id` und `revision_id` zählt um eins hoch; `Angebote` bekommt eine weitere Zeile. Damit ist `angebot_id` kein eindeutiger Schlüssel mehr, deshalb trägt `Angebotspositionen` seit demselben Tag die Spalte `revision_id`. Die Historie bleibt lesbar, auch die der alten Dokumente und PDFs.
 - **Mengen und Produkte kommen aus den Positionen.** Die Ableitung aus der Mitarbeiterzahl, die specs.md für UC-04 beschrieb, ist mit den Pipelinepositionen vom 7. Dezember 2026 Sache des Lead-Eingangs. Der Angebotsworkflow rechnet nichts aus, er überträgt: `produkt_id`, `produkt`, `menge`, `einheit`, `einzelpreis_netto`, `preis_gueltig_ab`, `position_netto`, `art` und `laufzeit_monate`.
@@ -76,7 +76,7 @@ Am 7. Dezember 2026 mit einem Probelauf über OP-0002 (BarnimPartner GmbH, drei 
 | Phase | OP-0002 auf `Angebot erstellt`, `wert_netto` 30.912,00 € |
 | Audit | ein Ereignis in `governance.audit_events` mit Dokument-, PDF- und Vorlagenversion |
 
-Der Probelauf-Zweig (`Probelauf` → `Vorgang vorgeben`) hängt am selben `Opportunity lesen` wie der Trigger-Zweig. Er gehört vor dem nächsten Einsatz entfernt oder auf eine bewusste Auswahl umgestellt; sein Zeitplan steht auf 52 Wochen, damit er nicht von sich aus läuft.
+Dieser Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vorgeben`), der die Opportunity fest vorgab und am selben `Opportunity lesen` hing. Entscheidung von Ronny am 7. Dezember 2026: Der Zweig ist entfernt, der Workflow hat jetzt 26 Knoten und einen einzigen Einstieg über den Statuswechsel. Ein erneuter Test heißt damit: im Blatt `Pipeline` die Phase auf `Angebot angefordert` setzen und eine Minute warten. Das legt eine weitere Revision an.
 
 ## Offene Punkte
 
