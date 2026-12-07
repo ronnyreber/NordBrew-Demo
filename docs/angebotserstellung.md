@@ -2,7 +2,7 @@
 
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
-Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 26 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über OP-0002, damals noch über den Probelauf-Zweig.
+Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 26 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über den inzwischen entfernten Probelauf-Zweig und mit Lauf 98 über einen echten Statuswechsel im Blatt.
 
 ## Ablauf
 
@@ -76,7 +76,19 @@ Am 7. Dezember 2026 mit einem Probelauf über OP-0002 (BarnimPartner GmbH, drei 
 | Phase | OP-0002 auf `Angebot erstellt`, `wert_netto` 30.912,00 € |
 | Audit | ein Ereignis in `governance.audit_events` mit Dokument-, PDF- und Vorlagenversion |
 
-Dieser Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vorgeben`), der die Opportunity fest vorgab und am selben `Opportunity lesen` hing. Entscheidung von Ronny am 7. Dezember 2026: Der Zweig ist entfernt, der Workflow hat jetzt 26 Knoten und einen einzigen Einstieg über den Statuswechsel. Ein erneuter Test heißt damit: im Blatt `Pipeline` die Phase auf `Angebot angefordert` setzen und eine Minute warten. Das legt eine weitere Revision an.
+Am 7. Dezember 2026 kam der zweite Nachweis dazu, diesmal über den echten Weg: die Phase von OP-0002 im Blatt auf `Angebot angefordert` gesetzt, ohne weiteres Zutun.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Auslösung | Lauf 98 startete rund eine Minute nach der Änderung, Dauer 25 Sekunden |
+| Revision | zweite Zeile zu AN-0002 mit `revision_id` 2, eigenes Dokument und eigene PDF |
+| Positionen | AP-0005 und AP-0006 mit `revision_id` 2; die Zeilen der Revision 1 bleiben unberührt |
+| Rückschlag des Triggers | Lauf 99, vom Filter in 0,03 Sekunden beendet — das Zurückschreiben der Phase löst den Trigger erneut aus, erzeugt aber kein zweites Angebot |
+| Audit | zweites Ereignis mit Revision 2 und Vorlagenversion `v1.0` |
+
+Damit ist auch die Idempotenzsicherung belegt: Der Workflow schreibt in die Spalte, die er beobachtet, und fängt sich selbst ab.
+
+Der erste Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vorgeben`), der die Opportunity fest vorgab und am selben `Opportunity lesen` hing. Entscheidung von Ronny am 7. Dezember 2026: Der Zweig ist entfernt, der Workflow hat jetzt 26 Knoten und einen einzigen Einstieg über den Statuswechsel. Ein erneuter Test heißt damit: im Blatt `Pipeline` die Phase auf `Angebot angefordert` setzen und eine Minute warten. Das legt eine weitere Revision an.
 
 ## Offene Punkte
 
