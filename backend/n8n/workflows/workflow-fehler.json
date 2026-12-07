@@ -38,7 +38,7 @@
         "operation": "send",
         "guildId": { "__rl": true, "value": "demo-discord-1e1d06bd", "mode": "id" },
         "channelId": { "__rl": true, "value": "demo-discord-a68dd680", "mode": "id" },
-        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + (t.execution?.error?.message ?? 'keine Meldung').slice(0, 300)]; if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
+        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + (t.execution?.error?.message ?? 'keine Meldung').slice(0, 1000)]; if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
         "options": {}
       },
       "id": "c32fdd5e-6c87-47bf-a097-145c963e6462",
