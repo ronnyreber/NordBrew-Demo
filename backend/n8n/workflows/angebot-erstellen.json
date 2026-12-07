@@ -6,20 +6,12 @@
     "executionOrder": "v1",
     "availableInMCP": true,
     "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
-    "timezone": "Europe/Berlin"
+    "timezone": "Europe/Berlin",
+    "binaryMode": "separate"
   },
   "nodes": [
     {
-      "id": "bc61fcd1-e525-45f4-9a5b-ce0caec09c87",
-      "name": "Statuswechsel erkennen",
-      "type": "n8n-nodes-base.googleSheetsTrigger",
-      "typeVersion": 1,
-      "position": [
-        -220,
-        0
-      ],
       "parameters": {
-        "authentication": "serviceAccount",
         "pollTimes": {
           "item": [
             {
@@ -27,6 +19,7 @@
             }
           ]
         },
+        "authentication": "serviceAccount",
         "documentId": {
           "__rl": true,
           "mode": "id",
@@ -40,13 +33,20 @@
           "cachedResultName": "Pipeline"
         },
         "event": "rowUpdate",
-        "includeInOutput": "new",
         "options": {
           "columnsToWatch": [
             "phase"
           ]
         }
       },
+      "id": "bc61fcd1-e525-45f4-9a5b-ce0caec09c87",
+      "name": "Statuswechsel erkennen",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -96
+      ],
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
@@ -55,14 +55,6 @@
       }
     },
     {
-      "id": "c9e62c3e-355b-4827-803f-39535dc9854e",
-      "name": "Angebot angefordert?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        0,
-        0
-      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -83,18 +75,19 @@
             }
           ],
           "combinator": "and"
-        }
-      }
+        },
+        "options": {}
+      },
+      "id": "c9e62c3e-355b-4827-803f-39535dc9854e",
+      "name": "Angebot angefordert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        -96
+      ]
     },
     {
-      "id": "aeea3555-fce6-4343-ae26-95ee01e614c1",
-      "name": "Positionen lesen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        220,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "documentId": {
@@ -116,9 +109,16 @@
             }
           ]
         },
-        "combineFilters": "AND",
         "options": {}
       },
+      "id": "aeea3555-fce6-4343-ae26-95ee01e614c1",
+      "name": "Positionen lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -96
+      ],
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
@@ -127,14 +127,6 @@
       }
     },
     {
-      "id": "fc33c0ec-71e0-40b2-b4a6-d11000753c5f",
-      "name": "Account lesen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        440,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "documentId": {
@@ -156,28 +148,27 @@
             }
           ]
         },
-        "combineFilters": "AND",
         "options": {
           "returnFirstMatch": true
         }
       },
+      "id": "fc33c0ec-71e0-40b2-b4a6-d11000753c5f",
+      "name": "Account lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        -96
+      ],
+      "executeOnce": true,
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
           "name": "NordBrew Vertrieb Service Account"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
-      "id": "96f26883-896f-4363-b82c-905f439bdbfd",
-      "name": "Kontakt lesen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        660,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "documentId": {
@@ -199,26 +190,25 @@
             }
           ]
         },
-        "combineFilters": "AND",
         "options": {}
       },
+      "id": "96f26883-896f-4363-b82c-905f439bdbfd",
+      "name": "Kontakt lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        -96
+      ],
+      "executeOnce": true,
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
           "name": "NordBrew Vertrieb Service Account"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
-      "id": "e8eac4c4-35cf-4fb2-986e-c28fe4b1f8aa",
-      "name": "Angebote lesen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        880,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "documentId": {
@@ -232,43 +222,40 @@
           "mode": "name",
           "value": "Angebote"
         },
-        "combineFilters": "AND",
         "options": {}
       },
+      "id": "e8eac4c4-35cf-4fb2-986e-c28fe4b1f8aa",
+      "name": "Angebote lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1184,
+        -96
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
           "name": "NordBrew Vertrieb Service Account"
         }
-      },
-      "executeOnce": true,
-      "alwaysOutputData": true
+      }
     },
     {
+      "parameters": {
+        "jsCode": "// Legt Angebotsnummer, Revision, Summen, Platzhalterwerte und Positionszeilen fest.\n// Keine Preisrechnung aus Freitext: alle Zahlen kommen aus den Pipelinepositionen.\n\nconst vorgang = $('Opportunity lesen').first().json;\nconst positionenRoh = $('Positionen lesen').all().map(function (i) { return i.json; }).filter(function (p) { return p && p.position_id; });\nconst account = $('Account lesen').first().json;\nconst kontakteAlle = $('Kontakt lesen').all().map(function (i) { return i.json; }).filter(function (k) { return k && k.kontakt_id; });\nconst angeboteAlle = $('Angebote lesen').all().map(function (i) { return i.json; }).filter(function (a) { return a && a.angebot_id; });\nconst angebotspositionenAlle = $('Angebotspositionen lesen').all().map(function (i) { return i.json; }).filter(function (p) { return p && p.position_id; });\n\nif (positionenRoh.length === 0) {\n  throw new Error('Keine Pipelinepositionen zu ' + vorgang.opportunity_id + '. Ohne Positionen entsteht kein Angebot.');\n}\n\n// Zahlen aus den deutschen Textwerten der Tabelle.\nfunction zahl(wert) {\n  if (wert === null || wert === undefined || wert === '') { return 0; }\n  if (typeof wert === 'number') { return wert; }\n  const roh = String(wert).replace(/[^0-9,.-]/g, '').replace(/\\./g, '').replace(',', '.');\n  const n = Number(roh);\n  return Number.isFinite(n) ? n : 0;\n}\nfunction euro(n) {\n  return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';\n}\nfunction nummer(kennung) {\n  const teile = String(kennung || '').split('-');\n  const n = Number(teile[teile.length - 1]);\n  return Number.isFinite(n) ? n : 0;\n}\nfunction kennung(prefix, n) {\n  return prefix + '-' + String(n).padStart(4, '0');\n}\n\n// Zustaendige. Es gibt kein Blatt Mitarbeitende; die Zuordnung steht deshalb hier.\nconst zustaendige = {\n  's.mertens': { name: 'Sarah Mertens', rolle: 'Sales', email: 's.mertens@nordbrew-demo.example', telefon: '+49 30 5550 1183' },\n  'k.dohm': { name: 'Kai Dohm', rolle: 'Sales', email: 'k.dohm@nordbrew-demo.example', telefon: '+49 30 5550 1184' },\n  't.ebner': { name: 'Tilda Ebner', rolle: 'Sales', email: 't.ebner@nordbrew-demo.example', telefon: '+49 30 5550 1185' },\n  'n.steiner': { name: 'Nils Steiner', rolle: 'Teamleitung Sales', email: 'n.steiner@nordbrew-demo.example', telefon: '+49 30 5550 1181' },\n  'r.pawlak': { name: 'Rike Pawlak', rolle: 'Sales', email: 'r.pawlak@nordbrew-demo.example', telefon: '+49 30 5550 1186' }\n};\nconst ownerKuerzel = String(vorgang.owner || account.owner || '').trim();\nconst owner = zustaendige[ownerKuerzel] || { name: ownerKuerzel || 'NordBrew Vertrieb', rolle: 'Sales', email: 'vertrieb@nordbrew.example', telefon: '+49 30 5550 1180' };\n\n// Hauptkontakt, sonst der erste Kontakt des Accounts.\nconst hauptkontakt = kontakteAlle.filter(function (k) { return String(k.hauptkontakt).toLowerCase() === 'ja' || String(k.hauptkontakt).toLowerCase() === 'true'; })[0] || kontakteAlle[0];\nif (!hauptkontakt) {\n  throw new Error('Kein Kontakt zu ' + vorgang.account_id + '. Ohne Empfänger entsteht kein Angebot.');\n}\n\n// Angebotsnummer und Revision: dieselbe Nummer, naechste Revision.\nconst eigene = angeboteAlle.filter(function (a) { return a.opportunity_id === vorgang.opportunity_id; });\nlet angebotId = '';\nlet revision = 1;\nif (eigene.length > 0) {\n  angebotId = eigene[0].angebot_id;\n  let hoechste = 0;\n  eigene.forEach(function (a) { const r = zahl(a.revision_id); if (r > hoechste) { hoechste = r; } });\n  revision = hoechste + 1;\n} else {\n  let hoechsteNummer = 0;\n  angeboteAlle.forEach(function (a) { const n = nummer(a.angebot_id); if (n > hoechsteNummer) { hoechsteNummer = n; } });\n  angebotId = kennung('AN', hoechsteNummer + 1);\n}\n\n// Summen. position_netto ist bei Miete und Service ein Monatsbetrag.\nlet auftragsvolumen = 0;\nlet wert = 0;\npositionenRoh.forEach(function (p) {\n  const betrag = zahl(p.position_netto);\n  const monate = zahl(p.laufzeit_monate);\n  const monatlich = p.art === 'Miete' || p.art === 'Service';\n  wert = wert + (monatlich && monate > 0 ? betrag * monate : betrag);\n  if (!monatlich) { auftragsvolumen = auftragsvolumen + betrag; }\n});\nconst rabattProzent = 0;\nconst rabattBetrag = 0;\nconst summeNetto = auftragsvolumen - rabattBetrag;\nconst mwst = Math.round(summeNetto * 0.19 * 100) / 100;\nconst brutto = summeNetto + mwst;\n\n// Datumsangaben im Format der Tabelle und im Fliesstext.\nconst heute = $now.setZone('Europe/Berlin');\nconst erstelltAm = heute.toFormat('yyyy-MM-dd');\nconst gueltigBis = heute.plus({ days: 30 }).toFormat('yyyy-MM-dd');\nconst erstelltLang = heute.toFormat('dd.MM.yyyy');\nconst gueltigLang = heute.plus({ days: 30 }).toFormat('dd.MM.yyyy');\n\n// Positionszeilen fuer das Dokument und fuer das Blatt Angebotspositionen.\nlet hoechsteAp = 0;\nangebotspositionenAlle.forEach(function (p) { const n = nummer(p.position_id); if (n > hoechsteAp) { hoechsteAp = n; } });\nconst positionen = [];\nconst zeilenAngebotspositionen = [];\npositionenRoh.forEach(function (p, i) {\n  const monate = zahl(p.laufzeit_monate);\n  positionen.push({\n    pos_nr: String(i + 1),\n    produkt: p.produkt,\n    menge: String(p.menge),\n    einheit: p.einheit,\n    laufzeit: monate > 0 ? monate + ' Monate' : '',\n    einzelpreis: euro(zahl(p.einzelpreis_netto)),\n    position_netto: euro(zahl(p.position_netto)),\n    art: p.art\n  });\n  zeilenAngebotspositionen.push({\n    position_id: kennung('AP', hoechsteAp + i + 1),\n    angebot_id: angebotId,\n    revision_id: revision,\n    produkt_id: p.produkt_id,\n    produkt: p.produkt,\n    menge: p.menge,\n    einheit: p.einheit,\n    einzelpreis_netto: euro(zahl(p.einzelpreis_netto)),\n    preis_gueltig_ab: p.preis_gueltig_ab,\n    position_netto: euro(zahl(p.position_netto)),\n    art: p.art,\n    laufzeit_monate: monate > 0 ? monate : ''\n  });\n});\n\n// Begleitschreiben: fester Text, kein Modelltext (Entscheidung von Ronny am 7. Dezember 2026).\nconst begleitschreiben = 'vielen Dank für Ihr Interesse an NordBrew. Auf Grundlage Ihrer Anfrage haben wir die folgenden Positionen für Sie zusammengestellt. Das Angebot gilt bis zum ' + gueltigLang + '. Für Rückfragen erreichen Sie ' + owner.name + ' unter ' + owner.email + ' oder ' + owner.telefon + '.';\n\nconst kundenwunsch = String(vorgang.notiz || '');\n\n// Dateiname von Dokument und PDF (Festlegung von Ronny am 7. Dezember 2026).\nconst kundennummer = String(account.customer_id || '').trim();\nconst dokumentName = erstelltAm + '_' + angebotId + '-' + revision + ' Angebot ' + account.firma + (kundennummer ? ' ' + kundennummer : '');\n\nconst ersetzungen = {\n  angebot_id: angebotId,\n  revision_id: String(revision),\n  erstellt_am: erstelltLang,\n  gueltig_bis: gueltigLang,\n  account_id: vorgang.account_id,\n  auftragsvolumen_netto: euro(auftragsvolumen),\n  rabatt_prozent: rabattProzent.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %',\n  rabatt_betrag: euro(rabattBetrag),\n  rabatt_regel: '',\n  summe_netto: euro(summeNetto),\n  mwst_betrag: euro(mwst),\n  summe_brutto: euro(brutto),\n  kundenwunsch: kundenwunsch,\n  kunde_firma: account.firma,\n  kunde_strasse: account.strasse,\n  kunde_plz: String(account.plz),\n  kunde_ort: account.ort,\n  kontakt_anrede: 'z. Hd.',\n  kontakt_vorname: hauptkontakt.vorname,\n  kontakt_nachname: hauptkontakt.nachname,\n  anrede: 'Guten Tag ' + hauptkontakt.vorname + ' ' + hauptkontakt.nachname,\n  owner_name: owner.name,\n  owner_rolle: owner.rolle,\n  owner_email: owner.email,\n  owner_telefon: owner.telefon,\n  begleitschreiben: begleitschreiben,\n  status_hinweis: 'Entwurf – nicht für den Versand'\n};\n\nconst nl = String.fromCharCode(10);\nconst meldungZeilen = [\n  '**Angebot ' + angebotId + ' Revision ' + revision + ' erstellt**',\n  'Kunde: ' + account.firma + ' (' + vorgang.account_id + ')',\n  'Vorgang: ' + vorgang.opportunity_id + ' · ' + positionen.length + ' Positionen · Auftragsvolumen ' + euro(auftragsvolumen),\n  'Gültig bis ' + gueltigLang + ' · Zuständig: ' + owner.name\n];\nif (kundenwunsch) {\n  meldungZeilen.push('Kundenwunsch: ' + kundenwunsch.slice(0, 500));\n}\n\nreturn [{\n  json: {\n    angebot_id: angebotId,\n    revision_id: revision,\n    opportunity_id: vorgang.opportunity_id,\n    account_id: vorgang.account_id,\n    kontakt_id: hauptkontakt.kontakt_id,\n    owner: ownerKuerzel,\n    erstellt_am: erstelltAm,\n    gueltig_bis: gueltigBis,\n    auftragsvolumen_netto: euro(auftragsvolumen),\n    wert_netto: euro(wert),\n    rabatt_prozent: '0,0%',\n    kundenwunsch: kundenwunsch,\n    dokument_name: dokumentName,\n    positionen: positionen,\n    zeilen_angebotspositionen: zeilenAngebotspositionen,\n    ersetzungen: ersetzungen,\n    meldung: meldungZeilen.join(nl)\n  }\n}];"
+      },
       "id": "52bf6738-21bf-4f0c-9e0c-817eeed34b7f",
       "name": "Angebot vorbereiten",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1100,
-        -100
-      ],
-      "parameters": {
-        "jsCode": "// Legt Angebotsnummer, Revision, Summen, Platzhalterwerte und Positionszeilen fest.\n// Keine Preisrechnung aus Freitext: alle Zahlen kommen aus den Pipelinepositionen.\n\nconst vorgang = $('Opportunity lesen').first().json;\nconst positionenRoh = $('Positionen lesen').all().map(function (i) { return i.json; }).filter(function (p) { return p && p.position_id; });\nconst account = $('Account lesen').first().json;\nconst kontakteAlle = $('Kontakt lesen').all().map(function (i) { return i.json; }).filter(function (k) { return k && k.kontakt_id; });\nconst angeboteAlle = $('Angebote lesen').all().map(function (i) { return i.json; }).filter(function (a) { return a && a.angebot_id; });\nconst angebotspositionenAlle = $('Angebotspositionen lesen').all().map(function (i) { return i.json; }).filter(function (p) { return p && p.position_id; });\n\nif (positionenRoh.length === 0) {\n  throw new Error('Keine Pipelinepositionen zu ' + vorgang.opportunity_id + '. Ohne Positionen entsteht kein Angebot.');\n}\n\n// Zahlen aus den deutschen Textwerten der Tabelle.\nfunction zahl(wert) {\n  if (wert === null || wert === undefined || wert === '') { return 0; }\n  if (typeof wert === 'number') { return wert; }\n  const roh = String(wert).replace(/[^0-9,.-]/g, '').replace(/\\./g, '').replace(',', '.');\n  const n = Number(roh);\n  return Number.isFinite(n) ? n : 0;\n}\nfunction euro(n) {\n  return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';\n}\nfunction nummer(kennung) {\n  const teile = String(kennung || '').split('-');\n  const n = Number(teile[teile.length - 1]);\n  return Number.isFinite(n) ? n : 0;\n}\nfunction kennung(prefix, n) {\n  return prefix + '-' + String(n).padStart(4, '0');\n}\n\n// Zustaendige. Es gibt kein Blatt Mitarbeitende; die Zuordnung steht deshalb hier.\nconst zustaendige = {\n  's.mertens': { name: 'Sarah Mertens', rolle: 'Sales', email: 's.mertens@nordbrew-demo.example', telefon: '+49 30 5550 1183' },\n  'k.dohm': { name: 'Kai Dohm', rolle: 'Sales', email: 'k.dohm@nordbrew-demo.example', telefon: '+49 30 5550 1184' },\n  't.ebner': { name: 'Tilda Ebner', rolle: 'Sales', email: 't.ebner@nordbrew-demo.example', telefon: '+49 30 5550 1185' },\n  'n.steiner': { name: 'Nils Steiner', rolle: 'Teamleitung Sales', email: 'n.steiner@nordbrew-demo.example', telefon: '+49 30 5550 1181' },\n  'r.pawlak': { name: 'Rike Pawlak', rolle: 'Sales', email: 'r.pawlak@nordbrew-demo.example', telefon: '+49 30 5550 1186' }\n};\nconst ownerKuerzel = String(vorgang.owner || account.owner || '').trim();\nconst owner = zustaendige[ownerKuerzel] || { name: ownerKuerzel || 'NordBrew Vertrieb', rolle: 'Sales', email: 'vertrieb@nordbrew.example', telefon: '+49 30 5550 1180' };\n\n// Hauptkontakt, sonst der erste Kontakt des Accounts.\nconst hauptkontakt = kontakteAlle.filter(function (k) { return String(k.hauptkontakt).toLowerCase() === 'ja' || String(k.hauptkontakt).toLowerCase() === 'true'; })[0] || kontakteAlle[0];\nif (!hauptkontakt) {\n  throw new Error('Kein Kontakt zu ' + vorgang.account_id + '. Ohne Empfaenger entsteht kein Angebot.');\n}\n\n// Angebotsnummer und Revision: dieselbe Nummer, naechste Revision.\nconst eigene = angeboteAlle.filter(function (a) { return a.opportunity_id === vorgang.opportunity_id; });\nlet angebotId = '';\nlet revision = 1;\nif (eigene.length > 0) {\n  angebotId = eigene[0].angebot_id;\n  let hoechste = 0;\n  eigene.forEach(function (a) { const r = zahl(a.revision_id); if (r > hoechste) { hoechste = r; } });\n  revision = hoechste + 1;\n} else {\n  let hoechsteNummer = 0;\n  angeboteAlle.forEach(function (a) { const n = nummer(a.angebot_id); if (n > hoechsteNummer) { hoechsteNummer = n; } });\n  angebotId = kennung('AN', hoechsteNummer + 1);\n}\n\n// Summen. position_netto ist bei Miete und Service ein Monatsbetrag.\nlet auftragsvolumen = 0;\nlet wert = 0;\npositionenRoh.forEach(function (p) {\n  const betrag = zahl(p.position_netto);\n  const monate = zahl(p.laufzeit_monate);\n  const monatlich = p.art === 'Miete' || p.art === 'Service';\n  wert = wert + (monatlich && monate > 0 ? betrag * monate : betrag);\n  if (!monatlich) { auftragsvolumen = auftragsvolumen + betrag; }\n});\nconst rabattProzent = 0;\nconst rabattBetrag = 0;\nconst summeNetto = auftragsvolumen - rabattBetrag;\nconst mwst = Math.round(summeNetto * 0.19 * 100) / 100;\nconst brutto = summeNetto + mwst;\n\n// Datumsangaben im Format der Tabelle und im Fliesstext.\nconst heute = $now.setZone('Europe/Berlin');\nconst erstelltAm = heute.toFormat('yyyy-MM-dd');\nconst gueltigBis = heute.plus({ days: 30 }).toFormat('yyyy-MM-dd');\nconst erstelltLang = heute.toFormat('dd.MM.yyyy');\nconst gueltigLang = heute.plus({ days: 30 }).toFormat('dd.MM.yyyy');\n\n// Positionszeilen fuer das Dokument und fuer das Blatt Angebotspositionen.\nlet hoechsteAp = 0;\nangebotspositionenAlle.forEach(function (p) { const n = nummer(p.position_id); if (n > hoechsteAp) { hoechsteAp = n; } });\nconst positionen = [];\nconst zeilenAngebotspositionen = [];\npositionenRoh.forEach(function (p, i) {\n  const monate = zahl(p.laufzeit_monate);\n  positionen.push({\n    pos_nr: String(i + 1),\n    produkt: p.produkt,\n    menge: String(p.menge),\n    einheit: p.einheit,\n    laufzeit: monate > 0 ? monate + ' Monate' : '',\n    einzelpreis: euro(zahl(p.einzelpreis_netto)),\n    position_netto: euro(zahl(p.position_netto)),\n    art: p.art\n  });\n  zeilenAngebotspositionen.push({\n    position_id: kennung('AP', hoechsteAp + i + 1),\n    angebot_id: angebotId,\n    revision_id: revision,\n    produkt_id: p.produkt_id,\n    produkt: p.produkt,\n    menge: p.menge,\n    einheit: p.einheit,\n    einzelpreis_netto: euro(zahl(p.einzelpreis_netto)),\n    preis_gueltig_ab: p.preis_gueltig_ab,\n    position_netto: euro(zahl(p.position_netto)),\n    art: p.art,\n    laufzeit_monate: monate > 0 ? monate : ''\n  });\n});\n\n// Begleitschreiben: fester Text, kein Modelltext (Entscheidung von Ronny am 7. Dezember 2026).\nconst begleitschreiben = 'vielen Dank fuer Ihr Interesse an NordBrew. Auf Grundlage Ihrer Anfrage haben wir die folgenden Positionen fuer Sie zusammengestellt. Das Angebot gilt bis zum ' + gueltigLang + '. Fuer Rueckfragen erreichen Sie ' + owner.name + ' unter ' + owner.email + ' oder ' + owner.telefon + '.';\n\nconst kundenwunsch = String(vorgang.notiz || '');\n\nconst ersetzungen = {\n  angebot_id: angebotId,\n  revision_id: String(revision),\n  erstellt_am: erstelltLang,\n  gueltig_bis: gueltigLang,\n  account_id: vorgang.account_id,\n  auftragsvolumen_netto: euro(auftragsvolumen),\n  rabatt_prozent: rabattProzent.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %',\n  rabatt_betrag: euro(rabattBetrag),\n  rabatt_regel: '',\n  summe_netto: euro(summeNetto),\n  mwst_betrag: euro(mwst),\n  summe_brutto: euro(brutto),\n  kundenwunsch: kundenwunsch,\n  kunde_firma: account.firma,\n  kunde_strasse: account.strasse,\n  kunde_plz: String(account.plz),\n  kunde_ort: account.ort,\n  kontakt_anrede: 'z. Hd.',\n  kontakt_vorname: hauptkontakt.vorname,\n  kontakt_nachname: hauptkontakt.nachname,\n  anrede: 'Guten Tag ' + hauptkontakt.vorname + ' ' + hauptkontakt.nachname,\n  owner_name: owner.name,\n  owner_rolle: owner.rolle,\n  owner_email: owner.email,\n  owner_telefon: owner.telefon,\n  begleitschreiben: begleitschreiben,\n  status_hinweis: 'Entwurf – nicht fuer den Versand'\n};\n\nconst nl = String.fromCharCode(10);\nconst meldungZeilen = [\n  '**Angebot ' + angebotId + ' Revision ' + revision + ' erstellt**',\n  'Kunde: ' + account.firma + ' (' + vorgang.account_id + ')',\n  'Vorgang: ' + vorgang.opportunity_id + ' · ' + positionen.length + ' Positionen · Auftragsvolumen ' + euro(auftragsvolumen),\n  'Gueltig bis ' + gueltigLang + ' · Zustaendig: ' + owner.name\n];\nif (kundenwunsch) {\n  meldungZeilen.push('Kundenwunsch: ' + kundenwunsch.slice(0, 500));\n}\n\nreturn [{\n  json: {\n    angebot_id: angebotId,\n    revision_id: revision,\n    opportunity_id: vorgang.opportunity_id,\n    account_id: vorgang.account_id,\n    kontakt_id: hauptkontakt.kontakt_id,\n    owner: ownerKuerzel,\n    erstellt_am: erstelltAm,\n    gueltig_bis: gueltigBis,\n    auftragsvolumen_netto: euro(auftragsvolumen),\n    wert_netto: euro(wert),\n    rabatt_prozent: '0,0%',\n    kundenwunsch: kundenwunsch,\n    dokument_name: 'Angebot ' + angebotId + ' R' + revision + ' – ' + account.firma,\n    positionen: positionen,\n    zeilen_angebotspositionen: zeilenAngebotspositionen,\n    ersetzungen: ersetzungen,\n    meldung: meldungZeilen.join(nl)\n  }\n}];\n"
-      }
+        1632,
+        -96
+      ]
     },
     {
-      "id": "ad1bbcad-7577-4071-9325-26a57a8b3f0b",
-      "name": "Vorlage kopieren",
-      "type": "n8n-nodes-base.googleDrive",
-      "typeVersion": 3,
-      "position": [
-        1320,
-        -100
-      ],
       "parameters": {
-        "authentication": "oAuth2",
-        "resource": "file",
         "operation": "copy",
         "fileId": {
           "__rl": true,
@@ -291,11 +278,15 @@
         },
         "options": {}
       },
+      "id": "ad1bbcad-7577-4071-9325-26a57a8b3f0b",
+      "name": "Vorlage kopieren",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1968,
+        -96
+      ],
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -303,26 +294,21 @@
       }
     },
     {
+      "parameters": {
+        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
       "id": "7aa19430-f981-4b22-8162-532bb8ab8eb2",
       "name": "Dokument lesen",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
-        -100
+        2192,
+        -96
       ],
-      "parameters": {
-        "method": "GET",
-        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleDriveOAuth2Api",
-        "options": {}
-      },
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -330,42 +316,38 @@
       }
     },
     {
+      "parameters": {
+        "jsCode": "// Legt so viele leere Positionszeilen an, wie das Angebot Positionen hat,\n// und loescht die Vorlagenzeile mit den Platzhaltern. Danach sind alle Zellen leer.\n\nconst doc = $json;\nconst daten = $('Angebot vorbereiten').first().json;\nconst anzahl = daten.positionen.length;\nconst inhalt = (doc.body && doc.body.content) || [];\n\nlet tabelle = null;\nfor (let i = 0; i < inhalt.length; i++) {\n  if (inhalt[i].table && inhalt[i].table.columns === 8) { tabelle = inhalt[i]; break; }\n}\nif (!tabelle) {\n  throw new Error('Positionstabelle mit acht Spalten nicht gefunden. Wurde die Vorlage geaendert?');\n}\nconst start = tabelle.startIndex;\n\nconst requests = [];\nfor (let i = 0; i < anzahl; i++) {\n  requests.push({ insertTableRow: { tableCellLocation: { tableStartLocation: { index: start }, rowIndex: 1, columnIndex: 0 }, insertBelow: true } });\n}\nrequests.push({ deleteTableRow: { tableCellLocation: { tableStartLocation: { index: start }, rowIndex: 1, columnIndex: 0 } } });\n\nreturn [{ json: { requests: requests, tabelle_start: start, zeilen: anzahl } }];\n"
+      },
       "id": "4323636c-9b61-4231-b8d4-583b0e18e8ae",
       "name": "Zeilenplan bauen",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        -100
-      ],
-      "parameters": {
-        "jsCode": "// Legt so viele leere Positionszeilen an, wie das Angebot Positionen hat,\n// und loescht die Vorlagenzeile mit den Platzhaltern. Danach sind alle Zellen leer.\n\nconst doc = $json;\nconst daten = $('Angebot vorbereiten').first().json;\nconst anzahl = daten.positionen.length;\nconst inhalt = (doc.body && doc.body.content) || [];\n\nlet tabelle = null;\nfor (let i = 0; i < inhalt.length; i++) {\n  if (inhalt[i].table && inhalt[i].table.columns === 8) { tabelle = inhalt[i]; break; }\n}\nif (!tabelle) {\n  throw new Error('Positionstabelle mit acht Spalten nicht gefunden. Wurde die Vorlage geaendert?');\n}\nconst start = tabelle.startIndex;\n\nconst requests = [];\nfor (let i = 0; i < anzahl; i++) {\n  requests.push({ insertTableRow: { tableCellLocation: { tableStartLocation: { index: start }, rowIndex: 1, columnIndex: 0 }, insertBelow: true } });\n}\nrequests.push({ deleteTableRow: { tableCellLocation: { tableStartLocation: { index: start }, rowIndex: 1, columnIndex: 0 } } });\n\nreturn [{ json: { requests: requests, tabelle_start: start, zeilen: anzahl } }];\n"
-      }
+        2416,
+        -96
+      ]
     },
     {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
+        "options": {}
+      },
       "id": "f07a63cf-700e-4b7b-9028-eac2af85c21a",
       "name": "Zeilen anlegen",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1980,
-        -100
+        2640,
+        -96
       ],
-      "parameters": {
-        "method": "POST",
-        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}:batchUpdate",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleDriveOAuth2Api",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
-        "options": {}
-      },
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -373,26 +355,21 @@
       }
     },
     {
+      "parameters": {
+        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
       "id": "b0ea5ccd-d629-4028-a23e-b7afbce00c2c",
       "name": "Dokument erneut lesen",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2200,
-        -100
+        2864,
+        -96
       ],
-      "parameters": {
-        "method": "GET",
-        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleDriveOAuth2Api",
-        "options": {}
-      },
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -400,27 +377,19 @@
       }
     },
     {
+      "parameters": {
+        "jsCode": "// Schreibt die Positionswerte in die leeren Zellen und ersetzt die uebrigen Platzhalter.\n// Die Zelleneinfuegungen laufen absteigend nach Index, damit kein Index veraltet;\n// die Ersetzungen stehen am Ende, weil sie ohne Index arbeiten.\n\nconst doc = $json;\nconst daten = $('Angebot vorbereiten').first().json;\nconst inhalt = (doc.body && doc.body.content) || [];\n\nlet tabelle = null;\nfor (let i = 0; i < inhalt.length; i++) {\n  if (inhalt[i].table && inhalt[i].table.columns === 8) { tabelle = inhalt[i]; break; }\n}\nif (!tabelle) {\n  throw new Error('Positionstabelle mit acht Spalten nicht gefunden.');\n}\nconst zeilen = tabelle.table.tableRows;\nif (zeilen.length - 1 !== daten.positionen.length) {\n  throw new Error('Die Tabelle hat ' + (zeilen.length - 1) + ' Positionszeilen, das Angebot hat ' + daten.positionen.length + '.');\n}\n\nconst einfuegungen = [];\nfor (let r = 1; r < zeilen.length; r++) {\n  const p = daten.positionen[r - 1];\n  const werte = [p.pos_nr, p.produkt, p.menge, p.einheit, p.laufzeit, p.einzelpreis, p.position_netto, p.art];\n  const zellen = zeilen[r].tableCells;\n  for (let c = 0; c < zellen.length && c < werte.length; c++) {\n    const text = werte[c] === null || werte[c] === undefined ? '' : String(werte[c]);\n    if (text === '') { continue; }\n    einfuegungen.push({ index: zellen[c].content[0].startIndex, text: text });\n  }\n}\neinfuegungen.sort(function (a, b) { return b.index - a.index; });\n\nconst requests = einfuegungen.map(function (e) {\n  return { insertText: { location: { index: e.index }, text: e.text } };\n});\n\nconst ersetzungen = daten.ersetzungen;\nObject.keys(ersetzungen).forEach(function (feld) {\n  const wert = ersetzungen[feld];\n  requests.push({ replaceAllText: { containsText: { text: '{{' + feld + '}}', matchCase: true }, replaceText: wert === null || wert === undefined ? '' : String(wert) } });\n});\n\nreturn [{ json: { requests: requests } }];\n"
+      },
       "id": "9c435aab-9eff-4f7f-b069-9959a9b33da4",
       "name": "Fuellplan bauen",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        -100
-      ],
-      "parameters": {
-        "jsCode": "// Schreibt die Positionswerte in die leeren Zellen und ersetzt die uebrigen Platzhalter.\n// Die Zelleneinfuegungen laufen absteigend nach Index, damit kein Index veraltet;\n// die Ersetzungen stehen am Ende, weil sie ohne Index arbeiten.\n\nconst doc = $json;\nconst daten = $('Angebot vorbereiten').first().json;\nconst inhalt = (doc.body && doc.body.content) || [];\n\nlet tabelle = null;\nfor (let i = 0; i < inhalt.length; i++) {\n  if (inhalt[i].table && inhalt[i].table.columns === 8) { tabelle = inhalt[i]; break; }\n}\nif (!tabelle) {\n  throw new Error('Positionstabelle mit acht Spalten nicht gefunden.');\n}\nconst zeilen = tabelle.table.tableRows;\nif (zeilen.length - 1 !== daten.positionen.length) {\n  throw new Error('Die Tabelle hat ' + (zeilen.length - 1) + ' Positionszeilen, das Angebot hat ' + daten.positionen.length + '.');\n}\n\nconst einfuegungen = [];\nfor (let r = 1; r < zeilen.length; r++) {\n  const p = daten.positionen[r - 1];\n  const werte = [p.pos_nr, p.produkt, p.menge, p.einheit, p.laufzeit, p.einzelpreis, p.position_netto, p.art];\n  const zellen = zeilen[r].tableCells;\n  for (let c = 0; c < zellen.length && c < werte.length; c++) {\n    const text = werte[c] === null || werte[c] === undefined ? '' : String(werte[c]);\n    if (text === '') { continue; }\n    einfuegungen.push({ index: zellen[c].content[0].startIndex, text: text });\n  }\n}\neinfuegungen.sort(function (a, b) { return b.index - a.index; });\n\nconst requests = einfuegungen.map(function (e) {\n  return { insertText: { location: { index: e.index }, text: e.text } };\n});\n\nconst ersetzungen = daten.ersetzungen;\nObject.keys(ersetzungen).forEach(function (feld) {\n  const wert = ersetzungen[feld];\n  requests.push({ replaceAllText: { containsText: { text: '{{' + feld + '}}', matchCase: true }, replaceText: wert === null || wert === undefined ? '' : String(wert) } });\n});\n\nreturn [{ json: { requests: requests } }];\n"
-      }
+        3088,
+        -96
+      ]
     },
     {
-      "id": "be25b200-6a7c-47fd-b243-f253b734b22d",
-      "name": "Felder schreiben",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2640,
-        -100
-      ],
       "parameters": {
         "method": "POST",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}:batchUpdate",
@@ -431,11 +400,15 @@
         "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
         "options": {}
       },
+      "id": "be25b200-6a7c-47fd-b243-f253b734b22d",
+      "name": "Felder schreiben",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3312,
+        -96
+      ],
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -443,26 +416,21 @@
       }
     },
     {
-      "id": "980a9dfc-0dc9-4ba3-85dc-c740d551a893",
-      "name": "Dokument pruefen",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2860,
-        -100
-      ],
       "parameters": {
-        "method": "GET",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "googleDriveOAuth2Api",
         "options": {}
       },
+      "id": "980a9dfc-0dc9-4ba3-85dc-c740d551a893",
+      "name": "Dokument pruefen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3536,
+        -96
+      ],
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -470,30 +438,20 @@
       }
     },
     {
+      "parameters": {
+        "jsCode": "// Ein Platzhalter, der nach dem Fuellen noch im Dokument steht, ist ein Fehlerfall\n// und verhindert die PDF-Ablage. Liest zugleich die Vorlagenversion aus der Fusszeile.\n\nconst doc = $json;\n\nfunction sammle(inhalt) {\n  let text = '';\n  if (!inhalt) { return text; }\n  for (let i = 0; i < inhalt.length; i++) {\n    const el = inhalt[i];\n    if (el.paragraph && el.paragraph.elements) {\n      for (let j = 0; j < el.paragraph.elements.length; j++) {\n        const tr = el.paragraph.elements[j].textRun;\n        if (tr && tr.content) { text = text + tr.content; }\n      }\n    }\n    if (el.table && el.table.tableRows) {\n      for (let r = 0; r < el.table.tableRows.length; r++) {\n        const zellen = el.table.tableRows[r].tableCells;\n        for (let c = 0; c < zellen.length; c++) { text = text + sammle(zellen[c].content); }\n      }\n    }\n  }\n  return text;\n}\n\nconst segmente = [sammle(doc.body && doc.body.content)];\nconst kopfzeilen = doc.headers || {};\nObject.keys(kopfzeilen).forEach(function (id) { segmente.push(sammle(kopfzeilen[id].content)); });\nconst fusszeilen = doc.footers || {};\nlet version = '';\nObject.keys(fusszeilen).forEach(function (id) {\n  const t = sammle(fusszeilen[id].content);\n  segmente.push(t);\n  const treffer = t.match(/v\\d+\\.\\d+/);\n  if (treffer && !version) { version = treffer[0]; }\n});\n\nconst gesamt = segmente.join(' ');\nconst offen = gesamt.match(/\\{\\{[^}]*\\}\\}/g);\nif (offen) {\n  throw new Error('Platzhalter nicht ersetzt: ' + offen.join(', '));\n}\n\nreturn [{ json: { ok: true, vorlagen_version: version || 'unbekannt', dokument_id: doc.documentId } }];\n"
+      },
       "id": "69284a1d-499c-4718-aee3-ae7ede3fcc0e",
       "name": "Platzhalter pruefen",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3080,
-        -100
-      ],
-      "parameters": {
-        "jsCode": "// Ein Platzhalter, der nach dem Fuellen noch im Dokument steht, ist ein Fehlerfall\n// und verhindert die PDF-Ablage. Liest zugleich die Vorlagenversion aus der Fusszeile.\n\nconst doc = $json;\n\nfunction sammle(inhalt) {\n  let text = '';\n  if (!inhalt) { return text; }\n  for (let i = 0; i < inhalt.length; i++) {\n    const el = inhalt[i];\n    if (el.paragraph && el.paragraph.elements) {\n      for (let j = 0; j < el.paragraph.elements.length; j++) {\n        const tr = el.paragraph.elements[j].textRun;\n        if (tr && tr.content) { text = text + tr.content; }\n      }\n    }\n    if (el.table && el.table.tableRows) {\n      for (let r = 0; r < el.table.tableRows.length; r++) {\n        const zellen = el.table.tableRows[r].tableCells;\n        for (let c = 0; c < zellen.length; c++) { text = text + sammle(zellen[c].content); }\n      }\n    }\n  }\n  return text;\n}\n\nconst segmente = [sammle(doc.body && doc.body.content)];\nconst kopfzeilen = doc.headers || {};\nObject.keys(kopfzeilen).forEach(function (id) { segmente.push(sammle(kopfzeilen[id].content)); });\nconst fusszeilen = doc.footers || {};\nlet version = '';\nObject.keys(fusszeilen).forEach(function (id) {\n  const t = sammle(fusszeilen[id].content);\n  segmente.push(t);\n  const treffer = t.match(/v\\d+\\.\\d+/);\n  if (treffer && !version) { version = treffer[0]; }\n});\n\nconst gesamt = segmente.join(' ');\nconst offen = gesamt.match(/\\{\\{[^}]*\\}\\}/g);\nif (offen) {\n  throw new Error('Platzhalter nicht ersetzt: ' + offen.join(', '));\n}\n\nreturn [{ json: { ok: true, vorlagen_version: version || 'unbekannt', dokument_id: doc.documentId } }];\n"
-      }
+        3760,
+        -96
+      ]
     },
     {
-      "id": "19c39e32-1c24-487c-bb8e-d33d623bafd7",
-      "name": "PDF erzeugen",
-      "type": "n8n-nodes-base.googleDrive",
-      "typeVersion": 3,
-      "position": [
-        3300,
-        -100
-      ],
       "parameters": {
-        "authentication": "oAuth2",
-        "resource": "file",
         "operation": "download",
         "fileId": {
           "__rl": true,
@@ -502,19 +460,23 @@
         },
         "options": {
           "binaryPropertyName": "data",
-          "fileName": "={{ $('Angebot vorbereiten').first().json.dokument_name }}.pdf",
           "googleFileConversion": {
             "conversion": {
               "docsToFormat": "application/pdf"
             }
-          }
+          },
+          "fileName": "={{ $('Angebot vorbereiten').first().json.dokument_name }}.pdf"
         }
       },
+      "id": "19c39e32-1c24-487c-bb8e-d33d623bafd7",
+      "name": "PDF erzeugen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3984,
+        -96
+      ],
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -522,19 +484,7 @@
       }
     },
     {
-      "id": "cd1a6b52-6cf6-490b-8b0f-a7d18e91897b",
-      "name": "PDF ablegen",
-      "type": "n8n-nodes-base.googleDrive",
-      "typeVersion": 3,
-      "position": [
-        3520,
-        -100
-      ],
       "parameters": {
-        "authentication": "oAuth2",
-        "resource": "file",
-        "operation": "upload",
-        "inputDataFieldName": "data",
         "name": "={{ $('Angebot vorbereiten').first().json.dokument_name }}.pdf",
         "driveId": {
           "__rl": true,
@@ -549,11 +499,15 @@
         },
         "options": {}
       },
+      "id": "cd1a6b52-6cf6-490b-8b0f-a7d18e91897b",
+      "name": "PDF ablegen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4208,
+        -96
+      ],
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
-        },
         "googleDriveOAuth2Api": {
           "id": "demo-googleSheetsTriggerOAuth2Api",
           "name": "Google Vertrieb Drive Account"
@@ -561,14 +515,6 @@
       }
     },
     {
-      "id": "84856952-fc4b-41c9-8117-780bfc415f9c",
-      "name": "Angebot erfassen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        3740,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "operation": "append",
@@ -787,6 +733,14 @@
         },
         "options": {}
       },
+      "id": "84856952-fc4b-41c9-8117-780bfc415f9c",
+      "name": "Angebot erfassen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4544,
+        -96
+      ],
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
@@ -795,27 +749,19 @@
       }
     },
     {
+      "parameters": {
+        "jsCode": "// Eine Zeile je Angebotsposition, damit das Blatt sie einzeln anhaengen kann.\n\nconst daten = $('Angebot vorbereiten').first().json;\nreturn daten.zeilen_angebotspositionen.map(function (z) { return { json: z }; });\n"
+      },
       "id": "8725b94e-f42a-4ff0-bce2-cfc5de750779",
       "name": "Positionen aufteilen",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3960,
-        -100
-      ],
-      "parameters": {
-        "jsCode": "// Eine Zeile je Angebotsposition, damit das Blatt sie einzeln anhaengen kann.\n\nconst daten = $('Angebot vorbereiten').first().json;\nreturn daten.zeilen_angebotspositionen.map(function (z) { return { json: z }; });\n"
-      }
+        4768,
+        -96
+      ]
     },
     {
-      "id": "ea8255e4-da10-414f-950d-51b31dcb8688",
-      "name": "Angebotspositionen erfassen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        4180,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "operation": "append",
@@ -836,6 +782,14 @@
         },
         "options": {}
       },
+      "id": "ea8255e4-da10-414f-950d-51b31dcb8688",
+      "name": "Angebotspositionen erfassen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4992,
+        -96
+      ],
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
@@ -844,14 +798,6 @@
       }
     },
     {
-      "id": "2121fc11-1883-4389-adb9-4daab23c03fd",
-      "name": "Phase setzen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        4400,
-        -100
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "operation": "update",
@@ -1025,23 +971,23 @@
         },
         "options": {}
       },
+      "id": "2121fc11-1883-4389-adb9-4daab23c03fd",
+      "name": "Phase setzen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5216,
+        -96
+      ],
+      "executeOnce": true,
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
           "name": "NordBrew Vertrieb Service Account"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
-      "id": "251f550d-442d-42c6-85c0-b85718f4a005",
-      "name": "Audit schreiben",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        4620,
-        -100
-      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "INSERT INTO governance.audit_events (correlation_id, source, fixture_user, role_key, resource_key, action, decision, visible_fields, reason, metadata) VALUES (gen_random_uuid(), 'n8n-angebot-erstellen', 'dienstkonto-angebot', 'service_account', 'offers', 'create', 'allow', ARRAY['angebot_id','revision_id','opportunity_id'], 'Angebot aus der Opportunity erstellt.', $1::jsonb) RETURNING correlation_id;",
@@ -1049,27 +995,25 @@
           "queryReplacement": "={{ JSON.stringify({ angebot_id: $('Angebot vorbereiten').first().json.angebot_id, revision_id: $('Angebot vorbereiten').first().json.revision_id, opportunity_id: $('Angebot vorbereiten').first().json.opportunity_id, account_id: $('Angebot vorbereiten').first().json.account_id, owner: $('Angebot vorbereiten').first().json.owner, positionen: $('Angebot vorbereiten').first().json.positionen.length, vorlagen_version: $('Platzhalter pruefen').first().json.vorlagen_version, dokument_id: $('Vorlage kopieren').first().json.id, pdf_id: $('PDF ablegen').first().json.id }) }}"
         }
       },
+      "id": "251f550d-442d-42c6-85c0-b85718f4a005",
+      "name": "Audit schreiben",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        5440,
+        -96
+      ],
+      "executeOnce": true,
       "credentials": {
         "postgres": {
           "id": "nordbrew-postgres",
           "name": "NordBrew PostgreSQL"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
-      "id": "f41ac34c-994d-4234-96d8-915402990df1",
-      "name": "Angebot nach sales melden",
-      "type": "n8n-nodes-base.discord",
-      "typeVersion": 2,
-      "position": [
-        4840,
-        -100
-      ],
       "parameters": {
         "resource": "message",
-        "operation": "send",
-        "authentication": "botToken",
         "guildId": {
           "__rl": true,
           "mode": "id",
@@ -1085,24 +1029,24 @@
         "content": "={{ $('Angebot vorbereiten').first().json.meldung + '\\nDokument: https://docs.google.com/document/d/' + $('Vorlage kopieren').first().json.id + '/edit' + '\\nPDF: ' + ($('PDF ablegen').first().json.webViewLink ?? 'ohne Link') }}",
         "options": {}
       },
+      "id": "f41ac34c-994d-4234-96d8-915402990df1",
+      "name": "Angebot nach sales melden",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        5664,
+        -96
+      ],
+      "executeOnce": true,
+      "webhookId": "1a351b7e-6a92-49c6-8671-7276ef3b6334",
       "credentials": {
         "discordBotApi": {
           "id": "demo-discordBotApi",
           "name": "NordBrew Lead Bot"
         }
-      },
-      "executeOnce": true,
-      "webhookId": "1a351b7e-6a92-49c6-8671-7276ef3b6334"
+      }
     },
     {
-      "id": "0158d872-4e74-4b45-90e9-97094328100e",
-      "name": "Angebotspositionen lesen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        990,
-        60
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "documentId": {
@@ -1116,27 +1060,26 @@
           "mode": "name",
           "value": "Angebotspositionen"
         },
-        "combineFilters": "AND",
         "options": {}
       },
+      "id": "0158d872-4e74-4b45-90e9-97094328100e",
+      "name": "Angebotspositionen lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1408,
+        -96
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
           "name": "NordBrew Vertrieb Service Account"
         }
-      },
-      "alwaysOutputData": true,
-      "executeOnce": true
+      }
     },
     {
-      "id": "00b14486-b849-4a57-a5cb-4187f535b32b",
-      "name": "Opportunity lesen",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        110,
-        0
-      ],
       "parameters": {
         "authentication": "serviceAccount",
         "documentId": {
@@ -1158,11 +1101,18 @@
             }
           ]
         },
-        "combineFilters": "AND",
         "options": {
           "returnFirstMatch": true
         }
       },
+      "id": "00b14486-b849-4a57-a5cb-4187f535b32b",
+      "name": "Opportunity lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        -96
+      ],
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
