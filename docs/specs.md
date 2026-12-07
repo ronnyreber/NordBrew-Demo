@@ -413,6 +413,8 @@ Ablauf: Workflow-Durchläufe, Fehler, Laufzeiten und Freigabestände auswerten, 
 
 Kontrolle: Reports enthalten möglichst wenige personenbezogene Inhalte; Störungsmeldungen sind von Tagesreports getrennt und dürfen nicht durch Wiederholungsversuche vervielfacht werden.
 
+**Grundlage gelegt am 7. Dezember 2026.** Jede Ausführung eines n8n-Workflows steht mit Status in `governance.workflow_runs`, Fehlschläge zusätzlich mit Knoten und Begründung; gemeldet werden sie im internen Discord-Kanal `ci`. Zwei Workflows tragen das: ein Error-Workflow, der bei jedem Fehlschlag sofort schreibt und meldet, und ein Erfassungslauf, der alle 15 Minuten auch die erfolgreichen Ausführungen nachträgt. Entscheidung von Ronny und Basti: eigene Tabelle statt `governance.audit_events`, weil dort Zugriffsentscheidungen stehen (`allow` oder `deny`) und ein abgestürzter Workflow keine ist. Einzelheiten in [workflow-fehlermeldung.md](workflow-fehlermeldung.md).
+
 #### UC-20 · Team-Performance-Report
 
 Ablauf: Kennzahlen des jeweiligen Teams aggregieren und als Status-Report für die zuständige Teamleitung bereitstellen.
