@@ -64,15 +64,20 @@ Drei Festlegungen:
 
 ### Eingetragen bei
 
-| Workflow | Error Workflow eingetragen |
+Eingetragen ist er seit dem 7. Dezember 2026 bei allen Fachworkflows:
+
+| Workflow | Aktiv |
 | --- | --- |
 | NordBrew · Lead Intake v1 | ja |
 | NordBrew · Ausführungen erfassen v1 | ja |
-| NordBrew · Governance Check v1/v2 | **nein** |
-| NordBrew · Knowledge Query v1 | **nein** |
-| NordBrew · Sales Draft and Approval v1 | **nein** |
+| NordBrew · Governance Check v1/v2 | ja |
+| NordBrew · Knowledge Query v1 | ja |
+| NordBrew · Sales Draft and Approval v1 | ja |
+| NordBrew · E-Mail-Triage Sales-Postfach | noch nicht |
 
-Die drei offenen sind älter und nicht über MCP erreichbar; dort ist der Eintrag in n8n von Hand zu setzen (*Settings → Error Workflow*). Inaktive Test- und Hilfsworkflows bleiben außen vor: Der Error Trigger feuert ohnehin nur bei Produktionsausführungen, nicht bei einem manuellen Testlauf im Editor.
+Die drei älteren Workflows waren zunächst nicht erreichbar, weil ihnen der Schalter `availableInMCP` fehlte — sie entstanden, bevor es die MCP-Freigabe je Workflow gab. Ronny hat sie am 7. Dezember 2026 in n8n freigegeben, danach war der Eintrag eine Sache von drei Aufrufen. Die E-Mail-Triage hat den Eintrag ebenfalls, er greift, sobald der Workflow aktiv ist.
+
+Ohne Eintrag bleiben: `NordBrew · Workflow-Fehler melden v1` selbst, damit er sich nicht selbst aufruft, und die archivierten Test- und Hilfsworkflows. Der Error Trigger feuert ohnehin nur bei Produktionsausführungen, nicht bei einem manuellen Testlauf im Editor.
 
 ## Der Erfassungslauf
 
