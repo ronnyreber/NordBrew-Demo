@@ -1,0 +1,67 @@
+{
+  "id": "o5DOPMtZRpYvZpCF",
+  "name": "NordBrew · Ausführungen erfassen v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "BoQ0fZWYvmbyz0Pb"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "67ccb2b7-db91-4fec-b439-5547269c9cb7",
+      "name": "Alle 15 Minuten",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.workflow_runs (execution_id, workflow_id, workflow_name, status, n8n_status, mode, started_at, stopped_at, duration_ms) SELECT e.id, e.\"workflowId\", COALESCE(w.name, '(Workflow gelöscht)'), CASE e.status WHEN 'success' THEN 'successful' WHEN 'error' THEN 'failed' WHEN 'crashed' THEN 'failed' WHEN 'canceled' THEN 'canceled' WHEN 'waiting' THEN 'waiting' ELSE 'running' END, e.status, e.mode, e.\"startedAt\", e.\"stoppedAt\", CASE WHEN e.\"startedAt\" IS NOT NULL AND e.\"stoppedAt\" IS NOT NULL THEN (EXTRACT(EPOCH FROM (e.\"stoppedAt\" - e.\"startedAt\")) * 1000)::bigint END FROM n8n.execution_entity e LEFT JOIN n8n.workflow_entity w ON w.id = e.\"workflowId\" WHERE e.\"deletedAt\" IS NULL AND e.\"workflowId\" <> $1 AND (e.\"stoppedAt\" IS NULL OR e.\"stoppedAt\" > now() - INTERVAL '2 days') ON CONFLICT (execution_id) DO UPDATE SET workflow_name = EXCLUDED.workflow_name, status = EXCLUDED.status, n8n_status = EXCLUDED.n8n_status, mode = EXCLUDED.mode, started_at = EXCLUDED.started_at, stopped_at = EXCLUDED.stopped_at, duration_ms = EXCLUDED.duration_ms, updated_at = now() WHERE governance.workflow_runs.status IS DISTINCT FROM EXCLUDED.status OR governance.workflow_runs.stopped_at IS DISTINCT FROM EXCLUDED.stopped_at RETURNING execution_id, workflow_name, status;",
+        "options": {
+          "queryReplacement": "={{ [ $workflow.id ] }}"
+        }
+      },
+      "id": "0954f92a-0be6-48d7-ba3f-7da4c0fa07c5",
+      "name": "Läufe übertragen",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Alle 15 Minuten": {
+      "main": [
+        [
+          {
+            "node": "Läufe übertragen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
