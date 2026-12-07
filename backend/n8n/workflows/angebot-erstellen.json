@@ -267,7 +267,7 @@
         -100
       ],
       "parameters": {
-        "authentication": "serviceAccount",
+        "authentication": "oAuth2",
         "resource": "file",
         "operation": "copy",
         "fileId": {
@@ -295,6 +295,10 @@
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -311,13 +315,17 @@
         "method": "GET",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleApi",
+        "nodeCredentialType": "googleDriveOAuth2Api",
         "options": {}
       },
       "credentials": {
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -347,7 +355,7 @@
         "method": "POST",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}:batchUpdate",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleApi",
+        "nodeCredentialType": "googleDriveOAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
@@ -357,6 +365,10 @@
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -373,13 +385,17 @@
         "method": "GET",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleApi",
+        "nodeCredentialType": "googleDriveOAuth2Api",
         "options": {}
       },
       "credentials": {
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -409,7 +425,7 @@
         "method": "POST",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}:batchUpdate",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleApi",
+        "nodeCredentialType": "googleDriveOAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
@@ -419,6 +435,10 @@
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -435,13 +455,17 @@
         "method": "GET",
         "url": "=https://docs.googleapis.com/v1/documents/{{ $('Vorlage kopieren').first().json.id }}",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "googleApi",
+        "nodeCredentialType": "googleDriveOAuth2Api",
         "options": {}
       },
       "credentials": {
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -468,7 +492,7 @@
         -100
       ],
       "parameters": {
-        "authentication": "serviceAccount",
+        "authentication": "oAuth2",
         "resource": "file",
         "operation": "download",
         "fileId": {
@@ -490,6 +514,10 @@
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -503,7 +531,7 @@
         -100
       ],
       "parameters": {
-        "authentication": "serviceAccount",
+        "authentication": "oAuth2",
         "resource": "file",
         "operation": "upload",
         "inputDataFieldName": "data",
@@ -525,6 +553,10 @@
         "googleApi": {
           "id": "5WC5R16sQkssfLdg",
           "name": "NordBrew Vertrieb Service Account"
+        },
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -569,7 +601,189 @@
             "pdf_link": "={{ $('PDF ablegen').first().json.webViewLink }}",
             "kundenwunsch": "={{ $('Angebot vorbereiten').first().json.kundenwunsch }}",
             "owner": "={{ $('Angebot vorbereiten').first().json.owner }}"
-          }
+          },
+          "schema": [
+            {
+              "id": "angebot_id",
+              "displayName": "angebot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opportunity_id",
+              "displayName": "opportunity_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account_id",
+              "displayName": "account_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kontakt_id",
+              "displayName": "kontakt_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "revision_id",
+              "displayName": "revision_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "erstellt_am",
+              "displayName": "erstellt_am",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gueltig_bis",
+              "displayName": "gueltig_bis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "auftragsvolumen_netto",
+              "displayName": "auftragsvolumen_netto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rabatt_prozent",
+              "displayName": "rabatt_prozent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rabatt_regel",
+              "displayName": "rabatt_regel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "max_rabatt",
+              "displayName": "max_rabatt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigabe_rolle",
+              "displayName": "freigabe_rolle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigabe_status",
+              "displayName": "freigabe_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigegeben_von",
+              "displayName": "freigegeben_von",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigegeben_am",
+              "displayName": "freigegeben_am",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dokument_link",
+              "displayName": "dokument_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pdf_link",
+              "displayName": "pdf_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kundenwunsch",
+              "displayName": "kundenwunsch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
         },
         "options": {}
       },
@@ -661,7 +875,153 @@
             "opportunity_id": "={{ $('Angebot vorbereiten').first().json.opportunity_id }}",
             "phase": "Angebot erstellt",
             "wert_netto": "={{ $('Angebot vorbereiten').first().json.wert_netto }}"
-          }
+          },
+          "schema": [
+            {
+              "id": "opportunity_id",
+              "displayName": "opportunity_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account_id",
+              "displayName": "account_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titel",
+              "displayName": "titel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phase",
+              "displayName": "phase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kauf",
+              "displayName": "kauf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "miete",
+              "displayName": "miete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bohnen",
+              "displayName": "bohnen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wartungsvertrag",
+              "displayName": "wartungsvertrag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mitarbeitende",
+              "displayName": "mitarbeitende",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wert_netto",
+              "displayName": "wert_netto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wahrscheinlichkeit_prozent",
+              "displayName": "wahrscheinlichkeit_prozent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "erstellt",
+              "displayName": "erstellt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "erwarteter_abschluss",
+              "displayName": "erwarteter_abschluss",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quelle",
+              "displayName": "quelle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notiz",
+              "displayName": "notiz",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
         },
         "options": {}
       },

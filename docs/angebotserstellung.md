@@ -2,7 +2,7 @@
 
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
-Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten. **Er läuft noch nicht durch**: Ein Dienstkonto darf in Google Drive keine Dateien anlegen, siehe [Offene Punkte](#offene-punkte).
+Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über OP-0002.
 
 ## Ablauf
 
@@ -32,7 +32,7 @@ Die Benutzergeschichte dazu, von Ronny am 7. Dezember 2026: *Als Sales-Mitarbeit
 - **Das Begleitschreiben ist zunächst ein fester Text.** Entscheidung von Ronny am 7. Dezember 2026: Der Platzhalter wird deterministisch aus Gültigkeit und Zuständigem gefüllt. specs.md sieht dort Modelltext vor; der kommt als eigener Schritt, damit der Workflow nicht am lokalen Modell hängt.
 - **Die Governance-Prüfung bleibt zunächst draußen.** Entscheidung von Ronny am 7. Dezember 2026: `sales` hat auf `offers` noch kein Recht (T-18 bei Basti). Der Workflow schreibt sein Ereignis nach `governance.audit_events`, ruft `governance-check` aber nicht auf. Fail-closed hieße sonst: kein Angebot.
 - **Der Rabatt im Entwurf ist immer 0.** Wie in specs.md. Ein Rabattwunsch aus `notiz` wandert wörtlich als `kundenwunsch` in das Angebot **und** in die Discord-Meldung (Entscheidung von Ronny am 7. Dezember 2026) — damit der Zuständige ihn sieht, ohne das Dokument zu öffnen. Keine Logik wertet den Text aus.
-- **Zwei Google-Konten im Spiel.** Der Lead-Eingang arbeitet mit `NordBrew Google Dienstkonto` (Projekt `loop-787e7`), dort sind Drive und Docs nicht freigegeben. Entscheidung von Ronny am 7. Dezember 2026: Der Angebotsworkflow nutzt `NordBrew Vertrieb Service Account` (Projekt `nordbrew`), wo beide APIs offen sind — und passend zur Benutzergeschichte, die ausdrücklich das Vertriebs-Dienstkonto nennt.
+- **Zwei Google-Konten und zwei Arten von Zugang.** Der Lead-Eingang arbeitet mit `NordBrew Google Dienstkonto` (Projekt `loop-787e7`), dort sind Drive und Docs nicht freigegeben. Entscheidung von Ronny am 7. Dezember 2026: Der Angebotsworkflow nutzt das Projekt `nordbrew`, wo beide APIs offen sind — passend zur Benutzergeschichte, die ausdrücklich das Vertriebs-Dienstkonto nennt. Die Tabellenknoten und der Trigger laufen über das Dienstkonto `NordBrew Vertrieb Service Account`, weil sie in eine bestehende Datei schreiben. Der Dokumentteil braucht dagegen eine OAuth2-Credential, die als Mensch handelt: `Google Vertrieb Drive Account` für das Konto nordbrewvertrieb@gmail.com. Grund ist das fehlende Speicherkontingent der Dienstkonten, siehe [Das Dokument](#das-dokument).
 - **Der Absender ist der Lead-Bot.** Wie bei der Fehlermeldung nach `ci`: eine Credential, zwei Kanäle. Der Kanal `sales` hat die Kennung `1578401757019504740`.
 
 ## Das Dokument
@@ -44,7 +44,9 @@ Die Positionstabelle der Vorlage hat eine Vorlagenzeile mit `{{pos_…}}`-Platzh
 
 Danach wird das Dokument ein drittes Mal gelesen: Steht noch ein `{{…}}` darin, bricht der Lauf ab und es entsteht keine PDF — so verlangt es specs.md. Derselbe Schritt liest die Vorlagenversion aus der Fußzeile und schreibt sie ins Audit-Ereignis.
 
-Die Docs-Aufrufe laufen über HTTP-Request-Knoten mit der Credential `NordBrew Google Dienstkonto`, weil der Google-Docs-Knoten nur eine feste Zahl von Aktionen je Knoten erlaubt. Die Zahl der Positionen steht erst zur Laufzeit fest.
+Die Docs-Aufrufe laufen über HTTP-Request-Knoten, weil der Google-Docs-Knoten nur eine feste Zahl von Aktionen je Knoten erlaubt; die Zahl der Positionen steht erst zur Laufzeit fest.
+
+Alle acht Knoten des Dokumentteils arbeiten mit der OAuth2-Credential `Google Vertrieb Drive Account`. Ein Dienstkonto hat kein Speicherkontingent in Drive: `files.copy` antwortet mit „Service Accounts do not have storage quota", und eine geteilte Ablage gibt es nur mit Google Workspace. Eine zweite Credential für Docs ist nicht nötig, weil der Scope `drive` auch die Docs-API abdeckt — die HTTP-Knoten nutzen denselben `googleDriveOAuth2Api`-Typ.
 
 ## Summen
 
@@ -68,16 +70,22 @@ Am 7. Dezember 2026 mit einem Probelauf über OP-0002 (BarnimPartner GmbH, drei 
 | Summen | Auftragsvolumen 26.700,00 €, Mehrwertsteuer 5.073,00 €, brutto 31.773,00 €, Pipelinewert 30.912,00 € |
 | Hauptkontakt und Zuständiger | KT-0105 Lukas Hartmann, Kai Dohm |
 | Laufzeit im Dokument | „36 Monate" bei der Serviceposition, leer beim Kauf |
-| Dokument kopieren | **fehlgeschlagen**, Dienstkonto ohne Speicherkontingent (Lauf 90, nach der Umstellung auf das Vertriebs-Dienstkonto) |
+| Dokument kopieren und füllen | Lauf 94: Kopie angelegt, Positionstabelle gebaut, kein `{{…}}` übrig, Vorlagenversion `v1.0` aus der Fußzeile gelesen |
+| PDF | im Ordner `Sales/Angebote` abgelegt, Link im Blatt |
+| Erfassung | `Angebote` AN-0002 Revision 1 mit Dokument- und PDF-Link, `Angebotspositionen` AP-0003 und AP-0004 |
+| Phase | OP-0002 auf `Angebot erstellt`, `wert_netto` 30.912,00 € |
+| Audit | ein Ereignis in `governance.audit_events` mit Dokument-, PDF- und Vorlagenversion |
 
 Der Probelauf-Zweig (`Probelauf` → `Vorgang vorgeben`) hängt am selben `Opportunity lesen` wie der Trigger-Zweig. Er gehört vor dem nächsten Einsatz entfernt oder auf eine bewusste Auswahl umgestellt; sein Zeitplan steht auf 52 Wochen, damit er nicht von sich aus läuft.
 
 ## Offene Punkte
 
-- **Ein Dienstkonto kann in Drive keine Datei anlegen.** Dienstkonten haben kein Speicherkontingent: `files.copy` und `files.create` antworten mit „Service Accounts do not have storage quota“. Der Ausweg wäre eine geteilte Ablage — die gibt es nur mit Google Workspace, nicht mit einem privaten Konto. Die acht Knoten des Dokumentteils (`Vorlage kopieren` bis `PDF ablegen`) brauchen deshalb eine OAuth2-Credential, die als Ronny handelt; die Tabellenknoten können beim Dienstkonto bleiben, weil sie in eine bestehende Datei schreiben. Der OAuth-Client in `secrets/` ist derselbe, mit dem die Gmail-Credential schon arbeitet. Offen bei Ronny; danach ist der Ablauf ab der Vorlagenkopie noch ungeprüft.
-- **Die Freigaben stehen.** Kundendatenbank und Ordner `Sales/Angebote` sind für beide Dienstkonten als Bearbeiter freigegeben, geprüft am 7. Dezember 2026.
+- **Die Dokumentknoten tragen eine ungenutzte Credential mit.** Neben der OAuth2-Credential hängt an den acht Knoten noch die alte Dienstkonto-Credential. n8n wertet nur die zum Anmeldeweg passende aus, der Lauf ist davon unberührt — aber im Export steht beides. Der MCP-Zugang kennt keine Operation, die eine Credential entfernt; das geht nur in der n8n-Oberfläche.
+- **Ein Spaltenschema ist Pflicht.** Bei `mappingMode: defineBelow` verlangt der Google-Sheets-Knoten ein `columns.schema` mit allen Spalten des Blattes. Fehlt es, bricht der Knoten ab, ohne dass die Werte falsch wären. Wächst ein Blatt um eine Spalte, gehört sie auch in dieses Schema.
+- **Die Freigaben stehen.** Kundendatenbank und Ordner `Sales/Angebote` sind für beide Dienstkonten und für nordbrewvertrieb@gmail.com als Bearbeiter freigegeben, geprüft am 7. Dezember 2026.
+- **Die Discord-Meldung ist nicht gegengeprüft.** Der Knoten lief im Lauf 94 ohne Fehler; ob die Nachricht im Kanal `sales` lesbar ankommt, hat noch niemand im Kanal nachgesehen.
 - **Es gibt kein Blatt Mitarbeitende.** Name, Rolle, E-Mail und Telefon der fünf Kürzel stehen im Knoten `Angebot vorbereiten`. Das gehört in die Kundendatenbank, sobald jemand die Liste braucht.
 - **Kontakte haben keine Anrede.** Das Blatt kennt kein Geschlecht und keine Anredeform. Die Anschrift trägt deshalb `z. Hd.`, die Anrede lautet „Guten Tag Vorname Nachname".
 - **Die Rabattmatrix fließt nicht ein.** `rabatt_regel`, `max_rabatt` und `freigabe_rolle` bleiben leer. Das Blatt `Rabatte` liegt nicht in der Kundendatenbank; mit Rabatt 0 greift die Freigabe ohnehin nicht. Gehört zu T-18.
 - **Service- und Mietpositionen stehen nicht im Auftragsvolumen.** Sie erscheinen als Positionen, zählen aber nicht in die Summen des Dokuments — so wie es die Tabelle hält. Für den Kunden ist das erklärungsbedürftig; vor einem echten Einsatz wäre eine zweite Summenzeile für die monatlichen Anteile zu überlegen.
-- **Ein Abbruch im Dokumentteil lässt eine Kopie liegen.** Scheitert der Lauf nach `Vorlage kopieren`, bleibt ein halb gefülltes Doc im Ordner. Die Tabellen bleiben unberührt, weil sie erst danach geschrieben werden. Ein Aufräumschritt fehlt.
+- **Ein Abbruch im Dokumentteil lässt eine Kopie liegen.** Scheitert der Lauf nach `Vorlage kopieren`, bleibt ein halb gefülltes Doc im Ordner. Die Tabellen bleiben unberührt, weil sie erst danach geschrieben werden. Ein Aufräumschritt fehlt. Am 7. Dezember 2026 ist das im Lauf 93 eingetreten: Dokument und PDF entstanden, dann brach `Angebot erfassen` am fehlenden Spaltenschema ab. Beides liegt noch im Ordner.
