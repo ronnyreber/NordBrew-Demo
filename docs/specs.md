@@ -100,6 +100,35 @@ Die Felder, die die Website nicht belegt, stehen als `?` in der Zeile — die Mi
 
 Die Adresse aus dem Formular wird vor dem Abruf geprüft: nur `http` und `https`, keine internen Namen und keine privaten IP-Bereiche. Die Angabe kommt aus einem offenen Formular, und ein Abruf von `localhost` oder einer Adresse im eigenen Netz wäre ein Weg hinein. Im Demo-Datenbestand stehen Adressen auf `.example`, die absichtlich nicht auflösen: Dort meldet der Schritt, dass die Website nicht erreichbar ist, und legt nichts an.
 
+**Opportunities je Standort.** Vorschlag von Ronny, umgesetzt am 7. Dezember 2026: Betrifft eine Bestellung mehrere Standorte, steht im Blatt `Pipeline` je Standort eine eigene Zeile. Alle Zeilen tragen dieselbe `opportunity_id` und je eine eigene `account_id` — derselbe Aufbau wie im Blatt `Accounts`, wo `customer_id` die Standortzeilen bündelt. Der Schlüssel einer Zeile ist damit das Paar aus `opportunity_id` und `account_id`; `opportunity_id` allein ist nicht mehr eindeutig. Wer über die Pipeline auswertet, muss das wissen: Der Auftragswert eines Vorgangs ist die Summe über alle Zeilen derselben `opportunity_id`, nicht der Wert einer Zeile.
+
+**Konfigurationsfelder der Opportunity.** Bis zum 7. Dezember 2026 stand der Auftragswert als einzelne Zahl in `wert_netto`, ohne dass nachvollziehbar war, wie sie zustande kam. Seither tragen dreizehn Spalten zwischen `phase` und `wert_netto` die Bestandteile:
+
+| Spalte | Inhalt |
+| --- | --- |
+| `kauf`, `miete` | Was angefragt ist. Beide `true` heißt Miete und Kauf. Bewusst zwei Spalten statt der drei aus dem Vorschlag: Eine dritte Spalte `kauf_und_miete` wäre aus den ersten beiden ableitbar und könnte ihnen widersprechen. |
+| `bohnen` | Ob Bohnen angefragt sind. |
+| `bohnen_produkt_id`, `bohnen_pakete` | Sorte und Zahl der Kilopakete. Beides fragt das Website-Formular nicht ab und bleibt leer, bis der Vertrieb es erhoben hat. |
+| `wartungsvertrag` | Ob ein Wartungsvertrag dazugehört. |
+| `mitarbeitende` | Zahl der Mitarbeitenden **dieses** Standorts, aus der zugehörigen Accounts-Zeile. Nicht die Gesamtzahl aus dem Formular: Das passende Gerät hängt am einzelnen Standort. Steht in der Accounts-Zeile ein `?`, bleibt die Zelle leer. |
+| `produkt_id`, `menge` | Gerät und Stückzahl. Das Gerät ist dasjenige, dessen Mitarbeiterspanne im Produktkatalog die Zahl enthält; die Stückzahl ist 1 je Standort. |
+| `kaufpreis_netto` | Kaufpreis des Geräts mal Menge, einmalig. |
+| `mietpreis_monatlich_netto` | Monatsrate mal Menge. Zwei Preisspalten statt einer, weil eine Spalte Einmalpreis und Monatsrate nicht zugleich tragen kann und Miete und Kauf zusammen vorkommen. |
+| `wartung_netto` | Servicepreis je Gerät und Monat mal Menge mal Laufzeit, also über die ganze Vertragsdauer. |
+| `bohnen_netto` | Paketzahl mal Paketpreis. Leer, solange Sorte oder Paketzahl fehlen. |
+
+Alle Preise kommen aus dem [Produktkatalog](https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=1740658468), nicht aus dem Workflow: Der Lead-Eingang liest das Blatt `Produkte` und rechnet damit. Ein Preis, der im Workflow steht, läuft dem Katalog irgendwann hinterher.
+
+Drei Regeln dazu:
+
+- **Nur Miete bedeutet kein Wartungsvertrag.** Festlegung von Ronny: Ist allein Miete angefragt, steht `wartungsvertrag` auf `false`, auch wenn im Formular „Regelmäßige Wartung" angekreuzt ist — die Wartung ist in der Miete enthalten. Bei Miete **und** Kauf bleibt der Vertrag möglich, weil er zum gekauften Gerät gehört.
+- **Keine geratene Stückzahl.** Liegt die Mitarbeiterzahl über der höchsten Spanne des Katalogs (120), bleiben `produkt_id`, `menge`, die Preisspalten und `wert_netto` leer. Wie viele Geräte es werden, klärt der Vertrieb; die Website sagt das auch so. Das entspricht der bisherigen Festlegung „Der Auftragswert bleibt leer, solange keine Stückzahl bekannt ist".
+- **Laufzeit des Wartungsvertrags auf 36 Monate.** Entscheidung von Ronny am 7. Dezember 2026: PR-020 stand im Katalog mit `laufzeit_monate` = 12, die 36 Monate waren die Mietlaufzeit. Der Wartungsvertrag läuft jetzt wie die Miete 36 Monate; der Katalog und der Abzug in `website/data/products.json` sind nachgezogen. Damit stehen in `wartung_netto` 39,00 € mal Geräte mal 36.
+
+`wert_netto` ist die Summe aus `kaufpreis_netto`, 36 Monatsraten, `wartung_netto` und `bohnen_netto`. Die Spalte bleibt ein **geschriebener Wert** und ist keine Formel, obwohl eine Formel nicht veralten könnte: Der Lead-Eingang hängt Zeilen über `append` an, und `append` setzt hinter die letzte Zeile mit Inhalt — eine bis unten vorbelegte Formel wäre Inhalt, und die neue Zeile landete darunter. Wer eine der Bestandteile ändert, muss `wert_netto` also nachziehen. Für den Angebotsworkflow (UC-04) gilt dasselbe: Er zieht laut Abschnitt zu UC-04 `wert_netto` nach und muss dann auch die Bestandteile setzen, sonst passen Wert und Konfiguration nicht mehr zusammen.
+
+Der Bestand ist am 7. Dezember 2026 nachgezogen: Für die 25 Zeilen mit einem Titel der Form „2x NB Office 50 inkl. Wartungsvertrag" stammen Gerät und Stückzahl aus dem Titel, für die neun Zeilen aus dem Website-Formular die Wünsche aus dem Titel und das Gerät aus der im Notizfeld vermerkten Empfehlung der Website. Die Mitarbeiterzahlen kommen aus den Accounts; bei den fünf Testaccounts AC-0162 bis AC-0166 bleiben sie leer, weil dort noch ein Text aus Vertragsversion 1 steht („25 bis 60") statt einer Zahl. Weil der Wartungsvertrag jetzt im Wert enthalten ist, steigt die Summe der Spalte von 305.820 € auf 400.276 €.
+
 **Auswahllisten.** Felder mit festem Wertevorrat sind seit dem 26. November 2026 in allen Tabellen als Auswahlliste hinterlegt: Accounts (`status`, `land`, `owner`, `quelle`, `compliance_status`), Kontakte (`hauptkontakt`, `kontaktpraeferenz`), Pipeline (`phase`, `owner`, `quelle`), Verträge (`typ`, `service_paket`, `status`, `verlaengerung`, `owner`), Geräte (`modell`, `status`), Tickets (`kategorie`, `kanal`, `prioritaet`, `status`), Bestellungen (`bestellart`, `kanal`, `rabatt_regel`, `rabatt_freigabe`, `status`, `owner`), Lagerbestand (`kategorie`), Lieferanten (`typ`, `land`) und Rabatte (`kategorie`, `freigabe_rolle`).
 
 Die Listen sind bewusst **nicht erzwingend**: Ein abweichender Wert wird markiert, aber angenommen. Das hält die Tabellen für Menschen bequem und verhindert zugleich, dass ein Workflow-Schreibvorgang an einer Validierung scheitert. Wer die Werte ändert, muss die Auswahlliste nachziehen — die Workflows prüfen sie nicht.
