@@ -92,7 +92,26 @@ Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt d
 
 Am 25. November 2026 durchgespielt, mit der fiktiven Kiez Kaffee Kontor GmbH: Account `AC-0121`, Kontakt `KT-0293` und Opportunity `OP-0027` wurden angelegt, das Eingangsprotokoll steht auf `verarbeitet`, das Audit-Log hat den Eintrag, und die Meldung erschien im Discord-Kanal. Zuständig wurde `r.pawlak` — die Person mit den wenigsten Accounts.
 
-Ein vollständiger Durchlauf dauert rund **neun Sekunden**, weil drei Tabellenblätter gelesen und drei beschrieben werden. Das Zeitlimit der Website liegt deshalb bei 25 Sekunden. Wächst die Kundendatenbank weiter, ist der nächste Schritt, die Antwort vom Schreiben zu trennen: sofort bestätigen, sobald das Eingangsprotokoll steht, und den Rest im Hintergrund erledigen.
+Ein vollständiger Durchlauf dauerte damals rund **neun Sekunden**, weil drei Tabellenblätter gelesen und drei beschrieben werden. Das Zeitlimit der Website liegt deshalb bei 25 Sekunden. Wächst die Kundendatenbank weiter, ist der nächste Schritt, die Antwort vom Schreiben zu trennen: sofort bestätigen, sobald das Eingangsprotokoll steht, und den Rest im Hintergrund erledigen.
+
+## Durchlauf mit Positionen
+
+Am 7. Dezember 2026 vollständig durchgespielt, über das Website-Formular: „Moabit Positionstest GmbH", Beusselstraße 44, 10553 Berlin, 42 Mitarbeitende, Interesse an Kauf, Bohnen und Wartung, keine Website.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Account und Kontakt | `AC-0167` mit `KD-0126`, Kontakt `KT-0299`, Owner `r.pawlak` |
+| Pipeline | `OP-0035`: `kauf` und `bohnen` und `wartungsvertrag` wahr, `miete` falsch, `mitarbeitende` 42, `wert_netto` 6.394,00 € |
+| Positionen | `PP-0059` Kauf NB Office 50 zu 4.990,00 €, `PP-0060` Service Wartungsvertrag zu 39,00 € mit 36 Monaten, `PP-0061` Verbrauchsmaterial „Bohnen, Sorte und Menge offen" |
+| Datentypen | Die vier Wahrheitswerte stehen als echte Wahrheitswerte in der Tabelle, nicht als Text; `mitarbeitende`, `menge` und alle Preise als Zahlen; `preis_gueltig_ab` als Datum |
+| Discord | Meldung im Kanal `leads`, mit Account, Kontakt und Opportunity |
+| Audit | Ereignis mit `dienstkonto-lead-intake`, Ressource `leads`, Aktion `create` und den drei Kennungen |
+| Eingangsprotokoll | Eintrag 10 auf `verarbeitet` |
+| Lead-Qualifizierung | Übersprungen, weil keine Website angegeben war — wie vorgesehen |
+
+Die Rechnung stimmt: 4.990 € Kaufpreis plus 39 € mal 36 Monate Wartung ergibt 6.394 €, genau den Wert der Simulation.
+
+**Die Laufzeit ist das Problem.** Der Durchlauf brauchte **22,9 Sekunden**, die Antwort an die Website ging nach **19,4 Sekunden** hinaus. Vorher waren es neun. Die beiden zusätzlichen Leseschritte — Produktkatalog und bestehende Positionen — kosten den Unterschied, und das Zeitlimit der Website liegt bei 25 Sekunden. Es bleiben also knapp sechs Sekunden Luft. Die oben beschriebene Trennung von Antwort und Schreiben ist damit keine Vorsichtsmaßnahme mehr, sondern fällig (T-22).
 
 Drei Fehler kamen dabei zum Vorschein und sind behoben: Die Weiche las nach dem Einfügen des Protokollknotens das falsche Ergebnis; den Google-Sheets-Knoten fehlte das `columns.schema`; und das Zeitlimit der Website war mit acht Sekunden zu knapp. Die beiden fehlgeschlagenen Versuche stehen als `fehlgeschlagen` mit Begründung im Eingangsprotokoll — genau wofür es gedacht ist.
 
@@ -127,7 +146,8 @@ Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow ber
 - Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Opportunity vorbereiten`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
 - Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
 - Eine Anfrage über das Formular nennt genau eine Anschrift und erzeugt deshalb genau eine Pipeline-Zeile. Opportunities über mehrere Standorte legt bisher nur der Vertrieb von Hand an; ein Workflow dafür gibt es nicht.
-- Ob die Wahrheitswerte der neuen Spalten beim Anhängen als echte Wahrheitswerte und nicht als Text in der Tabelle landen, ist noch nicht an einem echten Durchlauf geprüft. Dasselbe gilt für das Schreiben der Positionen.
+- Das Audit-Ereignis nennt Account, Kontakt und Opportunity, aber nicht die angelegten Positionen.
+- Die Spalte `standorte` einer neu angehängten Accounts-Zeile bleibt leer. Die Formel steht nur in den Zeilen des Bestands; eine angehängte Zeile bekommt keine.
 - Die Lead-Qualifizierung schreibt kein eigenes Audit-Ereignis. Sie legt Zeilen in der Kundendatenbank an, ohne dass das in `governance.audit_events` steht.
 - Sie läuft nur bei einem neu angelegten Account. Bei einem bekannten Account bleiben die Standorte so, wie sie in der Tabelle stehen.
 - Getestet ist die Prüflogik bisher nur mit nachgestellten Seiten und Modellantworten, nicht gegen eine echte Website: Der Demo-Datenbestand nennt nur Adressen auf `.example`.
