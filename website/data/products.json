@@ -1,7 +1,7 @@
 {
   "source": "NordBrew – Produktkatalog, Blatt Produkte",
   "spreadsheet": "https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=1740658468",
-  "asOf": "2026-11-24",
+  "asOf": "2026-12-07",
   "note": "Abzug aus dem Produktkatalog. Fuehrende Quelle bleibt das Spreadsheet; bei Preisaenderungen wird diese Datei neu erzeugt.",
   "currency": "EUR",
   "prices": "net",
@@ -17,8 +17,8 @@
     {
       "productId": "PR-001",
       "name": "NB Compact 20",
-      "summary": "Vollautomat für Büros mit 10 bis 25 Mitarbeitenden.",
-      "peopleFrom": 10,
+      "summary": "Vollautomat für Büros mit bis zu 25 Mitarbeitenden.",
+      "peopleFrom": 1,
       "peopleTo": 25,
       "purchasePrice": 2490.0,
       "rentPerMonth": 89.0
@@ -26,8 +26,8 @@
     {
       "productId": "PR-002",
       "name": "NB Office 50",
-      "summary": "Vollautomat für 25 bis 60 Mitarbeitende.",
-      "peopleFrom": 25,
+      "summary": "Vollautomat für 26 bis 60 Mitarbeitende.",
+      "peopleFrom": 26,
       "peopleTo": 60,
       "purchasePrice": 4990.0,
       "rentPerMonth": 169.0
@@ -35,8 +35,8 @@
     {
       "productId": "PR-003",
       "name": "NB Pro 100",
-      "summary": "Vollautomat für größere Standorte.",
-      "peopleFrom": 60,
+      "summary": "Vollautomat für größere Standorte ab 61 Mitarbeitenden.",
+      "peopleFrom": 61,
       "peopleTo": 120,
       "purchasePrice": 8900.0,
       "rentPerMonth": 299.0
