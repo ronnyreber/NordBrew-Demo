@@ -61,6 +61,12 @@ Stand: 27. November 2026. Die Dokumentationsstruktur ist angelegt; die technisch
   2. Getestet ist bisher nur die Prüflogik mit nachgestellten Seiten und Modellantworten. Ein Durchlauf gegen eine echte Website fehlt, weil der Demo-Datenbestand nur Adressen auf `.example` führt. Dafür braucht es eine erreichbare Testseite mit mehreren Standorten.
   3. Zu entscheiden ist, ob der Schritt auch bei einem bekannten Account laufen soll. Heute läuft er nur bei einem neu angelegten.
 
+- [ ] T-22: Opportunities über mehrere Standorte absichern. Die Pipeline trägt seit dem 7. Dezember 2026 eine Zeile je Standort und dreizehn Konfigurations- und Preisspalten (specs.md Abschnitt 2.4, [lead-intake.md](lead-intake.md)). Vier Punkte fehlen. @Ronny @Claude
+  1. Mehrstandort-Opportunities entstehen noch von Hand. Das Formular nennt genau eine Anschrift, also legt der Lead-Eingang genau eine Zeile an. Zu entscheiden ist, ob die Lead-Qualifizierung die weiteren Standorte auch in der Pipeline ergänzt oder ob das beim Vertrieb bleibt.
+  2. Ein echter Durchlauf fehlt. Insbesondere ist nicht geprüft, ob die Wahrheitswerte der neuen Spalten beim Anhängen als Wahrheitswerte und nicht als Text ankommen.
+  3. `wert_netto` ist ein geschriebener Wert und keine Formel, weil eine vorbelegte Formel das Anhängen verschieben würde. Damit kann der Wert veralten, sobald jemand eine Bestandteilspalte ändert. Zu prüfen ist, ob das Schreiben per `updateCells` statt `append` den Weg für eine Formel frei macht.
+  4. Die Mitarbeiterzahl der fünf Testaccounts AC-0162 bis AC-0166 steht in den Accounts noch als Text aus Vertragsversion 1 („25 bis 60"). Solange das so ist, bleiben die zugehörigen Pipeline-Zeilen ohne Mitarbeiterzahl.
+
 - [x] T-20: Unternehmenswebsite in den Accounts speichern. Entschieden und erledigt am 7. Dezember 2026: eine eigene Spalte `webseite` zwischen `land` und `owner`, nicht ein Eintrag in `notiz`, weil die Angabe sonst nicht auswertbar wäre. Der Bestand ist aus der E-Mail-Domain des ersten Kontakts abgeleitet, der Lead-Eingang schreibt die Angabe aus dem Formular mit. @Ronny
 
 Die Use-Cases sind seit dem 24. November 2026 nach Priorität gruppiert (specs.md Abschnitt 5). Aufgaben für die Umsetzung der einzelnen Use-Cases werden beim jeweiligen Start aufgenommen; der geplante Ausbauumfang steht in den Phasen weiter unten.

@@ -9,6 +9,7 @@ Website-Formular
   → /api/lead (Next.js, serverseitige Prüfung)
   → POST /webhook/nordbrew/lead/anfrage (n8n)
   → intake.lead_requests (PostgreSQL, Eingangsprotokoll)
+  → Produktkatalog (Blatt Produkte, nur lesend)
   → Kundendatenbank (Accounts, Kontakte, Pipeline)
   → governance.audit_events (PostgreSQL)
   → intake.lead_requests auf „verarbeitet“ setzen
@@ -51,6 +52,10 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 
 - **Zuständigkeit:** Bei einem bekannten Account bleibt der bisherige Owner. Bei einem neuen Account erhält die Person mit den wenigsten Accounts den Lead; bei Gleichstand entscheidet die alphabetische Reihenfolge. Das ist deterministisch und braucht keinen gespeicherten Zählerstand.
 - **Phase:** Neue Vorgänge starten in `Qualifizierung` mit 10 Prozent Wahrscheinlichkeit und einem erwarteten Abschluss in 60 Tagen. Der Auftragswert bleibt leer, solange keine Stückzahl bekannt ist.
+- **Konfiguration der Opportunity.** Aus den angekreuzten Interessen entstehen die Spalten `kauf`, `miete`, `bohnen` und `wartungsvertrag`. Ist allein Miete angefragt, steht `wartungsvertrag` auf `false`: Die Wartung ist in der Miete enthalten. Bei Miete und Kauf bleibt der Vertrag möglich.
+- **Preise aus dem Katalog.** Der Knoten `Produkte lesen` holt das Blatt `Produkte` des Produktkatalogs. Daraus kommen Gerät (die Spanne, die die Mitarbeiterzahl enthält), Kaufpreis, Monatsrate, Mietlaufzeit und der Servicepreis von PR-020. Der Workflow führt keine eigenen Preise. Oberhalb der höchsten Spanne bleiben Gerät, Menge und alle Preise leer.
+- **Bohnen.** `bohnen` wird gesetzt, `bohnen_produkt_id`, `bohnen_pakete` und `bohnen_netto` bleiben leer: Sorte und Paketzahl fragt das Formular nicht ab, und ein angenommener Betrag wäre geraten.
+- **Auftragswert.** `wert_netto` ist die Summe aus Kaufpreis, 36 Monatsraten, Wartung über die Laufzeit und Bohnen. Der Workflow schreibt sie als Wert, weil eine bis unten vorbelegte Formel das Anhängen neuer Zeilen verschieben würde.
 - **Kennungen:** `AC-`, `KT-` und `OP-` werden als höchste vorhandene Nummer plus eins vergeben, unmittelbar vor dem Schreiben.
 - **Audit:** Jeder Durchlauf schreibt ein Ereignis mit Dienstkonto `dienstkonto-lead-intake`, Ressource `leads`, Aktion `create` und den vergebenen Kennungen in `metadata`.
 - **Kein Sprachmodell.** Das Formular liefert strukturierte Felder; Zuordnung und Empfehlung sind Regeln.
@@ -120,6 +125,8 @@ Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow ber
 - Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz der Opportunity.
 - Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Opportunity vorbereiten`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
 - Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
+- Eine Anfrage über das Formular nennt genau eine Anschrift und erzeugt deshalb genau eine Pipeline-Zeile. Opportunities über mehrere Standorte legt bisher nur der Vertrieb von Hand an; ein Workflow dafür gibt es nicht.
+- Ob die Wahrheitswerte der neuen Spalten beim Anhängen als echte Wahrheitswerte und nicht als Text in der Tabelle landen, ist noch nicht an einem echten Durchlauf geprüft.
 - Die Lead-Qualifizierung schreibt kein eigenes Audit-Ereignis. Sie legt Zeilen in der Kundendatenbank an, ohne dass das in `governance.audit_events` steht.
 - Sie läuft nur bei einem neu angelegten Account. Bei einem bekannten Account bleiben die Standorte so, wie sie in der Tabelle stehen.
 - Getestet ist die Prüflogik bisher nur mit nachgestellten Seiten und Modellantworten, nicht gegen eine echte Website: Der Demo-Datenbestand nennt nur Adressen auf `.example`.
