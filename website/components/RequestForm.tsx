@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import {
   catalog,
-  employeeTiers,
+  formatCount,
   formatEuro,
+  headcountLimits,
+  needsMultipleMachines,
+  parseHeadcount,
   recommendationFor,
-  type EmployeeTier,
 } from "@/lib/recommendation";
 
 const interests = [
@@ -24,11 +26,13 @@ type ApiResponse = {
 };
 
 export function RequestForm() {
-  const [tier, setTier] = useState<EmployeeTier | "">("");
+  const [headcountInput, setHeadcountInput] = useState("");
   const [sending, setSending] = useState(false);
   const [response, setResponse] = useState<ApiResponse | null>(null);
 
-  const recommendation = useMemo(() => recommendationFor(tier), [tier]);
+  const headcount = useMemo(() => parseHeadcount(headcountInput), [headcountInput]);
+  const recommendation = useMemo(() => recommendationFor(headcount), [headcount]);
+  const mehrereGeraete = needsMultipleMachines(headcount);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,12 +50,22 @@ export function RequestForm() {
       nachname: String(data.get("nachname") ?? "").trim(),
       email: String(data.get("email") ?? "").trim(),
       telefon: String(data.get("telefon") ?? "").trim(),
-      mitarbeitende: String(data.get("mitarbeitende") ?? ""),
+      mitarbeitende: headcount,
+      webseite: String(data.get("webseite") ?? "").trim(),
       interesse: data.getAll("interesse").map(String),
       nachricht: String(data.get("nachricht") ?? "").trim(),
       einwilligung: data.get("einwilligung") === "on",
       empfehlung: recommendation?.productId ?? null,
     };
+
+    if (request.mitarbeitende === null) {
+      setResponse({
+        ok: false,
+        zugestellt: false,
+        fehler: `Bitte geben Sie die Anzahl der Mitarbeitenden als ganze Zahl von ${headcountLimits.min} bis ${formatCount(headcountLimits.max)} an.`,
+      });
+      return;
+    }
 
     setSending(true);
     setResponse(null);
@@ -65,7 +79,7 @@ export function RequestForm() {
       setResponse(body);
       if (body.ok) {
         form.reset();
-        setTier("");
+        setHeadcountInput("");
       }
     } catch {
       setResponse({
@@ -178,22 +192,44 @@ export function RequestForm() {
                 </div>
               </fieldset>
 
-              <div className="feld">
-                <label htmlFor="mitarbeitende">Anzahl der Mitarbeiter im Unternehmen</label>
-                <select
-                  id="mitarbeitende"
-                  name="mitarbeitende"
-                  value={tier}
-                  onChange={(event) => setTier(event.target.value as EmployeeTier | "")}
-                  required
-                >
-                  <option value="">Bitte wählen</option>
-                  {employeeTiers.map((entry) => (
-                    <option key={entry.value} value={entry.value}>
-                      {entry.label}
-                    </option>
-                  ))}
-                </select>
+              <div className="feldreihe feldreihe--kontakt">
+                <div className="feld">
+                  <label htmlFor="mitarbeitende">Anzahl der Mitarbeiter im Unternehmen</label>
+                  <input
+                    id="mitarbeitende"
+                    name="mitarbeitende"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    pattern="[0-9]+"
+                    minLength={1}
+                    maxLength={6}
+                    placeholder="42"
+                    aria-describedby="mitarbeitende-hinweis"
+                    value={headcountInput}
+                    // Nur Ziffern: alles andere wird bei der Eingabe verworfen, damit
+                    // keine Angabe wie "ca. 40" entsteht, die später geparst werden muss.
+                    onChange={(event) =>
+                      setHeadcountInput(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                    }
+                    required
+                  />
+                  <p className="feld__hinweis" id="mitarbeitende-hinweis">
+                    Nur ganze Zahlen, {headcountLimits.min} bis {formatCount(headcountLimits.max)}.
+                  </p>
+                </div>
+                <div className="feld">
+                  <label htmlFor="webseite">Website des Unternehmens (optional)</label>
+                  <input
+                    id="webseite"
+                    name="webseite"
+                    type="text"
+                    inputMode="url"
+                    autoComplete="url"
+                    maxLength={200}
+                    placeholder="www.firma.de"
+                  />
+                </div>
               </div>
 
               <fieldset className="feldgruppe">
@@ -246,7 +282,7 @@ export function RequestForm() {
           {recommendation ? (
             <>
               <span className="empfehlung__badge">
-                {employeeTiers.find((entry) => entry.value === tier)?.label}
+                {formatCount(headcount ?? 0)} Mitarbeitende
               </span>
               <h3 className="empfehlung__name">{recommendation.name}</h3>
               <p className="empfehlung__text">{recommendation.summary}</p>
@@ -262,6 +298,12 @@ export function RequestForm() {
                 <span>Mindestlaufzeit</span>
                 <span>{catalog.rentalTermMonths} Monate</span>
               </div>
+              {mehrereGeraete && (
+                <p className="empfehlung__text" style={{ marginTop: 12 }}>
+                  Bei dieser Größe sind in der Regel mehrere Geräte oder mehrere Standorte im
+                  Spiel. Wie viele es werden, klären wir im Gespräch.
+                </p>
+              )}
               <p className="empfehlung__fussnote">
                 Alle Preisangaben sind ohne Ausweisung der Mehrwertsteuer. Optional können Sie beim
                 Kauf einen {catalog.serviceContract.name} von{" "}
@@ -271,7 +313,7 @@ export function RequestForm() {
             </>
           ) : (
             <p className="empfehlung__text" style={{ marginTop: 14 }}>
-              Wählen Sie die Anzahl Ihrer Mitarbeitenden aus — wir zeigen Ihnen sofort das passende
+              Tragen Sie die Anzahl Ihrer Mitarbeitenden ein — wir zeigen Ihnen sofort das passende
               Gerät mit Kauf- und Mietpreis.
             </p>
           )}
