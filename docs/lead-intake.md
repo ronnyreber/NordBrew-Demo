@@ -55,7 +55,7 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 - **Kein Sprachmodell.** Das Formular liefert strukturierte Felder; Zuordnung und Empfehlung sind Regeln.
 - **Mitarbeiterzahl.** Die Zahl wird unverändert in die Zahlenspalte `mitarbeitende` der Accounts geschrieben. Bis v1 stand dort ein Text wie „10 bis 25“ in einer Zahlenspalte — rechnen ließ sich damit nicht.
 - **Produktempfehlung.** Jedes Gerät trägt im Produktkatalog eine Spanne `mitarbeitende_von` bis `mitarbeitende_bis`; empfohlen wird das Gerät, dessen Spanne die Zahl enthält. Die Spannen sind lückenlos und überschneidungsfrei (1–25, 26–60, 61–120), sodass höchstens ein Gerät passt. Über 120 wird das größte Gerät empfohlen, mit dem Hinweis, dass die Stückzahl im Gespräch geklärt wird.
-- **Website des Unternehmens.** Freiwillige Angabe. Sie steht in der Discord-Meldung an den zuständigen Vertriebsmitarbeitenden; eine eigene Spalte in den Accounts hat sie noch nicht (T-20).
+- **Website des Unternehmens.** Freiwillige Angabe. Sie steht in der Discord-Meldung an den zuständigen Vertriebsmitarbeitenden und wird in die Spalte `webseite` der Accounts geschrieben, zwischen `land` und `owner`. Bleibt das Feld im Formular leer, bleibt die Spalte leer; es wird nichts geraten.
 
 ## Voraussetzungen
 
