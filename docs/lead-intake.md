@@ -32,7 +32,9 @@ Das Protokoll ist bewusst kein Fachdatenspeicher: Die führende Quelle bleibt di
 
 ## Vertrag
 
-`backend/n8n/contracts/lead-intake.v1.schema.json` beschreibt die Nutzlast, `…examples.json` enthält drei Beispiele. Der erste Knoten des Workflows setzt dieselben Regeln in explizite Prüfungen um; `tests/test_lead_contract.py` hält Schema, Beispiele, Workflow und die Auswahlwerte der Website gegeneinander. Der Test braucht weder Docker noch n8n.
+`backend/n8n/contracts/lead-intake.v2.schema.json` beschreibt die Nutzlast, `…examples.json` enthält vier Beispiele. Der erste Knoten des Workflows setzt dieselben Regeln in explizite Prüfungen um; `tests/test_lead_contract.py` hält Schema, Beispiele, Workflow und die Grenzwerte der Website gegeneinander und prüft zusätzlich, dass die Mitarbeiterspannen des Produktkatalogs jede erlaubte Zahl genau einmal abdecken. Der Test braucht weder Docker noch n8n.
+
+**Version 2, seit dem 7. Dezember 2026.** Version 1 schickte die Mitarbeiterzahl als Stufe (`"10-25"`), weil das Formular eine Auswahlliste hatte. Das Formular hat jetzt ein Zahlenfeld, und `mitarbeitende` ist eine ganze Zahl von 1 bis 100000. Neu ist das freiwillige Feld `webseite`. Beide Änderungen sind brechend, deshalb eine neue Vertragsversion statt einer Änderung an v1; die Dateien zu v1 bleiben als Nachweis liegen. Website und Workflow müssen zusammen umgestellt werden: Die Website sendet `version: "2"`, und der Prüfknoten weist alles andere ab.
 
 Eine Anfrage, die den Vertrag verletzt, wird mit HTTP 422 und der Liste der beanstandeten Felder abgewiesen. Es wird nichts geschrieben.
 
@@ -51,6 +53,9 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 - **Kennungen:** `AC-`, `KT-` und `OP-` werden als höchste vorhandene Nummer plus eins vergeben, unmittelbar vor dem Schreiben.
 - **Audit:** Jeder Durchlauf schreibt ein Ereignis mit Dienstkonto `dienstkonto-lead-intake`, Ressource `leads`, Aktion `create` und den vergebenen Kennungen in `metadata`.
 - **Kein Sprachmodell.** Das Formular liefert strukturierte Felder; Zuordnung und Empfehlung sind Regeln.
+- **Mitarbeiterzahl.** Die Zahl wird unverändert in die Zahlenspalte `mitarbeitende` der Accounts geschrieben. Bis v1 stand dort ein Text wie „10 bis 25“ in einer Zahlenspalte — rechnen ließ sich damit nicht.
+- **Produktempfehlung.** Jedes Gerät trägt im Produktkatalog eine Spanne `mitarbeitende_von` bis `mitarbeitende_bis`; empfohlen wird das Gerät, dessen Spanne die Zahl enthält. Die Spannen sind lückenlos und überschneidungsfrei (1–25, 26–60, 61–120), sodass höchstens ein Gerät passt. Über 120 wird das größte Gerät empfohlen, mit dem Hinweis, dass die Stückzahl im Gespräch geklärt wird.
+- **Website des Unternehmens.** Freiwillige Angabe. Sie steht in der Discord-Meldung an den zuständigen Vertriebsmitarbeitenden; eine eigene Spalte in den Accounts hat sie noch nicht (T-20).
 
 ## Voraussetzungen
 

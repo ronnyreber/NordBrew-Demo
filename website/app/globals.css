@@ -413,6 +413,12 @@ fieldset.feldgruppe {
   color: var(--text-invers-leise);
 }
 
+.feld__hinweis {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-invers-leise);
+}
+
 input[type="text"],
 input[type="email"],
 input[type="tel"],
