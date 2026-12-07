@@ -9,11 +9,11 @@ Website-Formular
   → /api/lead (Next.js, serverseitige Prüfung)
   → POST /webhook/nordbrew/lead/anfrage (n8n)
   → intake.lead_requests (PostgreSQL, Eingangsprotokoll)
+  → Antwort an die Website (Empfangsbestätigung)
   → Produktkatalog (Blatt Produkte, nur lesend)
   → Kundendatenbank (Accounts, Kontakte, Pipeline, Pipelinepositionen)
   → governance.audit_events (PostgreSQL)
   → intake.lead_requests auf „verarbeitet“ setzen
-  → Antwort an die Website
   → Lead-Qualifizierung (optional, nur bei neuem Account mit Website)
 ```
 
@@ -68,7 +68,7 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 
 ## Lead-Qualifizierung
 
-Optionaler Schritt hinter der Antwort an die Website. Er läuft nur, wenn der Account neu angelegt wurde und das Formular eine Website nennt, und er läuft nach der Antwort, damit das Formular nicht auf Seitenabruf und Modell wartet.
+Optionaler Schritt am Ende der Strecke. Er läuft nur, wenn der Account neu angelegt wurde und das Formular eine Website nennt. Wie der gesamte Schreibteil liegt er hinter der Antwort an die Website, damit das Formular nicht auf Seitenabruf und Modell wartet.
 
 Knoten in der Reihenfolge: `Qualifizierung nötig?` → `Qualifizierung starten` → `Website laden` → `Standortseite wählen` → `Standortseite laden` → `Qualifizierung vorbereiten` → `Standorte erkennen` → `Standorte prüfen` → `Standorte gefunden?` → `Standortzeilen` → `Standort anlegen` → `Qualifizierung melden`.
 
@@ -92,7 +92,7 @@ Solange Punkt 1 offen ist, lässt sich der Workflow nicht ausführen. Er liegt d
 
 Am 25. November 2026 durchgespielt, mit der fiktiven Kiez Kaffee Kontor GmbH: Account `AC-0121`, Kontakt `KT-0293` und Opportunity `OP-0027` wurden angelegt, das Eingangsprotokoll steht auf `verarbeitet`, das Audit-Log hat den Eintrag, und die Meldung erschien im Discord-Kanal. Zuständig wurde `r.pawlak` — die Person mit den wenigsten Accounts.
 
-Ein vollständiger Durchlauf dauerte damals rund **neun Sekunden**, weil drei Tabellenblätter gelesen und drei beschrieben werden. Das Zeitlimit der Website liegt deshalb bei 25 Sekunden. Wächst die Kundendatenbank weiter, ist der nächste Schritt, die Antwort vom Schreiben zu trennen: sofort bestätigen, sobald das Eingangsprotokoll steht, und den Rest im Hintergrund erledigen.
+Ein vollständiger Durchlauf dauerte damals rund **neun Sekunden**, weil drei Tabellenblätter gelesen und drei beschrieben werden. Das Zeitlimit der Website liegt deshalb bei 25 Sekunden. Seit dem 7. Dezember 2026 ist die Antwort vom Schreiben getrennt, siehe unten.
 
 ## Durchlauf mit Positionen
 
@@ -111,9 +111,19 @@ Am 7. Dezember 2026 vollständig durchgespielt, über das Website-Formular: „M
 
 Die Rechnung stimmt: 4.990 € Kaufpreis plus 39 € mal 36 Monate Wartung ergibt 6.394 €, genau den Wert der Simulation.
 
-**Die Laufzeit ist das Problem.** Der Durchlauf brauchte **22,9 Sekunden**, die Antwort an die Website ging nach **19,4 Sekunden** hinaus. Vorher waren es neun. Die beiden zusätzlichen Leseschritte — Produktkatalog und bestehende Positionen — kosten den Unterschied, und das Zeitlimit der Website liegt bei 25 Sekunden. Es bleiben also knapp sechs Sekunden Luft. Die oben beschriebene Trennung von Antwort und Schreiben ist damit keine Vorsichtsmaßnahme mehr, sondern fällig (T-22).
+**Die Laufzeit ist das Problem.** Der Durchlauf brauchte **22,9 Sekunden**, die Antwort an die Website ging nach **19,4 Sekunden** hinaus. Vorher waren es neun. Die beiden zusätzlichen Leseschritte — Produktkatalog und bestehende Positionen — kosten den Unterschied, und das Zeitlimit der Website liegt bei 25 Sekunden. Es bleiben also knapp sechs Sekunden Luft. Die Trennung von Antwort und Schreiben ist damit keine Vorsichtsmaßnahme mehr, sondern fällig — und noch am selben Tag erledigt, siehe den nächsten Abschnitt.
 
 Drei Fehler kamen dabei zum Vorschein und sind behoben: Die Weiche las nach dem Einfügen des Protokollknotens das falsche Ergebnis; den Google-Sheets-Knoten fehlte das `columns.schema`; und das Zeitlimit der Website war mit acht Sekunden zu knapp. Die beiden fehlgeschlagenen Versuche stehen als `fehlgeschlagen` mit Begründung im Eingangsprotokoll — genau wofür es gedacht ist.
+
+## Antwort vor dem Schreiben
+
+Am 7. Dezember 2026 umgestellt: `Antwort 200` liegt jetzt direkt hinter der Weiche `Vertrag erfüllt?`, also unmittelbar hinter dem Eingangsprotokoll. Abgleich, Schreiben in die Kundendatenbank, Audit, Discord, Positionen und Lead-Qualifizierung laufen dahinter.
+
+**Begründung.** Sobald die Anfrage im Eingangsprotokoll steht, ist sie nicht mehr verlierbar — genau dafür ist das Protokoll da. Alles danach kann wiederholt werden, ohne dass der Interessent davon etwas merken muss. Vorher wartete das Formular auf drei Leseschritte und vier Schreibschritte in Google Sheets.
+
+**Gemessen.** Dieselbe Strecke wie oben, über das Website-Formular: `/api/lead` antwortete nach **0,13 Sekunden** statt nach 19,4. Der Workflow selbst brauchte 24,8 Sekunden und legte `AC-0168` mit `KD-0127`, Kontakt `KT-0300`, Opportunity `OP-0036` (`wert_netto` 3.894,00 €) und die Positionen ab `PP-0062` an; Discord und Audit wie vorgesehen, Eingangsprotokoll 12 auf `verarbeitet`. Diese 24,8 Sekunden wären mit dem alten Aufbau am Zeitlimit von 25 Sekunden gescheitert.
+
+**Preis der Umstellung.** Die Antwort kann nicht mehr melden, ob das Anlegen geklappt hat. Sie nannte bisher Account-, Kontakt- und Opportunity-Kennung; jetzt enthält sie `ok`, `angenommen` und die `request_id` des Eingangsprotokolls. Die Website hat die Kennungen nie gelesen — sie prüft nur den Status —, insofern ändert sich für das Formular nichts. Wer den Erfolg des Anlegens wissen will, fragt das Eingangsprotokoll über die `request_id` ab.
 
 ## Dublettenprüfung getestet
 
@@ -145,6 +155,7 @@ Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow ber
 - Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz der Opportunity.
 - Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Opportunity vorbereiten`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
 - Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
+- Die Antwort an die Website ist nur eine Empfangsbestätigung. Scheitert ein Schritt hinter ihr, sieht der Interessent trotzdem die Bestätigung; der Fehlschlag steht nur im Eingangsprotokoll und in der Ausführungsliste von n8n. Eine Benachrichtigung darüber fehlt.
 - Eine Anfrage über das Formular nennt genau eine Anschrift und erzeugt deshalb genau eine Pipeline-Zeile. Opportunities über mehrere Standorte legt bisher nur der Vertrieb von Hand an; ein Workflow dafür gibt es nicht.
 - Das Audit-Ereignis nennt Account, Kontakt und Opportunity, aber nicht die angelegten Positionen.
 - Die Spalte `standorte` einer neu angehängten Accounts-Zeile bleibt leer. Die Formel steht nur in den Zeilen des Bestands; eine angehängte Zeile bekommt keine.
