@@ -13,6 +13,7 @@ Website-Formular
   → governance.audit_events (PostgreSQL)
   → intake.lead_requests auf „verarbeitet“ setzen
   → Antwort an die Website
+  → Lead-Qualifizierung (optional, nur bei neuem Account mit Website)
 ```
 
 ## Eingangsprotokoll
@@ -56,6 +57,22 @@ Daraus ergeben sich vier Fälle: unbekannte Firma mit unbekanntem Kontakt legt a
 - **Mitarbeiterzahl.** Die Zahl wird unverändert in die Zahlenspalte `mitarbeitende` der Accounts geschrieben. Bis v1 stand dort ein Text wie „10 bis 25“ in einer Zahlenspalte — rechnen ließ sich damit nicht.
 - **Produktempfehlung.** Jedes Gerät trägt im Produktkatalog eine Spanne `mitarbeitende_von` bis `mitarbeitende_bis`; empfohlen wird das Gerät, dessen Spanne die Zahl enthält. Die Spannen sind lückenlos und überschneidungsfrei (1–25, 26–60, 61–120), sodass höchstens ein Gerät passt. Über 120 wird das größte Gerät empfohlen, mit dem Hinweis, dass die Stückzahl im Gespräch geklärt wird.
 - **Website des Unternehmens.** Freiwillige Angabe. Sie steht in der Discord-Meldung an den zuständigen Vertriebsmitarbeitenden und wird in die Spalte `webseite` der Accounts geschrieben, zwischen `land` und `owner`. Bleibt das Feld im Formular leer, bleibt die Spalte leer; es wird nichts geraten.
+- **Kundennummer.** `customer_id` wird wie `AC-`, `KT-` und `OP-` als höchste vorhandene Nummer plus eins vergeben. Bei einem bekannten Account übernimmt der Lead-Eingang dessen Kundennummer, sodass alle Standorte eines Kunden dieselbe tragen.
+- **Standortzahl.** Die Spalte `standorte` wird nicht beschrieben. Das Formular fragt genau eine Anschrift ab, die des Auftraggebers, und sagt nichts über die Zahl der Standorte; eine feste 1 wäre eine Behauptung und hat vorher zusätzlich die Formel der Spalte überschrieben. Das Feld bleibt leer, bis es belegt ist.
+
+## Lead-Qualifizierung
+
+Optionaler Schritt hinter der Antwort an die Website. Er läuft nur, wenn der Account neu angelegt wurde und das Formular eine Website nennt, und er läuft nach der Antwort, damit das Formular nicht auf Seitenabruf und Modell wartet.
+
+Knoten in der Reihenfolge: `Qualifizierung nötig?` → `Qualifizierung starten` → `Website laden` → `Standortseite wählen` → `Standortseite laden` → `Qualifizierung vorbereiten` → `Standorte erkennen` → `Standorte prüfen` → `Standorte gefunden?` → `Standortzeilen` → `Standort anlegen` → `Qualifizierung melden`.
+
+- **Abruf.** `Qualifizierung starten` prüft die Adresse aus dem Formular: nur `http` und `https`, keine internen Namen, keine privaten IP-Bereiche. Geholt werden die Startseite und, wenn ein Link darauf zeigt, eine Standort-, Filial- oder Impressumsseite derselben Domain. Welche Unterseite das ist, entscheidet eine Textsuche im HTML, nicht das Modell. Beide Abrufe laufen mit 15 Sekunden Zeitgrenze und lassen den Workflow bei einem Fehler weiterlaufen.
+- **Modell.** `Standorte erkennen` ruft das lokale Modell über `/api/generate` auf, mit Temperatur 0 und ohne Werkzeuge. Einzige Quelle ist der Text der geholten Seiten, auf 12000 Zeichen begrenzt. Das Modell antwortet mit JSON und soll nur Standorte nennen, die wörtlich im Text stehen.
+- **Prüfung.** `Standorte prüfen` vergleicht jede Angabe mit demselben Text. Ein Standort wird nur übernommen, wenn sein Ort wörtlich darin vorkommt; Straße und PLZ ebenso, eine PLZ zusätzlich nur als fünfstellige Zahl. Was die Prüfung nicht findet, wird verworfen oder als `?` eingetragen. Der Hauptstandort wird über Straße und PLZ ausgeschlossen, Mehrfachnennungen fallen weg, und höchstens zehn Standorte werden übernommen. Der Modelloutput ist damit ein Vorschlag, nicht die Quelle.
+- **Zeilen.** Jeder übernommene Standort wird eine eigene Account-Zeile mit derselben `customer_id`, eigener `account_id` und dem Zusatz „ – Standort <Bezeichnung>“ im Firmennamen. Status, Branche, Owner, Erstkontakt und Compliance-Stand erbt sie vom Hauptstandort, `quelle` ist `Lead-Qualifizierung`, und `notiz` nennt Hauptstandort, Datum und die Adresse der Quellseite. Die Mitarbeiterzahl steht als `?`: Sie steht praktisch nie auf der Website. Belegt die Website keinen weiteren Standort, wird keine Zeile angelegt.
+- **Meldung.** `Qualifizierung melden` postet das Ergebnis in jedem Fall in den Kanal `leads` — auch wenn nichts gefunden wurde, mit dem Grund. Die Meldung nennt Quelle, eingetragene Standorte, verworfene Angaben und den Hinweis, dass `?`-Felder nachzufragen sind.
+
+Im Demo-Datenbestand stehen Adressen auf `.example`, die absichtlich nicht auflösen. Dort meldet der Schritt, dass die Website nicht erreichbar ist, und legt nichts an.
 
 ## Voraussetzungen
 
@@ -103,3 +120,6 @@ Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow ber
 - Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz der Opportunity.
 - Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Opportunity vorbereiten`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
 - Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
+- Die Lead-Qualifizierung schreibt kein eigenes Audit-Ereignis. Sie legt Zeilen in der Kundendatenbank an, ohne dass das in `governance.audit_events` steht.
+- Sie läuft nur bei einem neu angelegten Account. Bei einem bekannten Account bleiben die Standorte so, wie sie in der Tabelle stehen.
+- Getestet ist die Prüflogik bisher nur mit nachgestellten Seiten und Modellantworten, nicht gegen eine echte Website: Der Demo-Datenbestand nennt nur Adressen auf `.example`.
