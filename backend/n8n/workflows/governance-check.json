@@ -3,6 +3,7 @@
   "name": "NordBrew · Governance Check v1/v2",
   "active": true,
   "settings": {
+    "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "none"
