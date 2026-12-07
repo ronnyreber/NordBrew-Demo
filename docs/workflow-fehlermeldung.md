@@ -56,10 +56,12 @@ SELECT * FROM governance.workflow_runs WHERE execution_id = 75;
 
 Er wird nicht verdrahtet, sondern **eingetragen**: bei jedem Fachworkflow unter *Settings → Error Workflow*. Damit steht die Fehlerbehandlung an einer Stelle, statt als Fehlerzweig in jedem Workflow zu liegen, und sie greift auch bei harten Abbrüchen, bei denen ein `onError` am Knoten nicht mehr zum Zug kommt.
 
-Drei Festlegungen:
+Fünf Festlegungen:
 
 - **Erst schreiben, dann melden.** Scheitert das Schreiben in die Tabelle, geht die Discord-Meldung trotzdem heraus (`onError: continueRegularOutput`). Die Meldung ist wichtiger als ihre Ablage.
 - **Der Absender ist der Lead-Bot.** Entscheidung von Ronny am 7. Dezember 2026: Die Meldungen gehen über die bestehende Credential `NordBrew Lead Bot`, statt für den Governance-Bot eine zweite Discord-Credential in n8n anzulegen. Ein Bot, der in beide Kanäle schreibt, genügt für die Demo; der Token des Governance-Bots steht als `DISCORD_GOVERNANCE_BOT_TOKEN` in der lokalen `.env` und bleibt unbenutzt. Soll der Absender später trennen, genügt ein Wechsel am Discord-Knoten.
+- **Der Fehlertext wird nicht gefiltert.** Entscheidung von Ronny am 7. Dezember 2026: Die Meldung darf Einzelheiten nennen, Kundendaten eingeschlossen — gerade der verletzte Wert macht den Grund des Fehlers erkennbar. Gepostet werden bis zu 1000 Zeichen des Fehlertexts (Discord lässt 2000 je Nachricht zu), dieselben 1000 landen in `error_message`, der Anfang des Stacktrace im `error_log`. Preis dafür: Discord ist ein externer Dienst, und eine Meldung kann eine E-Mail-Adresse oder einen Firmennamen enthalten. Für die Demo mit synthetischen Daten unkritisch; vor einem echten Einsatz wäre das wie bei der Lead-Meldung zu klären (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md), Abschnitt Datenschutz).
+- **Jeder Fehlschlag zählt einzeln.** Entscheidung von Ronny am 7. Dezember 2026: keine Bündelung und keine Dämpfung. Scheitert ein Workflow hundertmal, stehen hundert Zeilen in der Tabelle und hundert Meldungen im Kanal. Begründung: Ein zusammengefasster Eintrag verdeckt, wie oft und wie lange etwas schiefgeht. Ein Wiederholungsversuch derselben Ausführung bekommt in n8n eine neue Nummer und damit ebenfalls eine eigene Zeile.
 - **Ohne Ausführungsnummer wird nichts geschrieben.** Bei manchen Abbrüchen liefert der Error Trigger keine `execution.id`. Dann schreibt die Abfrage keine Zeile (`WHERE $1::bigint IS NOT NULL`), statt eine Kennung zu erfinden. Die Discord-Meldung geht gleichwohl heraus, mit dem Hinweis „ohne Kennung".
 
 ### Eingetragen bei
@@ -106,8 +108,5 @@ Am 7. Dezember 2026 mit einem Wegwerf-Workflow `NordBrew · Fehlertest` (Webhook
 
 ## Offene Punkte
 
-- **Die Fehlermeldung kann Kundendaten enthalten.** Gepostet wird der Fehlertext von n8n, auf 300 Zeichen gekürzt. Verletzt etwa ein Datenbankschreibvorgang eine Bedingung, nennt die Meldung den Wert — dann steht eine E-Mail-Adresse im Kanal. Der Kanal ist intern, aber Discord ist es nicht. Zu entscheiden ist, ob der Text vor dem Posten gefiltert wird oder ob in `ci` nur Kennungen erscheinen.
 - **Die Meldung geht an den Kanal, nicht an eine Person.** Keine Erwähnung, keine Rolle, kein Eskalationsweg. Wer nicht hinsieht, sieht nichts.
-- **Drei aktive Workflows haben den Eintrag noch nicht** (siehe Tabelle oben).
 - **Kein Aufräumlauf.** n8n löscht seine Ausführungen nach Aufbewahrungsfrist, `governance.workflow_runs` wächst unbegrenzt. Für die Demo unkritisch.
-- **Wiederholte Fehlschläge werden nicht zusammengefasst.** Scheitert ein Workflow im Zeitplan hundertmal, kommen hundert Meldungen.
