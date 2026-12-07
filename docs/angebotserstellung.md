@@ -2,7 +2,7 @@
 
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
-Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten. **Er läuft noch nicht durch**: Die Google Drive API ist im Google-Cloud-Projekt `nordbrew` nicht aktiviert, siehe [Offene Punkte](#offene-punkte).
+Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten. **Er läuft noch nicht durch**: Ein Dienstkonto darf in Google Drive keine Dateien anlegen, siehe [Offene Punkte](#offene-punkte).
 
 ## Ablauf
 
@@ -32,6 +32,7 @@ Die Benutzergeschichte dazu, von Ronny am 7. Dezember 2026: *Als Sales-Mitarbeit
 - **Das Begleitschreiben ist zunächst ein fester Text.** Entscheidung von Ronny am 7. Dezember 2026: Der Platzhalter wird deterministisch aus Gültigkeit und Zuständigem gefüllt. specs.md sieht dort Modelltext vor; der kommt als eigener Schritt, damit der Workflow nicht am lokalen Modell hängt.
 - **Die Governance-Prüfung bleibt zunächst draußen.** Entscheidung von Ronny am 7. Dezember 2026: `sales` hat auf `offers` noch kein Recht (T-18 bei Basti). Der Workflow schreibt sein Ereignis nach `governance.audit_events`, ruft `governance-check` aber nicht auf. Fail-closed hieße sonst: kein Angebot.
 - **Der Rabatt im Entwurf ist immer 0.** Wie in specs.md. Ein Rabattwunsch aus `notiz` wandert wörtlich als `kundenwunsch` in das Angebot **und** in die Discord-Meldung (Entscheidung von Ronny am 7. Dezember 2026) — damit der Zuständige ihn sieht, ohne das Dokument zu öffnen. Keine Logik wertet den Text aus.
+- **Zwei Google-Konten im Spiel.** Der Lead-Eingang arbeitet mit `NordBrew Google Dienstkonto` (Projekt `loop-787e7`), dort sind Drive und Docs nicht freigegeben. Entscheidung von Ronny am 7. Dezember 2026: Der Angebotsworkflow nutzt `NordBrew Vertrieb Service Account` (Projekt `nordbrew`), wo beide APIs offen sind — und passend zur Benutzergeschichte, die ausdrücklich das Vertriebs-Dienstkonto nennt.
 - **Der Absender ist der Lead-Bot.** Wie bei der Fehlermeldung nach `ci`: eine Credential, zwei Kanäle. Der Kanal `sales` hat die Kennung `1578401757019504740`.
 
 ## Das Dokument
@@ -67,14 +68,14 @@ Am 7. Dezember 2026 mit einem Probelauf über OP-0002 (BarnimPartner GmbH, drei 
 | Summen | Auftragsvolumen 26.700,00 €, Mehrwertsteuer 5.073,00 €, brutto 31.773,00 €, Pipelinewert 30.912,00 € |
 | Hauptkontakt und Zuständiger | KT-0105 Lukas Hartmann, Kai Dohm |
 | Laufzeit im Dokument | „36 Monate" bei der Serviceposition, leer beim Kauf |
-| Dokument kopieren | **fehlgeschlagen**, Google Drive API nicht aktiviert |
+| Dokument kopieren | **fehlgeschlagen**, Dienstkonto ohne Speicherkontingent (Lauf 90, nach der Umstellung auf das Vertriebs-Dienstkonto) |
 
 Der Probelauf-Zweig (`Probelauf` → `Vorgang vorgeben`) hängt am selben `Opportunity lesen` wie der Trigger-Zweig. Er gehört vor dem nächsten Einsatz entfernt oder auf eine bewusste Auswahl umgestellt; sein Zeitplan steht auf 52 Wochen, damit er nicht von sich aus läuft.
 
 ## Offene Punkte
 
-- **Die Google Drive API ist nicht aktiviert.** Im Projekt `nordbrew` (Nummer 177935226716) fehlt die Freigabe für `drive.googleapis.com`, vermutlich auch für `docs.googleapis.com`. Ohne sie kann der Workflow die Vorlage nicht kopieren, und der Sheets-Trigger aktiviert nicht einmal — „Row Updated" vergleicht über die Drive-Revisionen. Das ist in der Google Cloud Console zu erledigen; danach ist der Ablauf von der Vorlagenkopie bis zur Discord-Meldung noch ungeprüft.
-- **Der Ordner muss dem Dienstkonto gehören oder für es freigegeben sein.** Die Vorlage gehört Ronny; `nordbrew-vertrieb-service-acco@nordbrew.iam.gserviceaccount.com` braucht Schreibrecht auf `Sales/Angebote`, sonst scheitert die Kopie trotz aktivierter API. Ungeprüft.
+- **Ein Dienstkonto kann in Drive keine Datei anlegen.** Dienstkonten haben kein Speicherkontingent: `files.copy` und `files.create` antworten mit „Service Accounts do not have storage quota“. Der Ausweg wäre eine geteilte Ablage — die gibt es nur mit Google Workspace, nicht mit einem privaten Konto. Die acht Knoten des Dokumentteils (`Vorlage kopieren` bis `PDF ablegen`) brauchen deshalb eine OAuth2-Credential, die als Ronny handelt; die Tabellenknoten können beim Dienstkonto bleiben, weil sie in eine bestehende Datei schreiben. Der OAuth-Client in `secrets/` ist derselbe, mit dem die Gmail-Credential schon arbeitet. Offen bei Ronny; danach ist der Ablauf ab der Vorlagenkopie noch ungeprüft.
+- **Die Freigaben stehen.** Kundendatenbank und Ordner `Sales/Angebote` sind für beide Dienstkonten als Bearbeiter freigegeben, geprüft am 7. Dezember 2026.
 - **Es gibt kein Blatt Mitarbeitende.** Name, Rolle, E-Mail und Telefon der fünf Kürzel stehen im Knoten `Angebot vorbereiten`. Das gehört in die Kundendatenbank, sobald jemand die Liste braucht.
 - **Kontakte haben keine Anrede.** Das Blatt kennt kein Geschlecht und keine Anredeform. Die Anschrift trägt deshalb `z. Hd.`, die Anrede lautet „Guten Tag Vorname Nachname".
 - **Die Rabattmatrix fließt nicht ein.** `rabatt_regel`, `max_rabatt` und `freigabe_rolle` bleiben leer. Das Blatt `Rabatte` liegt nicht in der Kundendatenbank; mit Rabatt 0 greift die Freigabe ohnehin nicht. Gehört zu T-18.
