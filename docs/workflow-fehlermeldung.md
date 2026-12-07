@@ -56,9 +56,10 @@ SELECT * FROM governance.workflow_runs WHERE execution_id = 75;
 
 Er wird nicht verdrahtet, sondern **eingetragen**: bei jedem Fachworkflow unter *Settings → Error Workflow*. Damit steht die Fehlerbehandlung an einer Stelle, statt als Fehlerzweig in jedem Workflow zu liegen, und sie greift auch bei harten Abbrüchen, bei denen ein `onError` am Knoten nicht mehr zum Zug kommt.
 
-Zwei Festlegungen:
+Drei Festlegungen:
 
 - **Erst schreiben, dann melden.** Scheitert das Schreiben in die Tabelle, geht die Discord-Meldung trotzdem heraus (`onError: continueRegularOutput`). Die Meldung ist wichtiger als ihre Ablage.
+- **Der Absender ist der Lead-Bot.** Entscheidung von Ronny am 7. Dezember 2026: Die Meldungen gehen über die bestehende Credential `NordBrew Lead Bot`, statt für den Governance-Bot eine zweite Discord-Credential in n8n anzulegen. Ein Bot, der in beide Kanäle schreibt, genügt für die Demo; der Token des Governance-Bots steht als `DISCORD_GOVERNANCE_BOT_TOKEN` in der lokalen `.env` und bleibt unbenutzt. Soll der Absender später trennen, genügt ein Wechsel am Discord-Knoten.
 - **Ohne Ausführungsnummer wird nichts geschrieben.** Bei manchen Abbrüchen liefert der Error Trigger keine `execution.id`. Dann schreibt die Abfrage keine Zeile (`WHERE $1::bigint IS NOT NULL`), statt eine Kennung zu erfinden. Die Discord-Meldung geht gleichwohl heraus, mit dem Hinweis „ohne Kennung".
 
 ### Eingetragen bei
@@ -102,7 +103,6 @@ Am 7. Dezember 2026 mit einem Wegwerf-Workflow `NordBrew · Fehlertest` (Webhook
 
 - **Die Fehlermeldung kann Kundendaten enthalten.** Gepostet wird der Fehlertext von n8n, auf 300 Zeichen gekürzt. Verletzt etwa ein Datenbankschreibvorgang eine Bedingung, nennt die Meldung den Wert — dann steht eine E-Mail-Adresse im Kanal. Der Kanal ist intern, aber Discord ist es nicht. Zu entscheiden ist, ob der Text vor dem Posten gefiltert wird oder ob in `ci` nur Kennungen erscheinen.
 - **Die Meldung geht an den Kanal, nicht an eine Person.** Keine Erwähnung, keine Rolle, kein Eskalationsweg. Wer nicht hinsieht, sieht nichts.
-- **Der Bot ist der Lead-Bot.** `NordBrew · Workflow-Fehler melden v1` nutzt die Credential `NordBrew Lead Bot`, weil für den Governance-Bot noch keine Credential in n8n liegt; der Token steht als `DISCORD_GOVERNANCE_BOT_TOKEN` in der lokalen `.env`. Sobald die Credential angelegt ist, genügt ein Wechsel am Discord-Knoten.
 - **Drei aktive Workflows haben den Eintrag noch nicht** (siehe Tabelle oben).
 - **Kein Aufräumlauf.** n8n löscht seine Ausführungen nach Aufbewahrungsfrist, `governance.workflow_runs` wächst unbegrenzt. Für die Demo unkritisch.
 - **Wiederholte Fehlschläge werden nicht zusammengefasst.** Scheitert ein Workflow im Zeitplan hundertmal, kommen hundert Meldungen.
