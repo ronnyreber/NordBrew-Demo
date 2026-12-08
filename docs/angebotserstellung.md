@@ -2,7 +2,7 @@
 
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
-Stand vom 8. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 27 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über den inzwischen entfernten Probelauf-Zweig und mit Lauf 98 über einen echten Statuswechsel im Blatt.
+Stand vom 8. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über den inzwischen entfernten Probelauf-Zweig und mit Lauf 98 über einen echten Statuswechsel im Blatt.
 
 ## Ablauf
 
@@ -12,13 +12,14 @@ Pipeline, Spalte phase geändert
       → Opportunity lesen           (die Zeile wird neu aus dem Blatt gelesen)
       → Positionen, Account, Hauptkontakt, bestehende Angebote und Angebotspositionen lesen
       → Produkte lesen             (Steuersatz je Produkt aus dem Produktkatalog)
+      → Rabatte lesen              (Rabattmatrix aus dem Produktkatalog)
       → Angebot vorbereiten         (Nummer, Revision, Summen, Platzhalterwerte)
       → Vorlage kopieren → Positionstabelle bauen → Platzhalter füllen → auf Reste prüfen
       → PDF erzeugen und ablegen
       → Angebote und Angebotspositionen erfassen
       → Phase auf Angebot erstellt, wert_netto nachziehen
       → governance.audit_events
-      → Discord-Kanal sales
+      → Discord-Kanal sales oder management, je nach Freigaberolle
 ```
 
 Die Benutzergeschichte dazu, von Ronny am 7. Dezember 2026: *Als Sales-Mitarbeiter möchte ich, wenn ich den Opportunity-Status auf „Angebot angefordert" stelle, dass aus den vorhandenen Opportunity- und Positionsinformationen ein Angebot anhand der bestehenden Angebotsvorlage erstellt wird.*
@@ -108,6 +109,30 @@ Am 8. Dezember 2026 kam der Nachweis für Rabatt und die beiden Steuersätze daz
 | Dokument | Revision 4, beide Steuerzeilen ausgewiesen, kein `{{…}}` übrig |
 | Blätter | `Angebote` AN-0002 Revision 4 mit `rabatt_prozent` 10,0%, Pipeline auf `Angebot erstellt` und `wert_netto` 31.350,00 € |
 
+Am 8. Dezember 2026 kam der Nachweis für Freigabestatus und Kanalwahl dazu, über drei Läufe auf OP-0002.
+
+| Lauf | Rabatt | Regel und Höchstrabatt | `freigabe_status` | Rolle | Kanal |
+| --- | --- | --- | --- | --- | --- |
+| 132 (Revision 5) | 12,0 % | RM-03, 15,0 % | `ausstehend` | Geschäftsführung | `management` |
+| 135 (Revision 6) | 4,0 % | RM-03, 15,0 % | `nicht erforderlich` | leer | `sales` |
+| 138 (Revision 7) | 12,0 % | RM-03, 15,0 % | `ausstehend` | Geschäftsführung | `management` |
+
+Lauf 138 brauchte 30,6 Sekunden; die Meldung landete nachweislich in `1578402241734254713` (`#management`) mit leerem `mention_roles` und dem Text:
+
+```
+**Freigabe erforderlich: Angebot AN-0002 Revision 7**
+Kunde: BarnimPartner GmbH (AC-0060)
+Vorgang: OP-0002 · 3 Positionen · Auftragsvolumen 27.138,00 €
+Rabatt: 12,0% · Regel: RM-03 (Automaten oder gemischte Bestellung, max. 15,0%)
+Gültig bis 07.01.2027 · Zuständig: Kai Dohm
+Freigabe durch: Geschäftsführung
+Freigeben mit `/nb-approve kind:offer reference:AN-0002 revision:7`, ablehnen mit `/nb-reject`, ändern mit `/nb-revise`.
+```
+
+Lauf 132 zeigte zugleich einen Fehler, der behoben ist: Als Prozent formatierte Zellen kommen über den Google-Sheets-Knoten als Anteil zwischen 0 und 1 zurück, `max_rabatt` stand deshalb als `0,2%` im Blatt. Der Knoten `Rabatte lesen` liest seitdem mit `FORMATTED_VALUE`, dann greift dieselbe Zahlenerkennung wie bei den Währungsspalten.
+
+Ein zweiter Fehler aus denselben Läufen: Ohne `executeOnce` lief `Rabatte lesen` einmal je Produktzeile und brachte die Sheets-API mit „The service is receiving too many requests from you" zum Abbruch (Läufe 122, 124, 128). Beide Katalogknoten haben jetzt `executeOnce` und drei Wiederholungen mit fünf Sekunden Abstand.
+
 Der erste Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vorgeben`), der die Opportunity fest vorgab und am selben `Opportunity lesen` hing. Entscheidung von Ronny am 7. Dezember 2026: Der Zweig ist entfernt, der Workflow hat jetzt 26 Knoten und einen einzigen Einstieg über den Statuswechsel. Ein erneuter Test heißt damit: im Blatt `Pipeline` die Phase auf `Angebot angefordert` setzen und eine Minute warten. Das legt eine weitere Revision an.
 
 ## Offene Punkte
@@ -118,6 +143,7 @@ Der erste Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vor
 - **Die Discord-Meldung ist nicht gegengeprüft.** Der Knoten lief im Lauf 94 ohne Fehler; ob die Nachricht im Kanal `sales` lesbar ankommt, hat noch niemand im Kanal nachgesehen.
 - **Es gibt kein Blatt Mitarbeitende.** Name, Rolle, E-Mail und Telefon der fünf Kürzel stehen im Knoten `Angebot vorbereiten`. Das gehört in die Kundendatenbank, sobald jemand die Liste braucht.
 - **Kontakte haben keine Anrede.** Das Blatt kennt kein Geschlecht und keine Anredeform. Die Anschrift trägt deshalb `z. Hd.`, die Anrede lautet „Guten Tag Vorname Nachname".
-- **Die Rabattmatrix fließt nicht ein.** `rabatt_regel`, `max_rabatt` und `freigabe_rolle` bleiben leer, und `freigabe_status` steht weiter auf `nicht erforderlich`. Der Workflow prüft also nicht, ob der Wert aus `rabatt_prozent` überhaupt freigegeben werden darf: Seit dem 8. Dezember 2026 kann ein Angebot mit 20 Prozent Rabatt ohne Freigabe entstehen. Das Blatt `Rabatte` liegt im Produktkatalog, nicht in der Kundendatenbank. Gehört zu T-18, geplant in [angebotsfreigabe.md](angebotsfreigabe.md).
+- **Die Rabattmatrix entscheidet über die Freigabe.** Seit dem 8. Dezember 2026 liest der Workflow das Blatt `Rabatte` des Produktkatalogs mit und füllt `rabatt_regel`, `max_rabatt`, `freigabe_rolle` und `freigabe_status` im Blatt `Angebote`. Die Kategorie der Staffel hängt an den Positionen: enthält das Angebot einen Kaffeevollautomaten, gilt `Automaten oder gemischte Bestellung`, sonst bei Bohnen `Bohnen ohne Automaten`. Innerhalb der Kategorie entscheidet das Auftragsvolumen über die Staffel. Unter `freigabe_ab` (überall 5,0 Prozent) bleibt der Status `nicht erforderlich`, darüber steht `ausstehend` mit der Rolle der Regel. Liegt der Rabatt über `max_rabatt` der Staffel, entscheidet immer die Geschäftsführung (Festlegung von Ronny am 8. Dezember 2026); trifft gar keine Staffel zu — etwa bei einer Bohnenbestellung unter 400 € — gilt jeder Rabatt als freigabepflichtig und geht ebenfalls an die Geschäftsführung. Das Angebot entsteht in jedem Fall; der Rabatt wird nie gekappt.
+- **Die Meldung geht in den Kanal der zuständigen Rolle.** Ohne Freigabebedarf nach `sales` (`1578401757019504740`), mit Freigabebedarf nach `management` (`1578402241734254713`). Die Meldung nennt Rabatt, Regel, Höchstrabatt und die zuständige Rolle im Text und erwähnt sie **nicht** per `@`-Mention: Rollenkennungen stehen nur in der lokalen `.env`, und der Workflow soll ohne sie laufen. Entscheidung von Ronny am 8. Dezember 2026: UC-04 meldet selbst; Bastis `offer-approval-required` bleibt unberührt und kann die Meldung später übernehmen.
 - **Service- und Mietpositionen stehen nicht im Auftragsvolumen.** Sie erscheinen als Positionen, zählen aber nicht in die Summen des Dokuments — so wie es die Tabelle hält. Für den Kunden ist das erklärungsbedürftig; vor einem echten Einsatz wäre eine zweite Summenzeile für die monatlichen Anteile zu überlegen.
 - **Ein Abbruch im Dokumentteil lässt eine Kopie liegen.** Scheitert der Lauf nach `Vorlage kopieren`, bleibt ein halb gefülltes Doc im Ordner. Die Tabellen bleiben unberührt, weil sie erst danach geschrieben werden. Ein Aufräumschritt fehlt. Am 7. Dezember 2026 ist das im Lauf 93 eingetreten: Dokument und PDF entstanden, dann brach `Angebot erfassen` am fehlenden Spaltenschema ab. Beides liegt noch im Ordner.

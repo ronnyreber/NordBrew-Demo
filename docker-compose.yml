@@ -95,6 +95,7 @@ services:
       N8N_CHAT_URL: ${DISCORD_N8N_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat}
       N8N_SALES_URL: ${DISCORD_N8N_SALES_URL:-http://n8n:5678/webhook/nordbrew/sales-process}
       N8N_OFFER_APPROVAL_URL: ${DISCORD_N8N_OFFER_APPROVAL_URL:-http://n8n:5678/webhook/nordbrew/offer-approval}
+      N8N_OFFER_REVISE_URL: ${DISCORD_N8N_OFFER_REVISE_URL:-http://n8n:5678/webhook/nordbrew/offer-revise}
       N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:-nordbrew_adapter_dev_only}
 
 volumes:

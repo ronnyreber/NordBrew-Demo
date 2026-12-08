@@ -11,6 +11,7 @@ const governanceUrl = process.env.N8N_GOVERNANCE_URL || "http://n8n:5678/webhook
 const chatUrl = process.env.N8N_CHAT_URL || "http://n8n:5678/webhook/nordbrew/company-chat";
 const salesUrl = process.env.N8N_SALES_URL || "http://n8n:5678/webhook/nordbrew/sales-process";
 const approvalUrl = process.env.N8N_OFFER_APPROVAL_URL || "http://n8n:5678/webhook/nordbrew/offer-approval";
+const offerReviseUrl = process.env.N8N_OFFER_REVISE_URL || "http://n8n:5678/webhook/nordbrew/offer-revise";
 const adapterSecret = process.env.N8N_ADAPTER_SHARED_SECRET;
 const publicChatEnabled = process.env.DISCORD_PUBLIC_CHAT_ENABLED === "true";
 const publicChatChannelIds = parseList(process.env.DISCORD_PUBLIC_CHAT_CHANNEL_IDS);
@@ -63,7 +64,8 @@ const reviseCommand = new SlashCommandBuilder()
   ))
   .addStringOption((option) => option.setName("reference").setDescription("Angebots- oder Vertragsnummer").setRequired(true))
   .addIntegerOption((option) => option.setName("revision").setDescription("Aktuelle Revision").setRequired(true).setMinValue(1))
-  .addStringOption((option) => option.setName("changes").setDescription("Änderungsvorschlag").setRequired(true));
+  .addStringOption((option) => option.setName("changes").setDescription("Änderungsvorschlag").setRequired(true))
+  .addNumberOption((option) => option.setName("discount").setDescription("Neuer Rabattwert in Prozent, optional").setRequired(false).setMinValue(0).setMaxValue(100));
 
 const approveCommand = new SlashCommandBuilder()
   .setName("nb-approve")
@@ -146,7 +148,8 @@ function renderCommands() {
     `\`/${commandName} resource action [record]\` — Rollen- und Datensatzberechtigung prüfen`,
     "  Aktionen: `read`, `create`, `update`, `approve`, `execute`",
     "`/nb-ask question` — Produkt-, Pipeline-, Opportunity-, Angebots- und Vertragswissen abfragen",
-    "`/nb-revise kind reference revision changes` — nach Sheets-Änderungen den Revisionsworkflow auslösen",
+    "`/nb-revise kind reference revision changes [discount]` — nach Sheets-Änderungen den Revisionsworkflow auslösen",
+    "  `discount`: neuer Rabattwert in Prozent, optional; ohne Angabe bleibt der Rabatt unverändert",
     "`/nb-approve kind reference revision` — aktuelle Revision verbindlich freigeben",
     "`/nb-reject kind reference revision reason` — aktuelle Revision mit Begründung ablehnen",
     "  `kind`: `offer` oder `contract`",
@@ -367,15 +370,20 @@ client.on("interactionCreate", async (interaction) => {
     const revision = interaction.options.getInteger("revision");
     const isApprovalDecision = interaction.commandName === "nb-reject"
       || (interaction.commandName === "nb-approve" && kind === "offer");
-    url = isApprovalDecision ? approvalUrl : salesUrl;
+    // Angebotsrevisionen gehen an den eigenen Revisionsworkflow, alles andere an den Sales-Prozess.
+    const isOfferRevision = interaction.commandName === "nb-revise" && kind === "offer";
+    url = isApprovalDecision ? approvalUrl : isOfferRevision ? offerReviseUrl : salesUrl;
     const isApprove = interaction.commandName === "nb-approve";
     const reason = interaction.commandName === "nb-reject" ? interaction.options.getString("reason") : null;
+    // Der Rabattwert ist optional. Ohne Angabe bleibt der Rabatt der Pipeline unverändert.
+    const discount = interaction.commandName === "nb-revise" ? interaction.options.getNumber("discount") : null;
     payload = chatEnvelope(interaction, {
       intent: isApprove ? "approve" : interaction.commandName === "nb-reject" ? "reject" : "revise",
       text: isApprove ? `${kind} ${reference} freigeben` : interaction.commandName === "nb-reject" ? reason : interaction.options.getString("changes"),
       reference,
       kind,
       revision,
+      discount: discount === null || discount === undefined ? null : Number(discount),
     });
   }
 
