@@ -116,8 +116,9 @@ Am 8. Dezember 2026 kam der Nachweis für Freigabestatus und Kanalwahl dazu, üb
 | 132 (Revision 5) | 12,0 % | RM-03, 15,0 % | `ausstehend` | Geschäftsführung | `management` |
 | 135 (Revision 6) | 4,0 % | RM-03, 15,0 % | `nicht erforderlich` | leer | `sales` |
 | 138 (Revision 7) | 12,0 % | RM-03, 15,0 % | `ausstehend` | Geschäftsführung | `management` |
+| 143 (Revision 8) | 12,0 %, unverändert | RM-03, 15,0 % | `ausstehend` | Geschäftsführung | `management` |
 
-Lauf 138 brauchte 30,6 Sekunden; die Meldung landete nachweislich in `demo-discord-c85d6c5f` (`#management`) mit leerem `mention_roles` und dem Text:
+Die Läufe 135, 138 und 143 lösten `/nb-revise` aus: Lauf 135 nach `discount:4`, Lauf 138 nach `discount:12` und Lauf 143 nach einem `/nb-revise` **ohne** `discount` — dort blieb der Rabatt bei 12,0 Prozent und die Revision entstand trotzdem. Lauf 138 brauchte 30,6 Sekunden; die Meldung landete nachweislich in `demo-discord-c85d6c5f` (`#management`) mit leerem `mention_roles` und dem Text:
 
 ```
 **Freigabe erforderlich: Angebot AN-0002 Revision 7**
