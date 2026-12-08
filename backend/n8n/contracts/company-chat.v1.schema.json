@@ -40,6 +40,7 @@
         "reference": { "type": ["string", "null"], "maxLength": 100 },
         "kind": { "type": ["string", "null"], "enum": ["offer", "contract", null] },
         "revision": { "type": ["integer", "null"], "minimum": 1, "maximum": 999 },
+        "discount": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
         "query_type": {
           "type": "string",
           "enum": ["auto", "catalog_lookup", "open_opportunities", "opportunity_status", "offer_status", "offer_document", "service_entitlement", "ticket_status"]

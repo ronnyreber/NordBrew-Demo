@@ -13,7 +13,8 @@ compose = (ROOT / "docker-compose.yml").read_text()
 
 assert schema["properties"]["version"]["const"] == "1"
 assert set(schema["required"]) == {"version", "source", "principal", "conversation", "request"}
-assert schema["properties"]["request"]["properties"]["intent"]["enum"] == ["ask", "revise", "approve"]
+assert schema["properties"]["request"]["properties"]["intent"]["enum"] == ["ask", "revise", "approve", "reject"]
+assert schema["properties"]["request"]["properties"]["discount"]["type"] == ["number", "null"]
 assert "query_type" in schema["properties"]["request"]["properties"]
 assert "source_ids" in schema["properties"]["request"]["properties"]
 
@@ -23,19 +24,27 @@ for name, example in examples.items():
     assert example["principal"]["provider"] == "discord", name
     assert example["principal"]["role_ids"], name
     assert example["conversation"]["conversation_id"], name
-    assert example["request"]["intent"] in {"ask", "revise", "approve"}, name
+    assert example["request"]["intent"] in {"ask", "revise", "approve", "reject"}, name
+    discount = example["request"].get("discount")
+    assert discount is None or 0 <= discount <= 100, name
 
-for command in ("nb-ask", "nb-revise", "nb-approve", "commands"):
+assert examples["revise_with_discount"]["request"]["discount"] == 8
+
+for command in ("nb-ask", "nb-revise", "nb-approve", "nb-reject", "commands"):
     assert f'.setName("{command}")' in adapter, command
 assert "principalFromInteraction" in adapter
 assert "roleIdsFromInteraction" in adapter
 assert "source" in adapter and "principal" in adapter
 assert "renderCommands" in adapter
 assert "ephemeral: true" in adapter
-assert 'intent: isApprove ? "approve" : "revise"' in adapter
+assert 'intent: isApprove ? "approve" : interaction.commandName === "nb-reject" ? "reject" : "revise"' in adapter
+assert 'option.setName("discount")' in adapter
+assert 'interaction.options.getNumber("discount")' in adapter
+assert "offerReviseUrl" in adapter
 assert "Antwort war kein JSON" in adapter
 assert "N8N_CHAT_URL" in compose
 assert "N8N_SALES_URL" in compose
+assert "N8N_OFFER_REVISE_URL" in compose
 assert "DISCORD_PUBLIC_CHAT_ENABLED" in compose
 assert "DISCORD_PUBLIC_CHAT_CHANNEL_IDS" in compose
 assert "DISCORD_PUBLIC_CHAT_ROLE_IDS" in compose

@@ -28,14 +28,18 @@ In den über `DISCORD_PUBLIC_CHAT_CHANNEL_IDS` freigegebenen Channels antwortet 
 auf eine Erwähnung wie `@NordBrew Welche Produkte passen für 25 bis 60 Personen?`.
 Dieser öffentliche Pfad ist auf `product_catalog` beschränkt und akzeptiert nur die Rollen aus
 `DISCORD_PUBLIC_CHAT_ROLE_IDS`; Kundendaten, Opportunities, Angebote, Verträge und Tickets bleiben dort gesperrt.
-`/nb-revise` wird erst nach der manuellen Änderung in Google Sheets aufgerufen und feuert
-den konfigurierten Sales-Workflow. Der Adapter schreibt selbst weder Sheets noch Drive.
+`/nb-revise kind reference revision changes [discount]` löst die nächste Entwurfsrevision aus.
+Für Angebote geht der Befehl seit dem 8. Dezember 2026 an den Webhook `nordbrew/offer-revise`;
+Verträge bleiben beim Sales-Workflow. `discount` ist optional und trägt den neuen Rabattwert in
+Prozent: Der Workflow schreibt ihn in die Pipeline-Spalte `rabatt_prozent` und setzt die Phase auf
+`Angebot angefordert`, woraufhin UC-04 die neue Revision mit Dokument, PDF und Freigabestatus
+erstellt. Ohne `discount` bleibt der Rabatt unverändert. Der Adapter schreibt selbst weder Sheets noch Drive.
 Die beiden Sales-Befehle versenden keine externe Nachricht automatisch.
 Discord muss dem Bot in den Public-Chat-Channels mindestens `View Channels`, `Read Message History`,
 `Send Messages` und die aktivierte privilegierte `Message Content Intent` geben. Zusätzlich muss
 `DISCORD_PUBLIC_CHAT_ENABLED=true` gesetzt werden. Der Bot muss keine Rollen verwalten.
 
-Die URLs werden über `N8N_GOVERNANCE_URL`, `N8N_CHAT_URL`, `N8N_SALES_URL` und `N8N_OFFER_APPROVAL_URL` gesetzt. Freigabe- und Ablehnungsentscheidungen laufen über den separaten Approval-Webhook; Revisionen bleiben im Sales-Workflow.
+Die URLs werden über `N8N_GOVERNANCE_URL`, `N8N_CHAT_URL`, `N8N_SALES_URL`, `N8N_OFFER_APPROVAL_URL` und `N8N_OFFER_REVISE_URL` gesetzt. Freigabe- und Ablehnungsentscheidungen laufen über den separaten Approval-Webhook, Angebotsrevisionen über den Revisions-Webhook; der Sales-Workflow bleibt für Vertragsrevisionen zuständig.
 Alle Requests enthalten dieselbe kanalneutrale `company-chat.v1`-Hülle, damit spätere
 Slack-, Teams- oder Website-Adapter die Kernworkflows wiederverwenden können.
 
