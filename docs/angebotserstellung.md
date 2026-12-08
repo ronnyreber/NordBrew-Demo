@@ -2,7 +2,7 @@
 
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
-Stand vom 7. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 26 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über den inzwischen entfernten Probelauf-Zweig und mit Lauf 98 über einen echten Statuswechsel im Blatt.
+Stand vom 8. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 27 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über den inzwischen entfernten Probelauf-Zweig und mit Lauf 98 über einen echten Statuswechsel im Blatt.
 
 ## Ablauf
 
@@ -11,6 +11,7 @@ Pipeline, Spalte phase geändert
   → Angebot angefordert?            (alles andere endet hier)
       → Opportunity lesen           (die Zeile wird neu aus dem Blatt gelesen)
       → Positionen, Account, Hauptkontakt, bestehende Angebote und Angebotspositionen lesen
+      → Produkte lesen             (Steuersatz je Produkt aus dem Produktkatalog)
       → Angebot vorbereiten         (Nummer, Revision, Summen, Platzhalterwerte)
       → Vorlage kopieren → Positionstabelle bauen → Platzhalter füllen → auf Reste prüfen
       → PDF erzeugen und ablegen
@@ -31,7 +32,8 @@ Die Benutzergeschichte dazu, von Ronny am 7. Dezember 2026: *Als Sales-Mitarbeit
 - **Mengen und Produkte kommen aus den Positionen.** Die Ableitung aus der Mitarbeiterzahl, die specs.md für UC-04 beschrieb, ist mit den Pipelinepositionen vom 7. Dezember 2026 Sache des Lead-Eingangs. Der Angebotsworkflow rechnet nichts aus, er überträgt: `produkt_id`, `produkt`, `menge`, `einheit`, `einzelpreis_netto`, `preis_gueltig_ab`, `position_netto`, `art` und `laufzeit_monate`.
 - **Das Begleitschreiben ist zunächst ein fester Text.** Entscheidung von Ronny am 7. Dezember 2026: Der Platzhalter wird deterministisch aus Gültigkeit und Zuständigem gefüllt. specs.md sieht dort Modelltext vor; der kommt als eigener Schritt, damit der Workflow nicht am lokalen Modell hängt.
 - **Die Governance-Prüfung bleibt zunächst draußen.** Entscheidung von Ronny am 7. Dezember 2026: `sales` hat auf `offers` noch kein Recht (T-18 bei Basti). Der Workflow schreibt sein Ereignis nach `governance.audit_events`, ruft `governance-check` aber nicht auf. Fail-closed hieße sonst: kein Angebot.
-- **Der Rabatt im Entwurf ist immer 0.** Wie in specs.md. Ein Rabattwunsch aus `notiz` wandert wörtlich als `kundenwunsch` in das Angebot **und** in die Discord-Meldung (Entscheidung von Ronny am 7. Dezember 2026) — damit der Zuständige ihn sieht, ohne das Dokument zu öffnen. Keine Logik wertet den Text aus.
+- **Der Rabatt kommt aus der Pipeline.** Seit dem 8. Dezember 2026 trägt das Blatt `Pipeline` die Spalte `rabatt_prozent` als Zahl; der Workflow rechnet mit ihr, leer bedeutet kein Rabatt. Davor stand im Entwurf immer 0. Den Wert setzt der Vertriebsmitarbeitende selbst, nachdem er den Rabattwunsch des Kunden geklärt hat — der Workflow leitet nichts aus Freitext ab. Ein Rabattwunsch aus `notiz` wandert weiterhin wörtlich als `kundenwunsch` in das Angebot **und** in die Discord-Meldung (Entscheidung von Ronny am 7. Dezember 2026), damit der Zuständige ihn sieht, ohne das Dokument zu öffnen. Keine Logik wertet den Text aus.
+- **Bohnen werden mit 7 Prozent versteuert.** Festlegung von Ronny am 8. Dezember 2026: Der Steuersatz steht je Produkt im Produktkatalog in der neuen Spalte `steuersatz_prozent` — 7 bei der Kategorie `Bohnen`, 19 sonst. Der Workflow liest das Blatt `Produkte` dafür mit und teilt das Auftragsvolumen in einen 7- und einen 19-Prozent-Anteil. Fehlt der Eintrag zu einer `produkt_id`, gelten 19 Prozent. Der Rabatt verteilt sich anteilig auf beide Anteile. Das Dokument weist beide Zeilen immer aus, auch mit 0,00 € — entschieden gegen das Entfernen der leeren Zeile, weil das Dokument damit immer gleich aufgebaut ist.
 - **Zwei Google-Konten und zwei Arten von Zugang.** Der Lead-Eingang arbeitet mit `NordBrew Google Dienstkonto` (Projekt `loop-787e7`), dort sind Drive und Docs nicht freigegeben. Entscheidung von Ronny am 7. Dezember 2026: Der Angebotsworkflow nutzt das Projekt `nordbrew`, wo beide APIs offen sind — passend zur Benutzergeschichte, die ausdrücklich das Vertriebs-Dienstkonto nennt. Die Tabellenknoten und der Trigger laufen über das Dienstkonto `NordBrew Vertrieb Service Account`, weil sie in eine bestehende Datei schreiben. Der Dokumentteil braucht dagegen eine OAuth2-Credential, die als Mensch handelt: `Google Vertrieb Drive Account` für das Konto vertrieb@nordbrew.example. Grund ist das fehlende Speicherkontingent der Dienstkonten, siehe [Das Dokument](#das-dokument).
 - **Dokument und PDF heißen gleich.** Festlegung von Ronny am 7. Dezember 2026: `JJJJ-MM-TT_[Angebotsnummer]-[Revision] Angebot [Firma] [Kundennummer]`, zum Beispiel `2026-12-07_AN-0002-3 Angebot BarnimPartner GmbH KD-0041`. Der Name entsteht im Knoten `Angebot vorbereiten` als `dokument_name` und wird von `Vorlage kopieren`, `PDF erzeugen` und `PDF ablegen` gemeinsam verwendet. Die Kundennummer ist die `customer_id` aus `Accounts`; fehlt sie, bleibt der Name ohne sie.
 - **Kundentext trägt echte Umlaute.** Rückmeldung von Ronny am 7. Dezember 2026: Begleitschreiben, Statushinweis und Discord-Meldung schrieben `ae`, `ue` und `oe` und sahen im Schriftverkehr unnatürlich aus. Alles, was im Dokument oder in der Meldung landet, steht seitdem mit Umlauten im Code; Bezeichner und Kommentare bleiben umlautfrei.
@@ -57,7 +59,9 @@ Alle acht Knoten des Dokumentteils arbeiten mit der OAuth2-Credential `Google Ve
 | --- | --- |
 | `auftragsvolumen_netto` | Summe der Positionen **ohne** Miet- und Serviceanteil. So steht es auch in AN-0001 und entspricht der `SUMIFS`-Formel des Blattes. |
 | `wert_netto` der Pipeline | Summe über alle Positionen, monatliche Zeilen mit ihrer `laufzeit_monate` multipliziert. |
-| `summe_netto`, `mwst_betrag`, `summe_brutto` | Aus `auftragsvolumen_netto` minus Rabatt, 19 % Mehrwertsteuer. |
+| `summe_netto` | `auftragsvolumen_netto` minus Rabattbetrag. |
+| `netto_7`, `netto_19` | Der rabattierte Nettoanteil je Steuersatz. Bohnen zählen zu `netto_7`, alles andere zu `netto_19`. |
+| `mwst_7_betrag`, `mwst_19_betrag`, `summe_brutto` | 7 beziehungsweise 19 Prozent auf den jeweiligen Anteil; brutto ist die Summe aus beiden und `summe_netto`. |
 
 Beträge werden als deutsche Texte geschrieben (`26.700,00 €`), wie der Bestand der Tabelle. Der Workflow liest sie mit einer eigenen kleinen Umrechnung zurück in Zahlen.
 
@@ -93,6 +97,17 @@ Damit ist auch die Idempotenzsicherung belegt: Der Workflow schreibt in die Spal
 
 Lauf 101 am selben Tag prüfte Umlaute und Dateinamen: Revision 3 entstand als `2026-12-07_AN-0002-3 Angebot BarnimPartner GmbH KD-0041` — Doc und PDF gleich benannt —, und im Dokument stehen „für", „Rückfragen", „Gültig bis" und „Entwurf – nicht für den Versand" mit Umlauten.
 
+Am 8. Dezember 2026 kam der Nachweis für Rabatt und die beiden Steuersätze dazu. Dafür bekam OP-0002 die Position PP-0065 (20 Packungen NordBrew Espresso Blend, 438,00 €) und `rabatt_prozent` 10; Lauf 117 brauchte 29,5 Sekunden.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Produktkatalog lesen | 12 Produkte mit `steuersatz_prozent`, gelesen mit dem Dienstkonto `NordBrew Vertrieb Service Account` |
+| Rabatt | 10,0 % auf 27.138,00 € Auftragsvolumen, Rabattbetrag 2.713,80 €, Summe netto 24.424,20 € |
+| Aufteilung | 394,20 € mit 7 % (die Bohnenposition, rabattiert), 24.030,00 € mit 19 % |
+| Mehrwertsteuer | 27,59 € und 4.565,70 €, brutto 29.017,49 € |
+| Dokument | Revision 4, beide Steuerzeilen ausgewiesen, kein `{{…}}` übrig |
+| Blätter | `Angebote` AN-0002 Revision 4 mit `rabatt_prozent` 10,0%, Pipeline auf `Angebot erstellt` und `wert_netto` 31.350,00 € |
+
 Der erste Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vorgeben`), der die Opportunity fest vorgab und am selben `Opportunity lesen` hing. Entscheidung von Ronny am 7. Dezember 2026: Der Zweig ist entfernt, der Workflow hat jetzt 26 Knoten und einen einzigen Einstieg über den Statuswechsel. Ein erneuter Test heißt damit: im Blatt `Pipeline` die Phase auf `Angebot angefordert` setzen und eine Minute warten. Das legt eine weitere Revision an.
 
 ## Offene Punkte
@@ -103,6 +118,6 @@ Der erste Probelauf lief über einen zweiten Zweig (`Probelauf` → `Vorgang vor
 - **Die Discord-Meldung ist nicht gegengeprüft.** Der Knoten lief im Lauf 94 ohne Fehler; ob die Nachricht im Kanal `sales` lesbar ankommt, hat noch niemand im Kanal nachgesehen.
 - **Es gibt kein Blatt Mitarbeitende.** Name, Rolle, E-Mail und Telefon der fünf Kürzel stehen im Knoten `Angebot vorbereiten`. Das gehört in die Kundendatenbank, sobald jemand die Liste braucht.
 - **Kontakte haben keine Anrede.** Das Blatt kennt kein Geschlecht und keine Anredeform. Die Anschrift trägt deshalb `z. Hd.`, die Anrede lautet „Guten Tag Vorname Nachname".
-- **Die Rabattmatrix fließt nicht ein.** `rabatt_regel`, `max_rabatt` und `freigabe_rolle` bleiben leer. Das Blatt `Rabatte` liegt im Produktkatalog, nicht in der Kundendatenbank; mit Rabatt 0 greift die Freigabe ohnehin nicht. Gehört zu T-18, geplant in [angebotsfreigabe.md](angebotsfreigabe.md).
+- **Die Rabattmatrix fließt nicht ein.** `rabatt_regel`, `max_rabatt` und `freigabe_rolle` bleiben leer, und `freigabe_status` steht weiter auf `nicht erforderlich`. Der Workflow prüft also nicht, ob der Wert aus `rabatt_prozent` überhaupt freigegeben werden darf: Seit dem 8. Dezember 2026 kann ein Angebot mit 20 Prozent Rabatt ohne Freigabe entstehen. Das Blatt `Rabatte` liegt im Produktkatalog, nicht in der Kundendatenbank. Gehört zu T-18, geplant in [angebotsfreigabe.md](angebotsfreigabe.md).
 - **Service- und Mietpositionen stehen nicht im Auftragsvolumen.** Sie erscheinen als Positionen, zählen aber nicht in die Summen des Dokuments — so wie es die Tabelle hält. Für den Kunden ist das erklärungsbedürftig; vor einem echten Einsatz wäre eine zweite Summenzeile für die monatlichen Anteile zu überlegen.
 - **Ein Abbruch im Dokumentteil lässt eine Kopie liegen.** Scheitert der Lauf nach `Vorlage kopieren`, bleibt ein halb gefülltes Doc im Ordner. Die Tabellen bleiben unberührt, weil sie erst danach geschrieben werden. Ein Aufräumschritt fehlt. Am 7. Dezember 2026 ist das im Lauf 93 eingetreten: Dokument und PDF entstanden, dann brach `Angebot erfassen` am fehlenden Spaltenschema ab. Beides liegt noch im Ordner.
