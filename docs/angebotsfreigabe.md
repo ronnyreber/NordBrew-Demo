@@ -1,6 +1,15 @@
 # Angebotsfreigabe und Vertragsentwurf (Planung)
 
-**Stand vom 7. Dezember 2026: Das hier ist ein Plan, kein Bauzustand.** Nichts davon ist umgesetzt. Das Dokument hält fest, was heute schon existiert, was Ronny entschieden hat und welche Fragen vor dem Bau noch offen sind. Der gebaute Teil der Angebotserstellung steht in [angebotserstellung.md](angebotserstellung.md).
+**Stand vom 8. Dezember 2026: Zwei Teile des Plans sind gebaut, der Rest ist weiter Planung.**
+
+Gebaut ist der Freigabestatus in UC-04 und die Revision mit Rabattwert:
+
+- **UC-04 bewertet die Rabattmatrix selbst** und schreibt `rabatt_regel`, `max_rabatt`, `freigabe_rolle` und `freigabe_status` in das Blatt `Angebote`. Unter 5,0 Prozent bleibt es bei `nicht erforderlich`, darüber steht `ausstehend`. Über `max_rabatt` der Staffel und ohne passende Staffel entscheidet immer die Geschäftsführung. Die Meldung geht nach `#sales` oder `#management`, nennt die zuständige Rolle im Text und verzichtet auf die `@`-Mention. Ein eigener Offer Policy Validator ist dafür nicht entstanden — die Bewertung steckt im Knoten `Angebot vorbereiten`. Details in [angebotserstellung.md](angebotserstellung.md).
+- **`/nb-revise` hat den optionalen Parameter `discount`** und löst die Revision wirklich aus: Der Workflow `NordBrew · Angebot revidieren v1` ([angebot-revidieren.json](../backend/n8n/workflows/angebot-revidieren.json), Webhook `nordbrew/offer-revise`) prüft Rolle und Policy wie die Torwache, prüft dass die genannte Revision die höchste ist, schreibt den neuen Rabattwert in die Pipeline-Spalte `rabatt_prozent` und setzt die Phase auf `Angebot angefordert`. Die neue Revision samt Dokument, PDF und Freigabestatus entsteht danach durch UC-04. Ohne `discount` bleibt der Rabatt stehen, die Revision läuft trotzdem — für den Fall, dass der Betrachter einen inhaltlichen Fehler gefunden hat.
+
+Noch nicht gebaut sind die Freigabe selbst (`/nb-approve` wirkt nicht auf das Blatt), die Ablehnung, der Vertragsentwurf und der eigenständige Policy Validator.
+
+**Der ursprüngliche Plan vom 7. Dezember 2026 steht unverändert darunter.** Er beschreibt an einigen Stellen Dinge, die inzwischen anders gelöst sind. Das Dokument hält fest, was heute schon existiert, was Ronny entschieden hat und welche Fragen vor dem Bau noch offen sind. Der gebaute Teil der Angebotserstellung steht in [angebotserstellung.md](angebotserstellung.md).
 
 ## Was heute schon da ist
 

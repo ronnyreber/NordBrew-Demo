@@ -1,0 +1,704 @@
+{
+  "id": "nordbrew-angebot-revidieren-v1",
+  "name": "NordBrew · Angebot revidieren v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin",
+    "errorWorkflow": "BoQ0fZWYvmbyz0Pb"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nordbrew/offer-revise",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "revise-webhook",
+      "name": "Revisionsanfrage",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -760,
+        0
+      ],
+      "webhookId": "nordbrew-offer-revise",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\n// Der Rabattwert ist optional. Fehlt er, bleibt der Rabatt der Pipeline unveraendert.\nconst discountRoh = request.discount;\nconst discountGesetzt = discountRoh !== null && discountRoh !== undefined;\nconst discountOk = !discountGesetzt || (typeof discountRoh === 'number' && Number.isFinite(discountRoh) && discountRoh >= 0 && discountRoh <= 100);\nconst identitaet = body.version === '1' && body.source === 'discord' && principal.provider === 'discord' && principal.external_user_id && principal.guild_id && Array.isArray(principal.role_ids) && principal.role_ids.length > 0;\nconst vorgang = request.intent === 'revise' && request.kind === 'offer' && /^AN-[0-9]{4,}$/i.test(request.reference || '') && Number.isInteger(request.revision) && request.revision >= 1 && typeof request.text === 'string' && request.text.trim().length > 0;\nconst valid = Boolean(identitaet && vorgang && discountOk);\nconst fehler = valid ? null : (discountOk ? 'Ungültige Revisionsanfrage oder fehlende Identität.' : 'Der Rabattwert muss eine Zahl zwischen 0 und 100 sein.');\nreturn [{ json: { valid: valid, error: fehler, principal: principal, request: request, discount: discountGesetzt && discountOk ? Number(discountRoh) : null } }];"
+      },
+      "id": "revise-validate",
+      "name": "Anfrage pruefen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH matching_roles AS (\n  SELECT DISTINCT m.role_key\n  FROM governance.external_role_mappings m\n  WHERE m.provider = 'discord'\n    AND m.guild_id = $1\n    AND m.external_role_id = ANY($2::TEXT[])\n    AND m.active = TRUE\n), resolved_role AS (\n  SELECT min(role_key) AS role_key, count(*)::INTEGER AS role_count FROM matching_roles\n)\nSELECT r.role_key, r.role_count, p.decision, p.scope, p.reason, p.policy_version, 'workflow_drafts' AS resource_key, 'update' AS action\nFROM resolved_role r\nLEFT JOIN governance.policies p ON p.role_key = r.role_key AND p.resource_key = 'workflow_drafts' AND p.action = 'update';",
+        "options": {
+          "queryReplacement": "={{ [$('Anfrage pruefen').first().json.principal.guild_id, $('Anfrage pruefen').first().json.principal.role_ids] }}"
+        }
+      },
+      "id": "revise-policy",
+      "name": "Rolle und Policy lesen",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -280,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const anfrage = $('Anfrage pruefen').first().json;\nconst zeile = $input.first()?.json ?? {};\nconst rolleEindeutig = Number(zeile.role_count ?? 0) === 1 && Boolean(zeile.role_key);\nconst erlaubt = zeile.decision === 'allow';\nconst berechtigt = Boolean(anfrage.valid && rolleEindeutig && erlaubt);\nreturn [{ json: { berechtigt: berechtigt, grund: berechtigt ? null : (anfrage.error || zeile.reason || 'Keine eindeutige Rolle oder keine Freigabe für Entwurfsänderungen.'), role_key: zeile.role_key ?? null, resource_key: zeile.resource_key ?? 'workflow_drafts', action: zeile.action ?? 'update', policy_version: zeile.policy_version ?? null } }];"
+      },
+      "id": "revise-authorize",
+      "name": "Berechtigung pruefen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.berechtigt }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "revise-authorized",
+      "name": "Berechtigt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-file-e2cb7e63c9",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebote"
+        },
+        "options": {}
+      },
+      "id": "revise-load-offers",
+      "name": "Angebote lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        -96
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-file-e2cb7e63c9",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Pipeline"
+        },
+        "options": {}
+      },
+      "id": "revise-load-pipeline",
+      "name": "Pipeline lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        680,
+        -96
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const anfrage = $('Anfrage pruefen').first().json;\nconst angebote = $('Angebote lesen').all().map(function (i) { return i.json; }).filter(function (a) { return a && a.angebot_id; });\nconst pipeline = $('Pipeline lesen').all().map(function (i) { return i.json; }).filter(function (p) { return p && p.opportunity_id; });\nconst reference = String(anfrage.request.reference || '').toUpperCase();\nconst revision = Number(anfrage.request.revision || 0);\n\n// Nur die aktuelle Revision eines erfassten Angebots darf geaendert werden.\nconst eigene = angebote.filter(function (a) { return String(a.angebot_id).toUpperCase() === reference; });\nlet hoechste = 0;\neigene.forEach(function (a) { const r = Number(a.revision_id) || 0; if (r > hoechste) { hoechste = r; } });\nconst aktuell = eigene.filter(function (a) { return (Number(a.revision_id) || 0) === hoechste; })[0] || null;\nconst opportunityId = aktuell ? String(aktuell.opportunity_id || '').trim() : '';\nconst zeile = pipeline.filter(function (p) { return String(p.opportunity_id).trim() === opportunityId; })[0] || null;\n\nlet fehler = null;\nif (eigene.length === 0) { fehler = 'Angebot ' + reference + ' ist in der Kundendatenbank nicht erfasst.'; }\nelse if (revision !== hoechste) { fehler = 'Nur die aktuelle Revision ' + hoechste + ' von ' + reference + ' kann geändert werden.'; }\nelse if (!opportunityId) { fehler = 'Zu ' + reference + ' ist keine Opportunity hinterlegt.'; }\nelse if (!zeile) { fehler = 'Die Opportunity ' + opportunityId + ' steht nicht in der Pipeline.'; }\n\n// Ohne Rabattwert bleibt der Wert der Pipeline stehen.\nconst rabattNeu = anfrage.discount === null || anfrage.discount === undefined ? null : Number(anfrage.discount);\nconst rabattVorher = zeile && zeile.rabatt_prozent !== undefined && zeile.rabatt_prozent !== null ? zeile.rabatt_prozent : '';\nconst rabattWert = rabattNeu === null ? rabattVorher : rabattNeu;\nreturn [{ json: { valid: !fehler, error: fehler, reference: reference, revision: revision, kind: 'offer', opportunity_id: opportunityId, phase: 'Angebot angefordert', rabatt_prozent: rabattWert, rabatt_vorher: rabattVorher, rabatt_geaendert: rabattNeu !== null, aenderung: String(anfrage.request.text || '') } }];"
+      },
+      "id": "revise-resolve",
+      "name": "Revision vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "revise-possible",
+      "name": "Revision moeglich?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1160,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-file-e2cb7e63c9",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Pipeline"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "opportunity_id"
+          ],
+          "value": {
+            "opportunity_id": "={{ $('Revision vorbereiten').first().json.opportunity_id }}",
+            "phase": "={{ $('Revision vorbereiten').first().json.phase }}",
+            "rabatt_prozent": "={{ $('Revision vorbereiten').first().json.rabatt_prozent }}"
+          },
+          "schema": [
+            {
+              "id": "opportunity_id",
+              "displayName": "opportunity_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account_id",
+              "displayName": "account_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titel",
+              "displayName": "titel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phase",
+              "displayName": "phase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kauf",
+              "displayName": "kauf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "miete",
+              "displayName": "miete",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bohnen",
+              "displayName": "bohnen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wartungsvertrag",
+              "displayName": "wartungsvertrag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mitarbeitende",
+              "displayName": "mitarbeitende",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wert_netto",
+              "displayName": "wert_netto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rabatt_prozent",
+              "displayName": "rabatt_prozent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wahrscheinlichkeit_prozent",
+              "displayName": "wahrscheinlichkeit_prozent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "erstellt",
+              "displayName": "erstellt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "erwarteter_abschluss",
+              "displayName": "erwarteter_abschluss",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quelle",
+              "displayName": "quelle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notiz",
+              "displayName": "notiz",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "revise-update-pipeline",
+      "name": "Pipeline aktualisieren",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1400,
+        -192
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ziel = $('Revision vorbereiten').first().json;\nconst rechte = $('Berechtigung pruefen').first().json;\nconst hinweis = ziel.rabatt_geaendert ? 'Rabatt auf ' + ziel.rabatt_prozent + ' Prozent gesetzt.' : 'Der Rabatt bleibt unverändert.';\nreturn [{ json: { status: 'revision_triggered', message: hinweis + ' Die Opportunity ' + ziel.opportunity_id + ' steht auf Angebot angefordert; die neue Angebotsrevision entsteht daraus automatisch.', reference: ziel.reference, kind: ziel.kind, revision: ziel.revision, opportunity_id: ziel.opportunity_id, discount: ziel.rabatt_geaendert ? ziel.rabatt_prozent : null, role_key: rechte.role_key, policy: { resource: rechte.resource_key, action: rechte.action, version: rechte.policy_version } } }];"
+      },
+      "id": "revise-result",
+      "name": "Ergebnis bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ziel = $('Revision vorbereiten').first().json;\nconst rechte = $('Berechtigung pruefen').first().json;\nreturn [{ json: { status: 'revision_blocked', message: ziel.error || 'Die Revision konnte nicht ausgelöst werden.', reference: ziel.reference, kind: ziel.kind, revision: ziel.revision, opportunity_id: ziel.opportunity_id || null, discount: null, role_key: rechte.role_key, policy: { resource: rechte.resource_key, action: rechte.action, version: rechte.policy_version } } }];"
+      },
+      "id": "revise-blocked",
+      "name": "Revision blockiert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const anfrage = $('Anfrage pruefen').first().json;\nconst rechte = $('Berechtigung pruefen').first().json;\nreturn [{ json: { status: 'denied', message: rechte.grund || 'Zugriff verweigert.', reference: anfrage.request.reference ?? null, kind: anfrage.request.kind ?? null, revision: anfrage.request.revision ?? null, opportunity_id: null, discount: null, role_key: rechte.role_key, policy: { resource: rechte.resource_key, action: rechte.action, version: rechte.policy_version } } }];"
+      },
+      "id": "revise-denied",
+      "name": "Zugriff verweigert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json } }];"
+      },
+      "id": "revise-response",
+      "name": "Antwort bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-angebot-revidieren-v1', 'discord', $1, $2, $3::TEXT[], $4, $5, $6, $7::governance.access_decision, $8::TEXT[], $9, $10, 'nordbrew-angebot-revidieren-v1', $11::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
+        "options": {
+          "queryReplacement": "={{ [$('Anfrage pruefen').first().json.principal.external_user_id, $('Anfrage pruefen').first().json.principal.guild_id, $('Anfrage pruefen').first().json.principal.role_ids, $('Antwort bauen').first().json.role_key, $('Berechtigung pruefen').first().json.resource_key, $('Berechtigung pruefen').first().json.action, $('Antwort bauen').first().json.status === 'revision_triggered' ? 'allow' : 'deny', $('Antwort bauen').first().json.status === 'revision_triggered' ? ['reference','revision','opportunity_id','discount'] : [], $('Antwort bauen').first().json.message, '2026-12-08', JSON.stringify({ reference: $('Antwort bauen').first().json.reference, revision: $('Antwort bauen').first().json.revision, opportunity_id: $('Antwort bauen').first().json.opportunity_id, discount: $('Antwort bauen').first().json.discount, status: $('Antwort bauen').first().json.status })] }}"
+        }
+      },
+      "id": "revise-audit",
+      "name": "Audit schreiben",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2120,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Antwort bauen').first().json) }}",
+        "options": {}
+      },
+      "id": "revise-respond",
+      "name": "Antwort senden",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2360,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Revisionsanfrage": {
+      "main": [
+        [
+          {
+            "node": "Anfrage pruefen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anfrage pruefen": {
+      "main": [
+        [
+          {
+            "node": "Rolle und Policy lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rolle und Policy lesen": {
+      "main": [
+        [
+          {
+            "node": "Berechtigung pruefen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Berechtigung pruefen": {
+      "main": [
+        [
+          {
+            "node": "Berechtigt?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Berechtigt?": {
+      "main": [
+        [
+          {
+            "node": "Angebote lesen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Zugriff verweigert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Angebote lesen": {
+      "main": [
+        [
+          {
+            "node": "Pipeline lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipeline lesen": {
+      "main": [
+        [
+          {
+            "node": "Revision vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Revision moeglich?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision moeglich?": {
+      "main": [
+        [
+          {
+            "node": "Pipeline aktualisieren",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revision blockiert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipeline aktualisieren": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnis bauen": {
+      "main": [
+        [
+          {
+            "node": "Antwort bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision blockiert": {
+      "main": [
+        [
+          {
+            "node": "Antwort bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zugriff verweigert": {
+      "main": [
+        [
+          {
+            "node": "Antwort bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antwort bauen": {
+      "main": [
+        [
+          {
+            "node": "Audit schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit schreiben": {
+      "main": [
+        [
+          {
+            "node": "Antwort senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
