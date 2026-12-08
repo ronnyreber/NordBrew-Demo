@@ -21,7 +21,7 @@ docker compose --profile discord up -d --build discord-adapter
 ```
 
 Der Bot registriert auf dem konfigurierten Testserver die Befehle `/commands`, `/nb-check`, `/nb-ask`,
-`/nb-revise` und `/nb-approve`. `/commands` zeigt eine ephemere Übersicht aller Befehle.
+`/nb-revise`, `/nb-approve` und `/nb-reject`. `/commands` zeigt eine ephemere Übersicht aller Befehle.
 `/nb-ask` fragt rollenabhängiges Wissen ab, darunter Produktkatalog, offene Opportunitys,
 Pipeline- und Angebotsstatus, Konditionen sowie freigegebene PDF-/Dokumentlinks.
 In den über `DISCORD_PUBLIC_CHAT_CHANNEL_IDS` freigegebenen Channels antwortet der Bot zusätzlich
@@ -35,9 +35,17 @@ Discord muss dem Bot in den Public-Chat-Channels mindestens `View Channels`, `Re
 `Send Messages` und die aktivierte privilegierte `Message Content Intent` geben. Zusätzlich muss
 `DISCORD_PUBLIC_CHAT_ENABLED=true` gesetzt werden. Der Bot muss keine Rollen verwalten.
 
-Die URLs werden über `N8N_GOVERNANCE_URL`, `N8N_CHAT_URL` und `N8N_SALES_URL` gesetzt.
+Die URLs werden über `N8N_GOVERNANCE_URL`, `N8N_CHAT_URL`, `N8N_SALES_URL` und `N8N_OFFER_APPROVAL_URL` gesetzt. Freigabe- und Ablehnungsentscheidungen laufen über den separaten Approval-Webhook; Revisionen bleiben im Sales-Workflow.
 Alle Requests enthalten dieselbe kanalneutrale `company-chat.v1`-Hülle, damit spätere
 Slack-, Teams- oder Website-Adapter die Kernworkflows wiederverwenden können.
+
+`/nb-approve` und `/nb-reject` ändern selbst keine Daten. Der n8n-Workflow
+`backend/n8n/workflows/offer-approval.json` lädt Angebot, Revision, externe Discord-Rollen
+und Policies serverseitig. Erst bei einer erlaubten Entscheidung wird der Status im Blatt
+`Angebote` aktualisiert und ein minimiertes Audit-Ereignis geschrieben. Eine Discord-Meldung
+für die Entscheidung wird nur erzeugt, wenn die lokale Allowlist
+`NORDBREW_APPROVAL_ROLE_IDS` und `NORDBREW_APPROVAL_CHANNEL_IDS` einen passenden Eintrag enthält.
+Die Mention wird nie aus Benutzereingaben übernommen.
 
 Die Public-Chat-Channel- und Rollen-IDs werden ausschließlich lokal über
 `DISCORD_PUBLIC_CHAT_CHANNEL_IDS` und `DISCORD_PUBLIC_CHAT_ROLE_IDS` gesetzt.

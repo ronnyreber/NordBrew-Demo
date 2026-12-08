@@ -50,6 +50,15 @@ Dienstkonto mindestens Leserechte auf dem Sheet haben. Andere Quellen, für die 
 kein direkter Connector angeschlossen ist, bleiben bei `connector_required`; es gibt
 keinen Fallback auf eine veraltete Website-Kopie.
 
+Für einen freigegebenen Angebotsentwurf liest sales-process.json die Zeile aus
+"Angebote", ermittelt den Ansprechpartner aus "Kontakte", lädt die referenzierte PDF
+aus Google Drive und legt mit der Gmail-Credential einen Draft mit PDF-Anhang an.
+Der Workflow verwendet dafür "Gmail account" sowie "NORDBREW_SALES_MAILBOX" als
+konfiguriertes Zielpostfach. Er besitzt bewusst keinen Gmail-Sende-Knoten. Die
+Kombination aus Angebotsnummer und Revision wird in
+"knowledge.workflow_draft_runs" gespeichert, damit ein erneuter /nb-approve-Aufruf
+keinen zweiten Draft erzeugt.
+
 Der Workflow liegt als Export unter `backend/n8n/workflows/governance-check.json` und verwendet
 die Credential `NordBrew PostgreSQL` für die Datenbank `nordbrew`.
 

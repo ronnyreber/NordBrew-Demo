@@ -16,6 +16,7 @@ services:
       - ./backend/admin/db/03-intake.sql:/docker-entrypoint-initdb.d/04-intake.sql:ro
       - ./backend/admin/db/04-triage.sql:/docker-entrypoint-initdb.d/05-triage.sql:ro
       - ./backend/admin/db/05-knowledge-sales.sql:/docker-entrypoint-initdb.d/06-knowledge-sales.sql:ro
+      - ./backend/admin/db/07-offer-approval-notifications.sql:/docker-entrypoint-initdb.d/07-offer-approval-notifications.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -62,6 +63,9 @@ services:
       # "true" und der Modellname in eine Konfigurationstabelle.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       NORDBREW_OWNER_ALIAS_MAP: "${NORDBREW_OWNER_ALIAS_MAP:-{}}"
+      NORDBREW_APPROVAL_ROLE_IDS: "${NORDBREW_APPROVAL_ROLE_IDS:-{}}"
+      NORDBREW_APPROVAL_CHANNEL_IDS: "${NORDBREW_APPROVAL_CHANNEL_IDS:-{}}"
+      NORDBREW_SALES_MAILBOX: ${NORDBREW_SALES_MAILBOX:-nordbrewvertrieb@gmail.com}
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
     ports:
@@ -89,6 +93,7 @@ services:
       N8N_GOVERNANCE_URL: ${DISCORD_N8N_URL:-http://n8n:5678/webhook/nordbrew/governance/check}
       N8N_CHAT_URL: ${DISCORD_N8N_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat}
       N8N_SALES_URL: ${DISCORD_N8N_SALES_URL:-http://n8n:5678/webhook/nordbrew/sales-process}
+      N8N_OFFER_APPROVAL_URL: ${DISCORD_N8N_OFFER_APPROVAL_URL:-http://n8n:5678/webhook/nordbrew/offer-approval}
       N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:-nordbrew_adapter_dev_only}
 
 volumes:

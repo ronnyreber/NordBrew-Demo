@@ -10,6 +10,7 @@ const commandName = process.env.DISCORD_COMMAND_NAME || "nb-check";
 const governanceUrl = process.env.N8N_GOVERNANCE_URL || "http://n8n:5678/webhook/nordbrew/governance/check";
 const chatUrl = process.env.N8N_CHAT_URL || "http://n8n:5678/webhook/nordbrew/company-chat";
 const salesUrl = process.env.N8N_SALES_URL || "http://n8n:5678/webhook/nordbrew/sales-process";
+const approvalUrl = process.env.N8N_OFFER_APPROVAL_URL || "http://n8n:5678/webhook/nordbrew/offer-approval";
 const adapterSecret = process.env.N8N_ADAPTER_SHARED_SECRET;
 const publicChatEnabled = process.env.DISCORD_PUBLIC_CHAT_ENABLED === "true";
 const publicChatChannelIds = parseList(process.env.DISCORD_PUBLIC_CHAT_CHANNEL_IDS);
@@ -74,6 +75,16 @@ const approveCommand = new SlashCommandBuilder()
   .addStringOption((option) => option.setName("reference").setDescription("Angebots- oder Vertragsnummer").setRequired(true))
   .addIntegerOption((option) => option.setName("revision").setDescription("Zu genehmigende Revision").setRequired(true).setMinValue(1));
 
+const rejectCommand = new SlashCommandBuilder()
+  .setName("nb-reject")
+  .setDescription("Lehnt eine aktuelle Angebotsrevision ab")
+  .addStringOption((option) => option.setName("kind").setDescription("Entwurfstyp").setRequired(true).addChoices(
+    { name: "Angebot", value: "offer" },
+  ))
+  .addStringOption((option) => option.setName("reference").setDescription("Angebots- oder Vertragsnummer").setRequired(true))
+  .addIntegerOption((option) => option.setName("revision").setDescription("Abzulehnende Revision").setRequired(true).setMinValue(1))
+  .addStringOption((option) => option.setName("reason").setDescription("Nachvollziehbare Begründung").setRequired(true));
+
 const commandsCommand = new SlashCommandBuilder()
   .setName("commands")
   .setDescription("Zeigt die verfügbaren NordBrew-Befehle");
@@ -110,16 +121,19 @@ function principalFromMessage(message) {
 
 function renderDecision(result) {
   const decision = result.decision === "allow" ? "ERLAUBT" : "VERWEIGERT";
+  const role = result.role ?? result.matched_role ?? result.required_role ?? "keine eindeutige Rolle";
+  const action = result.action ?? "approve";
+  const reason = result.reason ?? result.message ?? "keine Angabe";
   const fields = result.visible_fields?.length ? result.visible_fields.join(", ") : "keine";
   const payload = result.visible_payload && Object.keys(result.visible_payload).length
     ? `\nSynthetische Daten: \`${JSON.stringify(result.visible_payload)}\``
     : "";
   return [
     `**NordBrew: ${decision}**`,
-    `Rolle: ${result.role ?? "keine eindeutige Rolle"}`,
-    `Ressource/Aktion: ${result.resource}/${result.action}`,
+    `Rolle: ${role}`,
+    `Ressource/Aktion: ${result.resource ?? "unbekannt"}/${action}`,
     `Sichtbare Felder: ${fields}`,
-    `Grund: ${result.reason}`,
+    `Grund: ${reason}`,
     `Correlation ID: \`${result.correlation_id}\``,
     payload,
   ].join("\n").slice(0, 1900);
@@ -134,6 +148,7 @@ function renderCommands() {
     "`/nb-ask question` — Produkt-, Pipeline-, Opportunity-, Angebots- und Vertragswissen abfragen",
     "`/nb-revise kind reference revision changes` — nach Sheets-Änderungen den Revisionsworkflow auslösen",
     "`/nb-approve kind reference revision` — aktuelle Revision verbindlich freigeben",
+    "`/nb-reject kind reference revision reason` — aktuelle Revision mit Begründung ablehnen",
     "  `kind`: `offer` oder `contract`",
     "",
     "In `#sales` und `#management`: `@NordBrew Frage` — öffentliche, generische Produktkatalog-Antwort",
@@ -252,8 +267,9 @@ client.once("ready", async () => {
   await guild.commands.create(askCommand.toJSON());
   await guild.commands.create(reviseCommand.toJSON());
   await guild.commands.create(approveCommand.toJSON());
+  await guild.commands.create(rejectCommand.toJSON());
   await guild.commands.create(commandsCommand.toJSON());
-  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve, commands; public chat: ${publicChatEnabled ? publicChatChannelIds.join(",") || "keine Channels" : "wartet auf Message Content Intent"}`);
+  console.log(`Discord-Adapter bereit: ${guild.name} / ${commandName}, nb-ask, nb-revise, nb-approve, nb-reject, commands; public chat: ${publicChatEnabled ? publicChatChannelIds.join(",") || "keine Channels" : "wartet auf Message Content Intent"}`);
 });
 
 client.on("messageCreate", async (message) => {
@@ -308,7 +324,7 @@ client.on("messageCreate", async (message) => {
 });
 
 client.on("interactionCreate", async (interaction) => {
-  if (!interaction.isChatInputCommand() || ![commandName, "nb-ask", "nb-revise", "nb-approve", "commands"].includes(interaction.commandName)) return;
+  if (!interaction.isChatInputCommand() || ![commandName, "nb-ask", "nb-revise", "nb-approve", "nb-reject", "commands"].includes(interaction.commandName)) return;
 
   if (interaction.guildId !== guildId) {
     await interaction.reply({ content: "Dieser Testbefehl ist nur auf dem konfigurierten NordBrew-Testserver erlaubt.", ephemeral: true });
@@ -346,14 +362,17 @@ client.on("interactionCreate", async (interaction) => {
       revision: null,
     });
   } else {
-    url = salesUrl;
     const kind = interaction.options.getString("kind");
     const reference = interaction.options.getString("reference");
     const revision = interaction.options.getInteger("revision");
+    const isApprovalDecision = interaction.commandName === "nb-reject"
+      || (interaction.commandName === "nb-approve" && kind === "offer");
+    url = isApprovalDecision ? approvalUrl : salesUrl;
     const isApprove = interaction.commandName === "nb-approve";
+    const reason = interaction.commandName === "nb-reject" ? interaction.options.getString("reason") : null;
     payload = chatEnvelope(interaction, {
-      intent: isApprove ? "approve" : "revise",
-      text: isApprove ? `${kind} ${reference} freigeben` : interaction.options.getString("changes"),
+      intent: isApprove ? "approve" : interaction.commandName === "nb-reject" ? "reject" : "revise",
+      text: isApprove ? `${kind} ${reference} freigeben` : interaction.commandName === "nb-reject" ? reason : interaction.options.getString("changes"),
       reference,
       kind,
       revision,
