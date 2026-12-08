@@ -26,5 +26,12 @@
     "principal": { "provider": "discord", "external_user_id": "discord-user-teamlead", "guild_id": "guild-demo", "role_ids": ["role-teamlead-sales"] },
     "conversation": { "conversation_id": "channel-sales", "message_id": "message-003", "thread_id": "thread-offer-001" },
     "request": { "intent": "approve", "text": "Angebot freigeben", "reference": "AN-0001", "kind": "offer", "revision": 2 }
+  },
+  "reject": {
+    "version": "1",
+    "source": "discord",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-teamlead", "guild_id": "guild-demo", "role_ids": ["role-teamlead-sales"] },
+    "conversation": { "conversation_id": "channel-management", "message_id": "message-004", "thread_id": "thread-offer-001" },
+    "request": { "intent": "reject", "text": "Rabatt oberhalb der Teamlead-Grenze; bitte neu kalkulieren.", "reference": "AN-0001", "kind": "offer", "revision": 2 }
   }
 }

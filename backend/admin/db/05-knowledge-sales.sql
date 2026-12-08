@@ -72,6 +72,24 @@ ON CONFLICT (route_key) DO UPDATE SET
     active = TRUE,
     updated_at = now();
 
+CREATE TABLE IF NOT EXISTS knowledge.workflow_draft_runs (
+    draft_key TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('offer', 'contract')),
+    reference TEXT NOT NULL,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    gmail_draft_id TEXT,
+    message_id TEXT,
+    status TEXT NOT NULL CHECK (status IN ('creating', 'created', 'failed')),
+    mailbox TEXT NOT NULL,
+    drive_url TEXT,
+    pdf_url TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS workflow_draft_runs_reference_idx
+    ON knowledge.workflow_draft_runs (reference, revision);
+
 INSERT INTO governance.resources (resource_key, display_name, data_classification) VALUES
     ('knowledge_sources', 'Wissensquellen-Metadaten', 'technical'),
     ('knowledge_documents', 'Wissensdokumente', 'business'),
