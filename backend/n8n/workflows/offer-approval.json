@@ -1,0 +1,757 @@
+{
+  "id": "nordbrew-offer-approval-v1",
+  "name": "NordBrew · Offer Approval Gate v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "availableInMCP": true,
+    "timezone": "Europe/Berlin"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nordbrew/offer-approval",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth"
+      },
+      "id": "offer-approval-webhook",
+      "name": "Offer Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1240,
+        0
+      ],
+      "webhookId": "nordbrew-offer-approval",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst errors = [];\nif (body.version !== '1') errors.push('version');\nif (body.source !== 'discord') errors.push('source');\nif (principal.provider !== 'discord') errors.push('principal.provider');\nfor (const field of ['external_user_id', 'guild_id']) {\n  if (typeof principal[field] !== 'string' || principal[field].trim() === '') errors.push('principal.' + field);\n}\nif (!Array.isArray(principal.role_ids) || principal.role_ids.length === 0 || principal.role_ids.some((id) => typeof id !== 'string' || !id.trim())) errors.push('principal.role_ids');\nif (!['approve', 'reject'].includes(request.intent)) errors.push('request.intent');\nif (request.kind !== 'offer') errors.push('request.kind');\nif (!/^AN-[0-9]{4,}$/.test(String(request.reference ?? '').toUpperCase())) errors.push('request.reference');\nif (!Number.isInteger(request.revision) || request.revision < 1 || request.revision > 999) errors.push('request.revision');\nif (typeof request.text !== 'string' || request.text.trim() === '' || request.text.length > 4000) errors.push('request.text');\nreturn [{ json: {\n  contract: 'company-chat.v1',\n  valid: errors.length === 0,\n  errors,\n  body,\n  principal,\n  request: { ...request, reference: String(request.reference ?? '').toUpperCase() },\n} }];"
+      },
+      "id": "validate-offer-approval",
+      "name": "Validate Approval Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT m.role_key, m.external_role_id\nFROM governance.external_role_mappings m\nWHERE m.provider = 'discord'\n  AND m.guild_id = $1\n  AND m.external_role_id = ANY($2::TEXT[])\n  AND m.active = TRUE\nORDER BY m.role_key;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate Approval Request').first().json.principal.guild_id, $('Validate Approval Request').first().json.principal.role_ids] }}"
+        }
+      },
+      "id": "load-discord-roles",
+      "name": "Load Discord Roles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        -760,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT role_key, resource_key, action, decision, scope, visible_fields, reason, policy_version\nFROM governance.policies\nWHERE resource_key IN ('discounts', 'offer_dispatch')\n  AND action = 'approve'\nORDER BY role_key, resource_key;",
+        "options": {}
+      },
+      "id": "load-approval-policies",
+      "name": "Load Approval Policies",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        -520,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebote"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-offers",
+      "name": "Load Offers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        -280,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1z0JVw4XCQ3pHmGwXxihLTwf1lkQg3e7V6tOeTn79MP0",
+          "cachedResultName": "NordBrew – Produktkatalog"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Rabatte"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-discount-rules",
+      "name": "Load Discount Rules",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        -40,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "nordbrew-google-sheets",
+          "name": "Google Service Account NordBrew Vertrieb"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Accounts"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-offer-accounts",
+      "name": "Load Offer Accounts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        200,
+        240
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $('Validate Approval Request').first().json;\nconst roleRows = $('Load Discord Roles').all().map((item) => item.json).filter((row) => row.role_key);\nconst policyRows = $('Load Approval Policies').all().map((item) => item.json).filter((row) => row.resource_key);\nconst offers = $('Load Offers').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst rules = $('Load Discount Rules').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst accounts = $('Load Offer Accounts').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst request = input.request;\nconst principal = input.principal;\n\nconst normalise = (value) => String(value ?? '').trim().toLowerCase()\n  .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')\n  .replace(/[^a-z0-9_+-]/g, '_');\nconst numberValue = (value) => {\n  if (typeof value === 'number') return Number.isFinite(value) ? value : null;\n  const raw = String(value ?? '').trim().replace(/%/g, '').replace(/\\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');\n  const parsed = Number(raw);\n  return Number.isFinite(parsed) ? parsed : null;\n};\nconst value = (row, names) => {\n  for (const name of names) {\n    if (row[name] !== undefined && row[name] !== null && String(row[name]).trim() !== '') return row[name];\n  }\n  return null;\n};\nconst roleKey = (valueToMap) => {\n  const key = normalise(valueToMap).replace(/-/g, '_').replace(/__+/g, '_');\n  if (['teamlead_sales', 'teamleitung_sales', 'sales_teamlead', 'sales_lead'].includes(key)) return 'teamlead_sales';\n  if (['ceo', 'geschaeftsfuehrung', 'geschaeftsleitung'].includes(key)) return 'ceo';\n  if (key === 'sales') return 'sales';\n  return null;\n};\nconst roleRank = { sales: 1, teamlead_sales: 2, ceo: 3 };\nconst offer = offers.find((row) =>\n  String(value(row, ['angebot_id', 'offer_id', 'reference']) ?? '').toUpperCase() === request.reference\n  && Number(value(row, ['revision_id', 'revision'])) === Number(request.revision)\n);\nconst offerStatusRaw = normalise(value(offer ?? {}, ['freigabe_status', 'approval_status', 'status']));\nconst offerStatus = offerStatusRaw === 'freigabe_ausstehend' ? 'ausstehend' : offerStatusRaw;\nconst discountPercent = numberValue(value(offer ?? {}, ['rabatt_prozent', 'discount_percent', 'discount', 'rabatt']));\nconst ruleId = normalise(value(offer ?? {}, ['rabatt_regel', 'discount_rule', 'regel_id']));\nconst category = normalise(value(offer ?? {}, ['kategorie', 'category', 'produktkategorie']));\nconst rule = rules.find((row) => {\n  const candidateId = normalise(value(row, ['regel_id', 'rule_id', 'rabatt_regel', 'name']));\n  const candidateCategory = normalise(value(row, ['kategorie', 'category', 'produktkategorie']));\n  const min = numberValue(value(row, ['min_auftragsvolumen', 'min_total', 'von']));\n  const max = numberValue(value(row, ['max_auftragsvolumen', 'max_total', 'bis']));\n  const total = numberValue(value(offer ?? {}, ['auftragsvolumen_netto', 'net_total', 'summe_netto']));\n  const idMatches = ruleId && candidateId && ruleId === candidateId;\n  const categoryMatches = category && candidateCategory && category === candidateCategory;\n  const rangeMatches = total !== null && (min === null || total >= min) && (max === null || total <= max);\n  return idMatches || categoryMatches || rangeMatches;\n});\nconst ruleApprovalFrom = numberValue(value(rule ?? {}, ['freigabe_ab', 'approval_from', 'threshold_percent']));\nconst ruleMax = numberValue(value(rule ?? {}, ['max_rabatt', 'max_discount_percent', 'max_discount']));\nconst requiredRole = roleKey(value(offer ?? {}, ['freigabe_rolle', 'approval_role', 'required_role']))\n  ?? roleKey(value(rule ?? {}, ['freigabe_rolle', 'approval_role', 'required_role']));\nconst discountNeedsApproval = discountPercent !== null\n  && ((ruleApprovalFrom !== null && discountPercent >= ruleApprovalFrom) || (ruleMax !== null && discountPercent > ruleMax));\nconst pendingDiscount = offerStatus === 'ausstehend' || offerStatus === 'pending' || offerStatus === 'await_approval';\nconst resource = pendingDiscount || discountNeedsApproval ? 'discounts' : 'offer_dispatch';\nconst matchedRoles = [...new Set(roleRows.map((row) => roleKey(row.role_key)).filter(Boolean))];\nconst policies = policyRows\n  .filter((row) => row.resource_key === resource && row.decision === 'allow')\n  .filter((row) => matchedRoles.includes(roleKey(row.role_key)))\n  .map((row) => ({ ...row, role_key: roleKey(row.role_key) }))\n  .sort((a, b) => (roleRank[b.role_key] ?? 0) - (roleRank[a.role_key] ?? 0));\nconst aliasMap = (() => {\n  try { return JSON.parse($env.NORDBREW_OWNER_ALIAS_MAP || '{}'); } catch { return {}; }\n})();\nconst mappedOwner = aliasMap[String(principal.external_user_id)] ?? null;\nconst owner = String(value(offer ?? {}, ['owner', 'owner_key', 'zustaendig']) ?? '').trim();\nconst accountId = String(value(offer ?? {}, ['account_id', 'customer_id']) ?? '').trim();\nconst account = accounts.find((row) => String(value(row, ['account_id', 'id']) ?? '').trim() === accountId);\nconst customerName = String((value(account ?? {}, ['firma', 'company', 'name']) ?? accountId) || 'unbekannter Kunde').trim();\nconst createdAt = String(value(offer ?? {}, ['erstellt_am', 'created_at', 'created']) ?? '').trim();\nconst validUntil = String(value(offer ?? {}, ['gueltig_bis', 'valid_until', 'valid_to']) ?? '').trim();\nconst formatPercent = (valueToFormat) => valueToFormat === null ? 'unbekannt' : (valueToFormat <= 1 ? (valueToFormat * 100).toFixed(2).replace(/\\\\.?0+$/, '') : String(valueToFormat)) + '%';\nconst offerSummary = [\n  'Angebot ' + request.reference + ' Revision ' + request.revision,\n  'Kunde: ' + customerName,\n  'Erstellt: ' + (createdAt || 'unbekannt'),\n  'Gültig bis: ' + (validUntil || 'unbekannt'),\n  'Rabatt: ' + formatPercent(discountPercent),\n].filter(Boolean).join(' | ');\nconst policy = policies.find((candidate) => {\n  if (candidate.scope !== 'own') return true;\n  return Boolean(mappedOwner && owner && mappedOwner === owner);\n});\nconst foundOffer = Boolean(offer);\nconst supportedStatus = ['entwurf', 'draft', 'ausstehend', 'pending', 'await_approval', 'nicht_erforderlich', 'freigegeben', 'approved'].includes(offerStatus);\nconst idempotent = request.intent === 'approve' && ['freigegeben', 'approved'].includes(offerStatus);\nconst authorized = input.valid && foundOffer && supportedStatus && Boolean(policy) && (pendingDiscount || resource === 'offer_dispatch');\nconst decision = authorized && request.intent === 'approve' ? 'allow' : 'deny';\nconst newApprovalStatus = request.intent === 'approve' ? 'freigegeben' : 'abgelehnt';\nconst channelIds = (() => {\n  try { return JSON.parse($env.NORDBREW_APPROVAL_CHANNEL_IDS || '{}'); } catch { return {}; }\n})();\nconst roleIds = (() => {\n  try { return JSON.parse($env.NORDBREW_APPROVAL_ROLE_IDS || '{}'); } catch { return {}; }\n})();\nconst mentionRole = resource === 'offer_dispatch'\n  ? (policy?.role_key ?? null)\n  : (requiredRole ?? policy?.role_key ?? null);\nconst notificationRoleKeys = resource === 'discounts'\n  ? ['teamlead_sales', 'ceo']\n  : [mentionRole].filter(Boolean);\nconst roleIdsForNotification = notificationRoleKeys\n  .map((key) => String(roleIds[key] ?? ''))\n  .filter(Boolean);\nconst notificationRolesComplete = notificationRoleKeys.length > 0\n  && notificationRoleKeys.every((key) => String(roleIds[key] ?? '').trim() !== '');\nconst channelId = resource === 'discounts'\n  ? String(channelIds.management ?? '')\n  : String(channelIds.sales ?? '');\nconst reason = !input.valid\n  ? input.errors.join(', ')\n  : !foundOffer\n    ? 'Angebot oder exakt angeforderte Revision wurde nicht gefunden.'\n    : !supportedStatus\n      ? 'Das Angebot befindet sich nicht in einem freigabefähigen Status.'\n      : !policy\n        ? 'Keine passende serverseitige Policy für Rolle und Zuständigkeitsbereich gefunden.'\n        : policy.reason;\nconst decisionText = request.intent === 'approve' ? 'freigegeben' : 'abgelehnt';\nconst notification = authorized && !idempotent && channelId && notificationRolesComplete ? {\n  channel_id: channelId,\n  role_id: roleIdsForNotification[0],\n  role_ids: roleIdsForNotification,\n  role_mention: roleIdsForNotification.map((id) => '<@&' + id + '>').join(' '),\n  allowed_role_ids: roleIdsForNotification,\n  content: roleIdsForNotification.map((id) => '<@&' + id + '>').join(' ')\n    + ' ' + offerSummary + ' wurde ' + decisionText\n    + ' durch ' + principal.external_user_id + '.'\n} : null;\nconst salesNotificationRoleId = String(roleIds.sales ?? '');\nconst salesNotificationConfigured = resource === 'discounts'\n  && request.intent === 'approve'\n  && Boolean(channelIds.sales)\n  && Boolean(salesNotificationRoleId);\nconst salesNotification = authorized && !idempotent && salesNotificationConfigured ? {\n  channel_id: String(channelIds.sales),\n  role_id: salesNotificationRoleId,\n  role_ids: [salesNotificationRoleId],\n  role_mention: '<@&' + salesNotificationRoleId + '>',\n  allowed_role_ids: [salesNotificationRoleId],\n  content: '<@&' + salesNotificationRoleId + '> Rabattfreigabe erteilt: '\n    + offerSummary + ' durch ' + principal.external_user_id + '.'\n} : null;\nreturn [{ json: {\n  status: authorized ? (idempotent ? 'already_approved' : 'decision_recorded') : 'denied',\n  authorized,\n  idempotent,\n  decision,\n  reference: request.reference,\n  kind: request.kind,\n  revision: request.revision,\n  discount_percent: discountPercent,\n  resource,\n  required_role: requiredRole,\n  matched_role: policy?.role_key ?? null,\n  policy_version: policy?.policy_version ?? null,\n  scope: policy?.scope ?? 'none',\n  owner,\n  reason,\n  new_approval_status: authorized ? newApprovalStatus : null,\n  notification,\n  sales_notification: salesNotification,\n  notification_configured: Boolean(notification),\n  sales_notification_configured: Boolean(salesNotification),\n  notification_role_keys: notificationRoleKeys,\n  customer_name: customerName,\n  created_at: createdAt || null,\n  valid_until: validUntil || null,\n  metadata: {\n    principal_external_user_id: principal.external_user_id,\n    guild_id: principal.guild_id,\n    external_role_ids: principal.role_ids,\n    rule_id: ruleId || null,\n    matched_rule: rule ? value(rule, ['regel_id', 'rule_id', 'rabatt_regel', 'name']) : null,\n    idempotent,\n  },\n} }];"
+      },
+      "id": "evaluate-offer-approval",
+      "name": "Evaluate Offer Approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, fixture_user, role_key, resource_key, action, decision, visible_fields, reason, metadata) VALUES (gen_random_uuid(), 'n8n-offer-approval', NULLIF($1, ''), NULLIF($2, ''), $3, 'approve', $4::governance.access_decision, ARRAY['offer_id','revision','discount_percent','resource'], $5, $6::jsonb) RETURNING correlation_id;",
+        "options": {
+          "queryReplacement": "={{ [$('Evaluate Offer Approval').first().json.metadata.principal_external_user_id, $('Evaluate Offer Approval').first().json.matched_role ?? '', $('Evaluate Offer Approval').first().json.resource, $('Evaluate Offer Approval').first().json.decision, $('Evaluate Offer Approval').first().json.reason, JSON.stringify($('Evaluate Offer Approval').first().json.metadata)] }}"
+        }
+      },
+      "id": "audit-offer-decision",
+      "name": "Audit Offer Decision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "executeOnce": true,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Evaluate Offer Approval').first().json.authorized }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "approval-authorized",
+      "name": "Approval Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebote"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "angebot_id",
+            "revision_id"
+          ],
+          "value": {
+            "angebot_id": "={{ $('Evaluate Offer Approval').first().json.reference }}",
+            "revision_id": "={{ $('Evaluate Offer Approval').first().json.revision }}",
+            "freigabe_status": "={{ $('Evaluate Offer Approval').first().json.new_approval_status }}",
+            "freigegeben_von": "={{ $('Evaluate Offer Approval').first().json.decision === 'allow' ? $('Evaluate Offer Approval').first().json.metadata.principal_external_user_id : '' }}",
+            "freigegeben_am": "={{ $now.setZone('Europe/Berlin').toISO() }}",
+            "status": "={{ $('Evaluate Offer Approval').first().json.decision === 'allow' ? 'Freigegeben' : 'Zur Überarbeitung' }}"
+          },
+          "schema": [
+            {
+              "id": "angebot_id",
+              "displayName": "angebot_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "revision_id",
+              "displayName": "revision_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigabe_status",
+              "displayName": "freigabe_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigegeben_von",
+              "displayName": "freigegeben_von",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "freigegeben_am",
+              "displayName": "freigegeben_am",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "update-offer-approval",
+      "name": "Update Offer Approval",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        920,
+        -120
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Evaluate Offer Approval').first().json.notification_configured }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "notification-configured",
+      "name": "Notification Configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1160,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "guildId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Offer Approval').first().json.metadata.guild_id }}"
+        },
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Offer Approval').first().json.notification.channel_id }}"
+        },
+        "content": "={{ $('Evaluate Offer Approval').first().json.notification.content }}",
+        "options": {}
+      },
+      "id": "send-approval-notification",
+      "name": "Send Approval Notification",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        -240
+      ],
+      "onError": "stopWorkflow",
+      "credentials": {
+        "discordBotApi": {
+          "id": "tkS5dUEcbZFe83ja",
+          "name": "NordBrew Lead Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Evaluate Offer Approval').first().json.sales_notification_configured }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "sales-notification-configured",
+      "name": "Sales Notification Configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1640,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "guildId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Offer Approval').first().json.metadata.guild_id }}"
+        },
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Offer Approval').first().json.sales_notification.channel_id }}"
+        },
+        "content": "={{ $('Evaluate Offer Approval').first().json.sales_notification.content }}",
+        "options": {}
+      },
+      "id": "send-sales-approval-notification",
+      "name": "Send Sales Approval Notification",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        40
+      ],
+      "onError": "stopWorkflow",
+      "credentials": {
+        "discordBotApi": {
+          "id": "tkS5dUEcbZFe83ja",
+          "name": "NordBrew Lead Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Evaluate Offer Approval').first().json) }}",
+        "options": {}
+      },
+      "id": "respond-approval",
+      "name": "Respond Approval Decision",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1640,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Evaluate Offer Approval').first().json) }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "respond-denied",
+      "name": "Respond Approval Denied",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        920,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Offer Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Load Discord Roles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Discord Roles": {
+      "main": [
+        [
+          {
+            "node": "Load Approval Policies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Approval Policies": {
+      "main": [
+        [
+          {
+            "node": "Load Offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Offers": {
+      "main": [
+        [
+          {
+            "node": "Load Discount Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Discount Rules": {
+      "main": [
+        [
+          {
+            "node": "Load Offer Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Offer Accounts": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Offer Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Offer Approval": {
+      "main": [
+        [
+          {
+            "node": "Audit Offer Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Offer Decision": {
+      "main": [
+        [
+          {
+            "node": "Approval Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Update Offer Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Approval Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Offer Approval": {
+      "main": [
+        [
+          {
+            "node": "Notification Configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notification Configured?": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sales Notification Configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Notification": {
+      "main": [
+        [
+          {
+            "node": "Sales Notification Configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Notification Configured?": {
+      "main": [
+        [
+          {
+            "node": "Send Sales Approval Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Sales Approval Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "versionId": "nordbrew-offer-approval-v1",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "manual",
+    "templateCredsSetupCompleted": false
+  }
+}

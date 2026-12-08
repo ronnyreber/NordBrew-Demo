@@ -35,11 +35,20 @@
       "required": ["intent", "text"],
       "additionalProperties": false,
       "properties": {
-        "intent": { "type": "string", "enum": ["ask", "revise", "approve"] },
+        "intent": { "type": "string", "enum": ["ask", "revise", "approve", "reject"] },
         "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
         "reference": { "type": ["string", "null"], "maxLength": 100 },
         "kind": { "type": ["string", "null"], "enum": ["offer", "contract", null] },
-        "revision": { "type": ["integer", "null"], "minimum": 1, "maximum": 999 }
+        "revision": { "type": ["integer", "null"], "minimum": 1, "maximum": 999 },
+        "query_type": {
+          "type": "string",
+          "enum": ["auto", "catalog_lookup", "open_opportunities", "opportunity_status", "offer_status", "offer_document", "service_entitlement", "ticket_status"]
+        },
+        "source_ids": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "type": "string", "minLength": 1, "maxLength": 160 }
+        }
       }
     }
   }

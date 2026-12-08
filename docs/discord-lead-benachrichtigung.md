@@ -2,7 +2,7 @@
 
 Ziel: Jeder über das Website-Formular eingegangene Lead erscheint als Nachricht in einem eigenen Discord-Kanal. Die Nachricht ist eine Benachrichtigung, keine Datenquelle — führend bleibt die Kundendatenbank.
 
-Stand vom 25. November 2026: Bot, Server und Kanal `leads` sind angelegt, die Credential `NordBrew Lead Bot` steht in n8n, und der Knoten `Lead nach Discord melden` ist im Lead-Workflow verdrahtet. Offen ist nur noch der erste echte Durchlauf.
+Readback 2026-12-05: Der NordBrew-Discord-Adapter läuft im lokalen Compose-Stack. Der historische synthetische Durchlauf vom 25. November 2026 ist dokumentiert; ein aktueller sichtbarer Discord-End-to-End-Durchlauf wurde in diesem Audit nicht erneut bestätigt. Credential, Kanalrechte und externe Sichtbarkeit bleiben daher Abnahmegates.
 
 ## 1. Bot in den Server einladen
 

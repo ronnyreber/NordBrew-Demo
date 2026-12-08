@@ -4,14 +4,21 @@ Eine Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fikti
 
 Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage über Lead-Qualifizierung, Angebot und Rabattfreigabe bis zu Vertragsentwürfen und Follow-ups. Ein interner Wissensassistent soll aktuelle Produktinformationen und dokumentierte Unternehmensregeln zugänglich machen.
 
-## Projektstand
+## Projektstand (Readback 2026-12-05)
 
 Die gemeinsame Phase-1-Governance-Basis und die Discord-first Companychat-Verträge
-sind lokal reproduzierbar prüfbar. Rollenfilternde Wissensabfragen sowie die
-Sales-Aktionen für Entwurfsrevision und Freigabe sind als n8n-Workflows vorbereitet.
-Google-Sheets-/Drive-/Gmail-Connectoren bleiben bis zur Konfiguration der
-Dienstkonten fail-closed. Alle Unternehmens-, Kunden- und Vertragsdaten der Demo
-sind synthetisch.
+sind im Checkout `feature/open-chatbot` bei `a8960fe` vorhanden; der Working Tree
+enthält noch uncommitted Änderungen. Der separate lokale Demo-Stack läuft:
+n8n auf `127.0.0.1:4269`, PostgreSQL auf `127.0.0.1:5433` und der
+Discord-Adapter sind gestartet; PostgreSQL ist healthy. Die Workflow-JSONs sind
+syntaktisch lesbar, `docker compose config --quiet` ist grün.
+
+Rollenfilternde Wissensabfragen sowie Sales-Aktionen für Entwurfsrevision und
+Freigabe sind als lokale Workflow-/Vertragsbasis vorhanden. Ein aktueller
+externer Connector- oder sichtbarer Discord-End-to-End-Nachweis wurde in diesem
+Readback nicht erbracht. Die Testausführung über pytest war auf diesem Host nicht
+möglich, weil `pytest` nicht installiert ist. Alle Unternehmens-, Kunden- und
+Vertragsdaten der Demo sind synthetisch.
 
 ## Struktur
 

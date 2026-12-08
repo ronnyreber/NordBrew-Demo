@@ -28,6 +28,24 @@ assert {
     "Audit Sales Action",
     "Return Sales Action",
 }.issubset(node_names)
+assert {
+    "Prepare Draft Request",
+    "Load Approved Offers",
+    "Resolve Approved Offer",
+    "Check Existing Draft",
+    "Load Offer Contacts",
+    "Download Approved PDF",
+    "Create Gmail Draft",
+    "Record Gmail Draft",
+    "Finalize Sales Result",
+}.issubset(node_names)
+return_node = next(node for node in workflow["nodes"] if node["name"] == "Return Sales Action")
+assert "Finalize Sales Result" in return_node["parameters"]["responseBody"]
+for source, outputs in workflow["connections"].items():
+    assert source in node_names, source
+    for output in outputs.get("main", []):
+        for connection in output:
+            assert connection["node"] in node_names, connection["node"]
 code = "\n".join(
     node.get("parameters", {}).get("jsCode", "") for node in workflow["nodes"]
 )
@@ -36,13 +54,25 @@ queries = "\n".join(
     for node in workflow["nodes"]
     if node["type"] == "n8n-nodes-base.postgres"
 )
-assert "SALES_CONNECTOR_URL" in code
 assert "connector_required" in code
 assert "body.source === 'discord'" in code
 assert "principal.provider === 'discord'" in code
 assert "governance.policies" in queries
 assert "governance.audit_events" in queries
+assert "workflow_draft_runs" in queries
+assert any(
+    node["type"] == "n8n-nodes-base.gmail"
+    and node["parameters"].get("resource") == "draft"
+    and node["parameters"].get("operation") == "create"
+    for node in workflow["nodes"]
+)
+assert not any(
+    node["type"] == "n8n-nodes-base.gmail"
+    and node["parameters"].get("operation") == "send"
+    for node in workflow["nodes"]
+)
 assert "knowledge.mailbox_routes" in sql
+assert "knowledge.workflow_draft_runs" in sql
 assert "sales-draft" in sql
 assert "sales-contract-draft" in sql
 assert "approvals" in sql
