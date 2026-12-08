@@ -485,6 +485,7 @@
     },
     {
       "parameters": {
+        "operation": "upload",
         "name": "={{ $('Angebot vorbereiten').first().json.dokument_name }}.pdf",
         "driveId": {
           "__rl": true,
