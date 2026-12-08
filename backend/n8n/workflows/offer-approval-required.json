@@ -1,0 +1,402 @@
+{
+  "id": "nordbrew-offer-approval-required-v1",
+  "name": "NordBrew · Offer Approval Required Notification v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "availableInMCP": true,
+    "timezone": "Europe/Berlin"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nordbrew/offer-approval-required",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth"
+      },
+      "id": "approval-required-webhook",
+      "name": "Offer Approval Required Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1120,
+        0
+      ],
+      "webhookId": "nordbrew-offer-approval-required",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body ?? $json;\nconst offer = body.offer ?? {};\nconst errors = [];\nif (body.version !== '1') errors.push('version');\nif (!['offer-created', 'offer-updated'].includes(body.source)) errors.push('source');\nif (typeof offer.reference !== 'string' || !/^AN-[0-9]{4,}$/i.test(offer.reference.trim())) errors.push('offer.reference');\nif (!Number.isInteger(offer.revision) || offer.revision < 1 || offer.revision > 999) errors.push('offer.revision');\nif (typeof offer.account_id !== 'string' || !offer.account_id.trim()) errors.push('offer.account_id');\nreturn [{ json: { contract: 'offer-approval-required.v1', valid: errors.length === 0, errors, body, offer: { ...offer, reference: String(offer.reference ?? '').toUpperCase() } } }];"
+      },
+      "id": "validate-approval-required",
+      "name": "Validate Approval Requirement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-file-80943a5e11",
+          "cachedResultName": "NordBrew – Produktkatalog"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Rabatte"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-approval-required-rules",
+      "name": "Load Discount Rules",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        -640,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-file-e2cb7e63c9",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Accounts"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-approval-required-accounts",
+      "name": "Load Offer Accounts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        -400,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $('Validate Approval Requirement').first().json;\nconst rules = $('Load Discount Rules').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst accounts = $('Load Offer Accounts').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst offer = input.offer;\nconst normalise = (value) => String(value ?? '').trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9_+-]/g, '_');\nconst numberValue = (value) => {\n  if (typeof value === 'number') return Number.isFinite(value) ? value : null;\n  const raw = String(value ?? '').trim().replace(/%/g, '').replace(/\\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');\n  const parsed = Number(raw);\n  return Number.isFinite(parsed) ? parsed : null;\n};\nconst value = (row, names) => {\n  for (const name of names) {\n    if (row[name] !== undefined && row[name] !== null && String(row[name]).trim() !== '') return row[name];\n  }\n  return null;\n};\nconst discountPercent = numberValue(value(offer, ['discount_percent', 'rabatt_prozent', 'discount', 'rabatt']));\nconst ruleId = normalise(value(offer, ['discount_rule', 'rabatt_regel', 'rule_id', 'regel_id']));\nconst category = normalise(value(offer, ['category', 'kategorie', 'produktkategorie']));\nconst total = numberValue(value(offer, ['net_total', 'auftragsvolumen_netto', 'summe_netto']));\nconst exactRule = rules.find((row) => {\n  const candidateId = normalise(value(row, ['rule_id', 'regel_id', 'rabatt_regel', 'name']));\n  return ruleId && candidateId && ruleId === candidateId;\n});\nconst rule = exactRule ?? rules.find((row) => {\n  const candidateCategory = normalise(value(row, ['category', 'kategorie', 'produktkategorie']));\n  const min = numberValue(value(row, ['min_total', 'min_auftragsvolumen', 'von']));\n  const max = numberValue(value(row, ['max_total', 'max_auftragsvolumen', 'bis']));\n  return (category && candidateCategory && category === candidateCategory) || (total !== null && (min === null || total >= min) && (max === null || total <= max));\n});\nconst threshold = numberValue(value(rule ?? {}, ['approval_from', 'freigabe_ab', 'threshold_percent']));\nconst maxDiscount = numberValue(value(rule ?? {}, ['max_discount_percent', 'max_rabatt', 'max_discount']));\nconst status = normalise(value(offer, ['approval_status', 'freigabe_status', 'status']));\nconst pending = ['ausstehend', 'freigabe_ausstehend', 'pending', 'await_approval'].includes(status);\nconst terminal = ['freigegeben', 'approved', 'nicht_erforderlich', 'abgelehnt', 'rejected'].includes(status);\nconst discountNeedsApproval = discountPercent !== null && ((threshold !== null && discountPercent >= threshold) || (maxDiscount !== null && discountPercent > maxDiscount));\nconst needsApproval = input.valid && !terminal && (pending || discountNeedsApproval);\nconst accountId = String(value(offer, ['account_id', 'customer_id']) ?? '').trim();\nconst account = accounts.find((row) => String(value(row, ['account_id', 'id']) ?? '').trim() === accountId);\nconst customerName = String((value(account ?? {}, ['firma', 'company', 'name']) ?? accountId) || 'unbekannter Kunde').trim();\nconst createdAt = String(value(offer, ['created_at', 'erstellt_am', 'created']) ?? '').trim();\nconst validUntil = String(value(offer, ['valid_until', 'gueltig_bis', 'valid_to']) ?? '').trim();\nconst formatPercent = (amount) => amount === null ? 'unbekannt' : ((amount <= 1 ? (amount * 100).toFixed(2).replace(/\\.?0+$/, '') : String(amount)) + '%');\nconst offerSummary = ['Angebot ' + input.offer.reference + ' Revision ' + input.offer.revision, 'Kunde: ' + customerName, 'Erstellt: ' + (createdAt || 'unbekannt'), 'Gültig bis: ' + (validUntil || 'unbekannt'), 'Rabatt: ' + formatPercent(discountPercent)].join(' | ');\nconst roleIds = (() => { try { return JSON.parse($env.NORDBREW_APPROVAL_ROLE_IDS || '{}'); } catch { return {}; } })();\nconst channelIds = (() => { try { return JSON.parse($env.NORDBREW_APPROVAL_CHANNEL_IDS || '{}'); } catch { return {}; } })();\nconst roleKeys = ['teamlead_sales', 'ceo'];\nconst roleIdList = roleKeys.map((key) => String(roleIds[key] ?? '')).filter(Boolean);\nconst configured = Boolean(channelIds.management) && roleIdList.length === roleKeys.length;\nconst notification = needsApproval && configured ? {\n  channel_id: String(channelIds.management),\n  role_ids: roleIdList,\n  role_mention: roleIdList.map((id) => '<@&' + id + '>').join(' '),\n  content: roleIdList.map((id) => '<@&' + id + '>').join(' ') + ' Freigabe erforderlich: ' + offerSummary + '. Bitte mit /nb-approve ' + input.offer.reference + ' Revision ' + input.offer.revision + ' oder /nb-reject ' + input.offer.reference + ' Revision ' + input.offer.revision + ' entscheiden.'\n} : null;\nreturn [{ json: {\n  ...input,\n  status: needsApproval ? 'approval_required' : (input.valid ? 'no_approval_required' : 'invalid'),\n  needs_approval: needsApproval,\n  discount_percent: discountPercent,\n  matched_rule: rule ? value(rule, ['rule_id', 'regel_id', 'rabatt_regel', 'name']) : null,\n  required_role: value(offer, ['approval_role', 'freigabe_rolle', 'required_role']) ?? value(rule ?? {}, ['approval_role', 'freigabe_rolle', 'required_role']),\n  customer_name: customerName,\n  created_at: createdAt || null,\n  valid_until: validUntil || null,\n  offer_summary: offerSummary,\n  notification,\n  notification_configured: Boolean(notification),\n  reason: !input.valid ? input.errors.join(', ') : terminal ? 'Das Angebot benötigt keine offene Freigabe.' : !needsApproval ? 'Rabatt liegt unterhalb der Freigabeschwelle.' : 'Rabatt- oder Statusregel verlangt eine Freigabe.',\n} }];"
+      },
+      "id": "evaluate-approval-required",
+      "name": "Evaluate Approval Requirement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Evaluate Approval Requirement').first().json.needs_approval }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "approval-required-if",
+      "name": "Approval Required?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE IF NOT EXISTS governance.approval_notifications (offer_id TEXT NOT NULL, revision_id INTEGER NOT NULL, required_role TEXT NOT NULL, channel_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (offer_id, revision_id));\nWITH inserted AS (\n  INSERT INTO governance.approval_notifications (offer_id, revision_id, required_role, channel_id)\n  VALUES ($1, $2, $3, $4)\n  ON CONFLICT (offer_id, revision_id) DO NOTHING\n  RETURNING offer_id\n)\nSELECT EXISTS (SELECT 1 FROM inserted) AS created;",
+        "options": {
+          "queryReplacement": "={{ [$('Evaluate Approval Requirement').first().json.offer.reference, $('Evaluate Approval Requirement').first().json.offer.revision, String($('Evaluate Approval Requirement').first().json.required_role ?? 'teamlead_sales'), $('Evaluate Approval Requirement').first().json.notification.channel_id] }}"
+        }
+      },
+      "id": "reserve-approval-notification",
+      "name": "Reserve Approval Notification",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        320,
+        -120
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.created }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "notification-reserved-if",
+      "name": "Notification Reserved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "guildId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Approval Requirement').first().json.body.guild_id ?? $env.NORDBREW_DISCORD_GUILD_ID }}"
+        },
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Approval Requirement').first().json.notification.channel_id }}"
+        },
+        "content": "={{ $('Evaluate Approval Requirement').first().json.notification.content }}",
+        "options": {}
+      },
+      "id": "send-approval-required-notification",
+      "name": "Send Approval Required Notification",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -200
+      ],
+      "onError": "stopWorkflow",
+      "credentials": {
+        "discordBotApi": {
+          "id": "demo-discordBotApi",
+          "name": "NordBrew Lead Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Evaluate Approval Requirement').first().json) }}",
+        "options": {}
+      },
+      "id": "respond-approval-required",
+      "name": "Respond Approval Requirement",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1040,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Offer Approval Required Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Approval Requirement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approval Requirement": {
+      "main": [
+        [
+          {
+            "node": "Load Discount Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Discount Rules": {
+      "main": [
+        [
+          {
+            "node": "Load Offer Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Offer Accounts": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Approval Requirement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Approval Requirement": {
+      "main": [
+        [
+          {
+            "node": "Approval Required?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Required?": {
+      "main": [
+        [
+          {
+            "node": "Reserve Approval Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Approval Requirement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve Approval Notification": {
+      "main": [
+        [
+          {
+            "node": "Notification Reserved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notification Reserved?": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Required Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Approval Requirement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approval Required Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond Approval Requirement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

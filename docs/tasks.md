@@ -138,3 +138,4 @@ Die folgenden Punkte bleiben bis zur dokumentierten Entscheidung offen. T-02 kon
 ## Pflege des Aufgabenstands
 
 Bei Abschluss einer Aufgabe werden das Ergebnis und die durchgeführte Prüfung beim jeweiligen Eintrag ergänzt. Änderungen an Anforderungen werden in specs.md gepflegt; Auswirkungen auf Aufgaben und Projektgrundsätze werden mitgeprüft. Abhängigkeiten werden vor Beginn der jeweiligen Aufgabe aufgelöst.
+

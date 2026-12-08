@@ -105,7 +105,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const input = $('Validate Company Chat').first().json;\nconst rows = $input.all().map((item) => item.json).filter((row) => row.source_id);\nconst role = $input.first()?.json?.role_key ?? null;\nconst roleCount = Number($input.first()?.json?.role_count ?? 0);\nconst sources = rows.map((row) => ({ source_id: row.source_id, display_name: row.display_name, source_kind: row.source_kind, department: row.department, classification: row.classification, current_version: row.current_version, public_fields: row.public_fields ?? [] }));\nconst requestedSourceIds = input.request.source_ids ?? [];\nconst allowed = input.valid && roleCount === 1 && sources.length > 0;\n// Die Rechtepruefung der SQL-Abfrage gilt je Quelle. Ohne die Pruefung auf\n// catalogAuthorized las der Workflow den Produktkatalog auch fuer Rollen, denen\n// er nicht freigegeben ist, sobald ueberhaupt eine Quelle erlaubt war: eine\n// Anfrage ohne source_ids genuegte. Gefunden am 3. Dezember 2026 mit der Rolle\n// service_tech, die nur auf tickets Zugriff hat.\nconst catalogAuthorized = sources.some((source) => source.source_id === 'product_catalog');\nconst catalogExplicit = requestedSourceIds.includes('product_catalog');\n// Nur eine ausdruecklich angefragte, aber nicht freigegebene Quelle ist eine\n// Verweigerung. Eine Anfrage ohne source_ids fragt nach allem Erlaubten und\n// bekommt deshalb hoechstens ein \"Connector fehlt\".\nconst catalogDenied = catalogExplicit && !catalogAuthorized;\nconst readProductCatalog = allowed && catalogAuthorized && (catalogExplicit || requestedSourceIds.length === 0);\nconst decision = (!allowed || catalogDenied) ? 'deny' : 'allow';\nconst status = !allowed ? 'denied' : (readProductCatalog ? 'authorized' : (catalogDenied ? 'source_denied' : 'connector_required'));\nconst message = !allowed ? (input.error || 'Keine eindeutige Rolle oder keine freigegebene Wissensquelle gefunden.') : (readProductCatalog ? 'Google-Sheets-Connector für den Produktkatalog wird ausgeführt.' : (catalogDenied ? 'Der Produktkatalog ist für diese Rolle nicht freigegeben.' : 'Für diese Wissensquelle ist noch kein direkter Connector aktiviert.'));\nreturn [{ json: { status, access_decision: decision, role_key: role, query: input.request.text, requested_source_ids: requestedSourceIds, source_ids: sources.map((source) => source.source_id), sources, read_product_catalog: readProductCatalog, message } }];"
+        "jsCode": "const input = $('Validate Company Chat').first().json;\nconst rows = $input.all().map((item) => item.json).filter((row) => row.source_id);\nconst role = $input.first()?.json?.role_key ?? null;\nconst roleCount = Number($input.first()?.json?.role_count ?? 0);\nconst sources = rows.map((row) => ({ source_id: row.source_id, display_name: row.display_name, source_kind: row.source_kind, department: row.department, classification: row.classification, current_version: row.current_version, public_fields: row.public_fields ?? [] }));\nconst requestedSourceIds = input.request.source_ids ?? [];\nconst query = String(input.request.text ?? '');\nconst requestedType = input.request.query_type && input.request.query_type !== 'auto' ? input.request.query_type : null;\nconst inferredType = /(?:offen|noch .*verarbeiten|pipeline|opportunit)/i.test(query) && !/AN-[0-9]{4,}/i.test(query) ? 'open_opportunities' : /AN-[0-9]{4,}|angebot|pdf|kondition|rabatt/i.test(query) ? (/(?:pdf|link|dokument)/i.test(query) ? 'offer_document' : 'offer_status') : /OP-[0-9]{4,}/i.test(query) && /status|stand|phase/i.test(query) ? 'opportunity_status' : /wartung|wartungsvertrag|leistungsanspruch/i.test(query) ? 'service_entitlement' : /ticket|sla|störung|stoerung/i.test(query) ? 'ticket_status' : 'catalog_lookup';\nconst queryType = requestedType ?? inferredType;\nconst configs = {\n  catalog_lookup: { source_ids: ['product_catalog'], document_id: 'demo-file-80943a5e11', sheet_name: 'Produkte', connector: 'product_catalog' },\n  open_opportunities: { source_ids: ['customer_database_sales'], document_id: 'demo-file-e2cb7e63c9', sheet_name: 'Pipeline', connector: 'customer_database' },\n  opportunity_status: { source_ids: ['customer_database_sales'], document_id: 'demo-file-e2cb7e63c9', sheet_name: 'Pipeline', connector: 'customer_database' },\n  offer_status: { source_ids: ['customer_database_sales'], document_id: 'demo-file-e2cb7e63c9', sheet_name: 'Angebote', connector: 'customer_database' },\n  offer_document: { source_ids: ['customer_database_sales'], document_id: 'demo-file-e2cb7e63c9', sheet_name: 'Angebote', connector: 'customer_database' },\n  service_entitlement: { source_ids: ['customer_database_support', 'customer_database_service'], document_id: 'demo-file-e2cb7e63c9', sheet_name: 'Verträge', connector: 'customer_database' },\n  ticket_status: { source_ids: ['tickets', 'customer_database_support', 'customer_database_service'], document_id: 'demo-file-cda4b7964d', sheet_name: 'Tickets', connector: 'tickets' }\n};\nconst config = configs[queryType] ?? configs.catalog_lookup;\nconst allowed = input.valid && roleCount === 1;\nconst authorizedTarget = config.source_ids.some((sourceId) => sources.some((source) => source.source_id === sourceId));\nconst requestedTarget = requestedSourceIds.length === 0 || config.source_ids.some((sourceId) => requestedSourceIds.includes(sourceId));\nconst requestedDenied = requestedSourceIds.length > 0 && requestedSourceIds.some((sourceId) => !sources.some((source) => source.source_id === sourceId));\nconst readable = allowed && authorizedTarget && requestedTarget && !requestedDenied;\nconst readProductCatalog = readable && queryType === 'catalog_lookup';\nconst readStructuredKnowledge = readable && queryType !== 'catalog_lookup';\nconst scope = { ceo: 'all', teamlead_sales: 'team', sales: 'own', purchasing: 'all', customer_service: 'team', teamlead_customer_service: 'team', service_tech: 'assigned' }[role] ?? 'none';\nconst decision = !allowed || requestedDenied ? 'deny' : 'allow';\nconst status = !allowed ? 'denied' : requestedDenied ? 'source_denied' : readable ? 'authorized' : 'connector_required';\nconst message = !allowed ? (input.error || 'Keine eindeutige Rolle oder keine freigegebene Wissensquelle gefunden.') : requestedDenied ? 'Die angefragte Wissensquelle ist für diese Rolle nicht freigegeben.' : readProductCatalog ? 'Google-Sheets-Connector für den Produktkatalog wird ausgeführt.' : readStructuredKnowledge ? 'Google-Sheets-Connector für die strukturierte Wissensabfrage wird ausgeführt.' : 'Für diese Wissensquelle ist noch kein direkter Connector aktiviert.';\nreturn [{ json: { status, access_decision: decision, role_key: role, scope, query, query_type: queryType, record: input.request.record ?? null, requested_source_ids: requestedSourceIds, source_ids: sources.map((source) => source.source_id), sources, read_product_catalog: readProductCatalog, read_structured_knowledge: readStructuredKnowledge, connector: config.connector, connector_document_id: config.document_id, connector_sheet_name: config.sheet_name, message } }];"
       },
       "id": "build-knowledge-plan",
       "name": "Build Knowledge Retrieval Plan",
@@ -131,6 +131,26 @@
     },
     {
       "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "owner-alias-map",
+              "name": "owner_alias_map",
+              "value": "={{ $env.NORDBREW_OWNER_ALIAS_MAP || '{}' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "load-owner-alias-map",
+      "name": "Load Owner Alias Map",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {
         "authentication": "serviceAccount",
         "documentId": { "__rl": true, "mode": "id", "value": "demo-file-80943a5e11", "cachedResultName": "NordBrew – Produktkatalog" },
         "sheetName": { "__rl": true, "mode": "name", "value": "Produkte" },
@@ -142,7 +162,7 @@
       "typeVersion": 4.7,
       "executeOnce": true,
       "position": [520, -160],
-      "credentials": { "googleApi": { "id": "nordbrew-google-sheets", "name": "NordBrew Google Sheets" } }
+      "credentials": { "googleApi": { "id": "demo-googleApi", "name": "Google Service Account NordBrew Vertrieb" } }
     },
     {
       "parameters": {
@@ -195,14 +215,77 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [760, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "read-structured-knowledge", "leftValue": "={{ $('Build Knowledge Retrieval Plan').first().json.read_structured_knowledge }}", "rightValue": true, "operator": { "type": "boolean", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "structured-knowledge-requested",
+      "name": "Strukturierte Wissensabfrage angefordert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [520, 160]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": { "__rl": true, "mode": "id", "value": "={{ $('Build Knowledge Retrieval Plan').first().json.connector_document_id }}" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "={{ $('Build Knowledge Retrieval Plan').first().json.connector_sheet_name }}" },
+        "options": {}
+      },
+      "id": "read-structured-knowledge",
+      "name": "Strukturierte Wissensquelle aus Google Sheets lesen",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "position": [760, 320],
+      "credentials": { "googleApi": { "id": "demo-googleApi", "name": "Google Service Account NordBrew Vertrieb" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Build Knowledge Retrieval Plan').first().json;\nconst input = $('Validate Company Chat').first().json;\nconst rows = $input.all().map((item) => item.json);\nconst value = (row, names) => { for (const name of names) { if (row[name] !== undefined && row[name] !== null && row[name] !== '') return row[name]; } return null; };\nconst number = (raw) => { const parsed = Number(String(raw ?? '').replace(/[^0-9,.-]/g, '').replace(',', '.')); return Number.isFinite(parsed) ? parsed : null; };\nconst role = plan.role_key;\nconst ownerAliases = (() => { try { return JSON.parse($('Load Owner Alias Map').first()?.json?.owner_alias_map || '{}'); } catch { return {}; } })();\nconst ownerKey = ownerAliases[String(input.principal.external_user_id)] || String(input.principal.external_user_id || '');\nconst scope = plan.scope;\nconst inScope = (row) => { if (scope === 'all' || scope === 'team') return true; const rowOwner = value(row, ['owner', 'zustaendig', 'techniker_id', 'assignee']); return Boolean(rowOwner && String(rowOwner) === ownerKey); };\nconst requested = plan.record || (String(plan.query).match(/(?:OP|AN|VT|TK)-[0-9]{4,}/i)?.[0] ?? null);\nconst openPhases = new Set(['Bedarfsanalyse', 'Angebot angefordert', 'Angebot erstellt', 'Freigabe ausstehend']);\nlet matches = rows.filter(inScope);\nif (plan.query_type === 'open_opportunities') matches = matches.filter((row) => openPhases.has(String(value(row, ['phase', 'status']) ?? '')));\nif (plan.query_type === 'opportunity_status') matches = matches.filter((row) => !requested || String(value(row, ['opportunity_id', 'id']) ?? '').toUpperCase() === String(requested).toUpperCase());\nif (plan.query_type === 'offer_status' || plan.query_type === 'offer_document') {\n  matches = matches.filter((row) => !requested || [value(row, ['angebot_id', 'opportunity_id', 'account_id'])].some((candidate) => String(candidate ?? '').toUpperCase() === String(requested).toUpperCase()));\n  matches.sort((a, b) => Number(value(b, ['revision']) ?? 0) - Number(value(a, ['revision']) ?? 0));\n  matches = matches.slice(0, 1);\n}\nif (plan.query_type === 'service_entitlement') matches = matches.filter((row) => !requested || String(value(row, ['vertrag_id', 'account_id']) ?? '').toUpperCase() === String(requested).toUpperCase());\nif (plan.query_type === 'ticket_status') matches = matches.filter((row) => !requested || [value(row, ['ticket_id', 'account_id'])].some((candidate) => String(candidate ?? '').toUpperCase() === String(requested).toUpperCase()));\nconst records = matches.map((row) => {\n  if (plan.query_type === 'open_opportunities' || plan.query_type === 'opportunity_status') return { opportunity_id: value(row, ['opportunity_id']), account_id: value(row, ['account_id']), title: value(row, ['titel', 'title']), phase: value(row, ['phase', 'status']), value_net: value(row, ['wert_netto']), probability_percent: number(value(row, ['wahrscheinlichkeit_prozent'])), owner: value(row, ['owner']), expected_close: value(row, ['erwarteter_abschluss']), source: plan.connector_sheet_name };\n  if (plan.query_type === 'offer_status' || plan.query_type === 'offer_document') return { angebot_id: value(row, ['angebot_id']), opportunity_id: value(row, ['opportunity_id']), revision: number(value(row, ['revision'])), status: value(row, ['status']), approval_status: value(row, ['freigabe_status']), net_total: value(row, ['auftragsvolumen_netto']), discount_percent: value(row, ['rabatt_prozent']), valid_until: value(row, ['gueltig_bis']), document_url: value(row, ['dokument_link']), pdf_url: value(row, ['pdf_link']), owner: value(row, ['owner']), source: plan.connector_sheet_name };\n  if (plan.query_type === 'service_entitlement') return { vertrag_id: value(row, ['vertrag_id']), account_id: value(row, ['account_id']), product: value(row, ['produkt']), service_package: value(row, ['service_paket']), status: value(row, ['status']), start: value(row, ['start']), end: value(row, ['ende']), renewal: value(row, ['verlaengerung']), source: plan.connector_sheet_name };\n  return { ticket_id: value(row, ['ticket_id']), account_id: value(row, ['account_id']), category: value(row, ['kategorie']), subject: value(row, ['betreff']), priority: value(row, ['prioritaet']), status: value(row, ['status']), owner: value(row, ['owner']), due_at: value(row, ['faellig_am']), source: plan.connector_sheet_name };\n});\nconst links = records.flatMap((record) => [record.pdf_url ? { label: 'PDF', url: record.pdf_url, kind: 'pdf' } : null, record.document_url ? { label: 'Google Doc', url: record.document_url, kind: 'document' } : null].filter(Boolean));\nconst scopeMappingMissing = ['own', 'assigned'].includes(scope) && !ownerAliases[String(input.principal.external_user_id)] && records.length === 0;\nconst status = scopeMappingMissing ? 'scope_mapping_required' : 'answered';\nconst answer = plan.query_type === 'open_opportunities' ? `${records.length} offene Opportunity(s) im erlaubten Scope.` : records.length ? `${records.length} Treffer für ${plan.query_type}.` : 'Keine passenden Datensätze im erlaubten Scope gefunden.';\nconst source = plan.sources.find((candidate) => plan.connector === 'tickets' ? candidate.source_id === 'tickets' : plan.source_ids.includes(candidate.source_id)) || plan.sources[0];\nreturn [{ json: { status, access_decision: plan.access_decision, role_key: role, scope, query: plan.query, query_type: plan.query_type, answer, records, links, source_evidence: { source_id: source?.source_id ?? plan.connector, display_name: source?.display_name ?? plan.connector, sheet: plan.connector_sheet_name, read_at: new Date().toISOString() }, message: scopeMappingMissing ? 'Für den persönlichen Scope fehlt noch die Zuordnung der Discord-ID zum Sheets-Owner.' : null } }];"
+      },
+      "id": "answer-structured-knowledge",
+      "name": "Strukturierte Wissensantwort erstellen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 320]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-knowledge-query-v1', 'discord', $1, $2, $3::TEXT[], $4, 'knowledge_sources', 'read', $5::governance.access_decision, $6::TEXT[], $7, '2026-12-04', 'nordbrew-knowledge-query-v1', $8::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
+        "options": { "queryReplacement": "={{ [$('Validate Company Chat').first().json.principal.external_user_id, $('Validate Company Chat').first().json.principal.guild_id, $('Validate Company Chat').first().json.principal.role_ids, $('Strukturierte Wissensantwort erstellen').first().json.role_key, $('Strukturierte Wissensantwort erstellen').first().json.access_decision, ['query_type','records','links','source_evidence'], $('Strukturierte Wissensantwort erstellen').first().json.message || 'Strukturierte Wissensabfrage beantwortet.', JSON.stringify({ conversation_id: $('Validate Company Chat').first().json.body.conversation.conversation_id, query_type: $('Strukturierte Wissensantwort erstellen').first().json.query_type, source_id: $('Strukturierte Wissensantwort erstellen').first().json.source_evidence.source_id })] }}" }
+      },
+      "id": "audit-structured-knowledge-query",
+      "name": "Audit Structured Knowledge Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1240, 320],
+      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Strukturierte Wissensantwort erstellen').first().json) }}" },
+      "id": "respond-structured-knowledge",
+      "name": "Return Structured Knowledge Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1480, 320]
     }
   ],
   "connections": {
     "Company Chat Webhook": { "main": [[{ "node": "Validate Company Chat", "type": "main", "index": 0 }]] },
     "Validate Company Chat": { "main": [[{ "node": "Load Authorized Knowledge Sources", "type": "main", "index": 0 }]] },
     "Load Authorized Knowledge Sources": { "main": [[{ "node": "Build Knowledge Retrieval Plan", "type": "main", "index": 0 }]] },
-    "Build Knowledge Retrieval Plan": { "main": [[{ "node": "Produktkatalog angefordert?", "type": "main", "index": 0 }]] },
-    "Produktkatalog angefordert?": { "main": [[{ "node": "Produktkatalog aus Google Sheets lesen", "type": "main", "index": 0 }], [{ "node": "Audit Knowledge Status", "type": "main", "index": 0 }]] },
+    "Build Knowledge Retrieval Plan": { "main": [[{ "node": "Load Owner Alias Map", "type": "main", "index": 0 }]] },
+    "Load Owner Alias Map": { "main": [[{ "node": "Produktkatalog angefordert?", "type": "main", "index": 0 }]] },
+    "Produktkatalog angefordert?": { "main": [[{ "node": "Produktkatalog aus Google Sheets lesen", "type": "main", "index": 0 }], [{ "node": "Strukturierte Wissensabfrage angefordert?", "type": "main", "index": 0 }]] },
     "Produktkatalog aus Google Sheets lesen": { "main": [[{ "node": "Produktkatalog-Spalten normalisieren", "type": "main", "index": 0 }]] },
     "Produktkatalog-Spalten normalisieren": { "main": [[{ "node": "Produktkatalog-Zielgruppenbereiche extrahieren", "type": "main", "index": 0 }]] },
     "Produktkatalog-Zielgruppenbereiche extrahieren": { "main": [[{ "node": "Produktkatalog-Felder auflösen", "type": "main", "index": 0 }]] },
@@ -212,6 +295,10 @@
     "Produktkatalog-Antwort finalisieren": { "main": [[{ "node": "Produktkatalog-Quellenspalten dokumentieren", "type": "main", "index": 0 }]] },
     "Produktkatalog-Quellenspalten dokumentieren": { "main": [[{ "node": "Audit Product Catalog Query", "type": "main", "index": 0 }]] },
     "Audit Product Catalog Query": { "main": [[{ "node": "Return Product Catalog Answer", "type": "main", "index": 0 }]] },
-    "Audit Knowledge Status": { "main": [[{ "node": "Return Knowledge Plan", "type": "main", "index": 0 }]] }
+    "Audit Knowledge Status": { "main": [[{ "node": "Return Knowledge Plan", "type": "main", "index": 0 }]] },
+    "Strukturierte Wissensabfrage angefordert?": { "main": [[{ "node": "Strukturierte Wissensquelle aus Google Sheets lesen", "type": "main", "index": 0 }], [{ "node": "Audit Knowledge Status", "type": "main", "index": 0 }]] },
+    "Strukturierte Wissensquelle aus Google Sheets lesen": { "main": [[{ "node": "Strukturierte Wissensantwort erstellen", "type": "main", "index": 0 }]] },
+    "Strukturierte Wissensantwort erstellen": { "main": [[{ "node": "Audit Structured Knowledge Query", "type": "main", "index": 0 }]] },
+    "Audit Structured Knowledge Query": { "main": [[{ "node": "Return Structured Knowledge Answer", "type": "main", "index": 0 }]] }
   }
 }
