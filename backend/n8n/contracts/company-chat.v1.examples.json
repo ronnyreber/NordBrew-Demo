@@ -20,6 +20,13 @@
     "conversation": { "conversation_id": "channel-sales", "message_id": "message-002", "thread_id": "thread-offer-001" },
     "request": { "intent": "revise", "text": "Bitte die Bohnenlieferung auf 12 Pakete ändern.", "reference": "AN-0001", "kind": "offer", "revision": 1 }
   },
+  "revise_with_discount": {
+    "version": "1",
+    "source": "discord",
+    "principal": { "provider": "discord", "external_user_id": "discord-user-sales-01", "guild_id": "guild-demo", "role_ids": ["role-sales"] },
+    "conversation": { "conversation_id": "channel-sales", "message_id": "message-005", "thread_id": "thread-offer-001" },
+    "request": { "intent": "revise", "text": "Rabatt auf 8 Prozent senken.", "reference": "AN-0001", "kind": "offer", "revision": 1, "discount": 8 }
+  },
   "approve": {
     "version": "1",
     "source": "discord",
