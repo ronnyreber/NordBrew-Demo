@@ -100,8 +100,8 @@ export function RecordDialog({
             const id = `feld-${field.name}`;
             const value = values[field.name] ?? "";
             return (
-              <label key={field.name} className="feld" htmlFor={id}>
-                <span className="feld__beschriftung">
+              <label key={field.name} className="dialogfeld" htmlFor={id}>
+                <span className="dialogfeld__beschriftung">
                   {field.label}
                   {field.required ? <span aria-hidden="true"> *</span> : null}
                 </span>
@@ -109,7 +109,7 @@ export function RecordDialog({
                 {field.kind === "select" ? (
                   <select
                     id={id}
-                    className="feld__eingabe"
+                    className="dialogfeld__eingabe"
                     value={value}
                     onChange={(event) => set(field.name, event.target.value)}
                   >
@@ -123,7 +123,7 @@ export function RecordDialog({
                 ) : field.kind === "boolean" ? (
                   <select
                     id={id}
-                    className="feld__eingabe"
+                    className="dialogfeld__eingabe"
                     value={value}
                     onChange={(event) => set(field.name, event.target.value)}
                   >
@@ -134,7 +134,7 @@ export function RecordDialog({
                 ) : field.kind === "longtext" ? (
                   <textarea
                     id={id}
-                    className="feld__eingabe feld__eingabe--lang"
+                    className="dialogfeld__eingabe dialogfeld__eingabe--lang"
                     rows={3}
                     value={value}
                     onChange={(event) => set(field.name, event.target.value)}
@@ -142,7 +142,7 @@ export function RecordDialog({
                 ) : (
                   <input
                     id={id}
-                    className="feld__eingabe"
+                    className="dialogfeld__eingabe"
                     type={
                       field.kind === "date" ? "date" : field.kind === "number" ? "number" : "text"
                     }
@@ -152,7 +152,7 @@ export function RecordDialog({
                   />
                 )}
 
-                {field.hint ? <span className="feld__hinweis">{field.hint}</span> : null}
+                {field.hint ? <span className="dialogfeld__hinweis">{field.hint}</span> : null}
               </label>
             );
           })}
