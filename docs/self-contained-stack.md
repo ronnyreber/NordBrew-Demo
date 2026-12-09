@@ -61,12 +61,31 @@ sichtbaren Browser-/Mattermost-Abnahmelauf. Für diesen Lauf eine synthetische
 Frage stellen, z. B. `Welche Maschine passt für 25 bis 60 Personen?`, und
 Quelle sowie Aktualisierungszeit kontrollieren.
 
+## Lokales Datenmodell
+
+Der self-contained Branch verwendet für strukturierte Geschäftsdaten das
+normalisierte Schema `crm` in PostgreSQL. Es enthält Kunden, Accounts,
+Kontakte, Produkte, Rabattregeln, Opportunities, Angebots- und
+Vertragspositionen, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
+Fremdschlüssel und fachliche `CHECK`-Constraints verhindern verwaiste
+Positionen und ungültige Revisionen. Die aktuelle synthetische Fixture wird
+beim Start idempotent in dieses Schema importiert; `crm.import_runs` hält die
+Herkunft fest.
+
+`local_knowledge_records` bleibt vorübergehend als kompatibler Import-/Fallback-
+Envelope erhalten. Der Provider liest zuerst aus `crm.*` und nutzt den JSON-KV-
+Bestand nur, wenn das normalisierte Schema oder ein Datensatz in einem alten
+Volume noch fehlt. Dadurch können bestehende Volumes migriert werden, ohne
+eine destruktive Datenlöschung zu verlangen.
+
 ## Grenzen des Branches
 
 - Der Snapshot ist absichtlich synthetisch und klein, deckt aber die
   strukturierten Quellen aus dem Zielbild ab: Katalog, Kunden, Pipeline,
   Angebote, Verträge, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
-  Er ist kein automatischer Export der aktuellen Google-Tabellen.
+  Die Daten sind kein automatischer Export der aktuellen Google-Tabellen;
+  für den Produktivimport müssen die entsprechenden Tabellenzeilen noch
+  connectorseitig in `crm.*` geschrieben werden.
 - Vertrags-/Angebotsvorlagen werden über den lokalen Dokument-Service erzeugt;
   die produktive UC-04/UC-05-Geschäftslogik bleibt im bestehenden Google-
   Connector-Workflow.

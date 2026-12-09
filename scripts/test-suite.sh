@@ -16,6 +16,7 @@ python_files=(
   tests/test_sales_process_contract.py
   tests/test_workflow_runs_contract.py
   tests/test_self_contained_stack.py
+  tests/test_local_domain_model.py
   tests/test_mattermost_contract.py
 )
 

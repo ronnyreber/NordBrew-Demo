@@ -18,9 +18,18 @@ ersetzbar gemacht.
 
 ## Was ist jetzt enthalten?
 
-- Postgres ist die führende lokale strukturierte Snapshot-Quelle.
+- Postgres enthält ein normalisiertes lokales Datenmodell unter `crm.*` und
+  ist in diesem Branch die führende lokale strukturierte Snapshot-Quelle.
+- `crm.customers`, `crm.accounts`, `crm.contacts`, `crm.products`,
+  `crm.opportunities`, `crm.offers`, `crm.contracts`, Positionstabellen,
+  Einkauf, Bestand, Bestellungen, Tickets und Vorlagen sind über echte
+  Fremdschlüssel und Constraints verbunden.
 - Der Snapshot deckt zehn Quellarten ab: Produktkatalog, Kunden, Pipeline,
   Angebote, Verträge, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
+- Der Fixture-Import ist idempotent und schreibt seine Herkunft nach
+  `crm.import_runs`.
+- `local_knowledge_records` bleibt nur als kompatibler Fallback für ältere
+  Volumes bestehen; der Provider liest zuerst aus dem normalisierten Modell.
 - `local-provider` beantwortet rollenabhängige Wissensfragen, rendert HTML/DOCX/PDF
   und legt lokale Mail-Drafts an.
 - `company-chat-local.json` verbindet Website und Mattermost über n8n mit dem
@@ -100,6 +109,8 @@ Compose-Aufruf überschrieben werden.
 ## Bewusste Grenzen
 
 - Der lokale Snapshot ist synthetisch und kein Export der echten Google-Daten.
+- Das Schema für einen Export ist vorhanden; der Import der echten 500 Accounts
+  und laufenden Geschäftsdaten ist noch ein separater Connector-/Exportlauf.
 - Demo-Rollen ersetzen noch keine echte Authentifizierung oder SSO.
 - Mattermost-Konto, Team und Webhook werden bewusst nicht per Git provisioniert.
 - Ein lokaler RAG-Index für unstrukturierte Dokumente ist nicht Teil dieses

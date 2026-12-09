@@ -15,6 +15,7 @@ import smtplib
 import uuid
 import zipfile
 from datetime import datetime, timezone
+from decimal import Decimal
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -81,7 +82,91 @@ def catalog_rows_from_file() -> list[dict[str, Any]]:
     return rows
 
 
+NORMALIZED_QUERIES = {
+    "product_catalog": """
+        SELECT product_id, name, category, summary, people_from, people_to,
+               purchase_price, rental_price, availability, unit,
+               tax_rate_percent, active
+        FROM crm.products
+        WHERE active = TRUE
+        ORDER BY product_id
+    """,
+    "opportunities": """
+        SELECT opportunity_id, customer_id, account_id, title, phase, owner,
+               status, notes, expected_value
+        FROM crm.opportunities ORDER BY opportunity_id
+    """,
+    "offers": """
+        SELECT offer_id AS reference, opportunity_id, customer_id, account_id,
+               title, status, revision, owner, approval_status,
+               approved_by, approved_at, approval_note, discount_percent,
+               discount_rule, document_link, pdf_link
+        FROM crm.offers ORDER BY offer_id, revision
+    """,
+    "customers": """
+        SELECT customer_id, company, status, owner, notes
+        FROM crm.customers ORDER BY customer_id
+    """,
+    "purchasing": """
+        SELECT supplier_id, name AS supplier, status, lead_time_days
+        FROM crm.suppliers ORDER BY supplier_id
+    """,
+    "inventory": """
+        SELECT product_id, stock, reorder_level, reorder_quantity
+        FROM crm.inventory ORDER BY product_id
+    """,
+    "orders": """
+        SELECT order_id, customer_id, account_id, status, owner, net_total,
+               discount_percent
+        FROM crm.orders ORDER BY order_id
+    """,
+    "tickets": """
+        SELECT ticket_id, customer_id, account_id, contact_id, contract_id,
+               title, status, priority, owner
+        FROM crm.tickets ORDER BY ticket_id
+    """,
+    "contracts": """
+        SELECT contract_id AS reference, revision, customer_id, account_id,
+               status, maintenance_next, owner, document_link, pdf_link
+        FROM crm.contracts ORDER BY contract_id, revision
+    """,
+    "templates": """
+        SELECT template_id, kind, name, format, status, source_path, version
+        FROM crm.templates ORDER BY template_id
+    """,
+}
+
+
+def normalized_rows(kind: str) -> list[dict[str, Any]]:
+    statement = NORMALIZED_QUERIES.get(kind)
+    if not statement:
+        return []
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=2,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(statement)
+                def json_value(value: Any) -> Any:
+                    if isinstance(value, Decimal):
+                        return float(value)
+                    if hasattr(value, "isoformat"):
+                        return value.isoformat()
+                    return value
+
+                return [{key: json_value(value) for key, value in dict(row).items()}
+                        for row in cursor.fetchall()]
+    except Exception:
+        return []
+
+
 def db_rows(kind: str) -> list[dict[str, Any]]:
+    normalized = normalized_rows(kind)
+    if normalized:
+        return normalized
     try:
         import psycopg
         with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, password=DB_PASSWORD, connect_timeout=2) as connection:
@@ -101,6 +186,220 @@ def fixture_records() -> dict[str, list[dict[str, Any]]]:
     for kind in local:
         local[kind] = db_rows(kind) or local.get(kind, [])
     return local
+
+
+def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dict[str, list[dict[str, Any]]]) -> bool:
+    """Upsert the local fixture envelope into the normalized local model.
+
+    The function is deliberately a no-op when the migration is not present so
+    older named volumes remain usable until bootstrap-phase1.sh is run.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT to_regclass('crm.products')")
+        if cursor.fetchone()[0] is None:
+            return False
+
+        for row in catalog:
+            product_id = row.get("product_id")
+            if not product_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.products
+                    (product_id, name, category, summary, people_from, people_to,
+                     purchase_price, rental_price, availability, unit, active)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                ON CONFLICT (product_id) DO UPDATE SET
+                    name = EXCLUDED.name, category = EXCLUDED.category,
+                    summary = EXCLUDED.summary, people_from = EXCLUDED.people_from,
+                    people_to = EXCLUDED.people_to, purchase_price = EXCLUDED.purchase_price,
+                    rental_price = EXCLUDED.rental_price, availability = EXCLUDED.availability,
+                    unit = EXCLUDED.unit, active = TRUE, updated_at = now()
+                """,
+                (product_id, row.get("name") or product_id, row.get("category") or "unbekannt",
+                 row.get("summary"), row.get("people_from"), row.get("people_to"),
+                 row.get("purchase_price"), row.get("rental_price"), row.get("availability"),
+                 row.get("unit")),
+            )
+
+        for row in records.get("customers", []):
+            customer_id = row.get("customer_id")
+            if not customer_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.customers (customer_id, company, status, owner)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (customer_id) DO UPDATE SET
+                    company = EXCLUDED.company, status = EXCLUDED.status,
+                    owner = EXCLUDED.owner, updated_at = now()
+                """,
+                (customer_id, row.get("company") or customer_id, row.get("status") or "aktiv", row.get("owner")),
+            )
+
+        for row in records.get("suppliers", records.get("purchasing", [])):
+            supplier_id = row.get("supplier_id")
+            if not supplier_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.suppliers (supplier_id, name, status, lead_time_days)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (supplier_id) DO UPDATE SET
+                    name = EXCLUDED.name, status = EXCLUDED.status,
+                    lead_time_days = EXCLUDED.lead_time_days, updated_at = now()
+                """,
+                (supplier_id, row.get("supplier") or row.get("name") or supplier_id,
+                 row.get("status") or "aktiv", row.get("lead_time_days")),
+            )
+
+        for row in records.get("opportunities", []):
+            opportunity_id = row.get("opportunity_id")
+            if not opportunity_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.opportunities
+                    (opportunity_id, customer_id, account_id, title, phase, status, owner, notes)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (opportunity_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id, account_id = EXCLUDED.account_id,
+                    title = EXCLUDED.title, phase = EXCLUDED.phase, status = EXCLUDED.status,
+                    owner = EXCLUDED.owner, notes = EXCLUDED.notes, updated_at = now()
+                """,
+                (opportunity_id, row.get("customer_id"), row.get("account_id"),
+                 row.get("title") or opportunity_id, row.get("phase") or "Qualifizierung",
+                 row.get("status") or "offen", row.get("owner"), row.get("notes")),
+            )
+
+        for row in records.get("offers", []):
+            offer_id = row.get("reference") or row.get("offer_id")
+            if not offer_id:
+                continue
+            revision = int(row.get("revision") or 1)
+            cursor.execute(
+                """
+                INSERT INTO crm.offers
+                    (offer_id, revision, opportunity_id, customer_id, account_id, title,
+                     status, owner, pdf_link, approval_status)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (offer_id, revision) DO UPDATE SET
+                    opportunity_id = EXCLUDED.opportunity_id, customer_id = EXCLUDED.customer_id,
+                    account_id = EXCLUDED.account_id, title = EXCLUDED.title,
+                    status = EXCLUDED.status, owner = EXCLUDED.owner,
+                    pdf_link = EXCLUDED.pdf_link, approval_status = EXCLUDED.approval_status,
+                    updated_at = now()
+                """,
+                (offer_id, revision, row.get("opportunity_id"), row.get("customer_id"),
+                 row.get("account_id"), row.get("title") or offer_id, row.get("status") or "Entwurf",
+                 row.get("owner"), row.get("pdf_link"), row.get("approval_status")),
+            )
+
+        for row in records.get("contracts", []):
+            contract_id = row.get("reference") or row.get("contract_id")
+            customer_id = row.get("customer_id")
+            if not contract_id or not customer_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.contracts
+                    (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
+                     status, owner, maintenance_next, pdf_link)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (contract_id) DO UPDATE SET
+                    revision = EXCLUDED.revision, offer_id = EXCLUDED.offer_id,
+                    offer_revision = EXCLUDED.offer_revision, customer_id = EXCLUDED.customer_id,
+                    account_id = EXCLUDED.account_id, status = EXCLUDED.status,
+                    owner = EXCLUDED.owner, maintenance_next = EXCLUDED.maintenance_next,
+                    pdf_link = EXCLUDED.pdf_link, updated_at = now()
+                """,
+                (contract_id, int(row.get("revision") or 1), row.get("offer_id"),
+                 row.get("offer_revision"), customer_id, row.get("account_id"),
+                 row.get("status") or "Entwurf", row.get("owner"), row.get("maintenance_next"),
+                 row.get("pdf_link")),
+            )
+
+        for row in records.get("inventory", []):
+            product_id = row.get("product_id")
+            if not product_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.inventory (product_id, stock, reorder_level, reorder_quantity)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (product_id) DO UPDATE SET
+                    stock = EXCLUDED.stock, reorder_level = EXCLUDED.reorder_level,
+                    reorder_quantity = EXCLUDED.reorder_quantity, updated_at = now()
+                """,
+                (product_id, row.get("stock") or 0, row.get("reorder_level") or 0, row.get("reorder_quantity")),
+            )
+
+        for row in records.get("orders", []):
+            order_id = row.get("order_id")
+            if not order_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.orders (order_id, customer_id, account_id, status, owner)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (order_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id, account_id = EXCLUDED.account_id,
+                    status = EXCLUDED.status, owner = EXCLUDED.owner, updated_at = now()
+                """,
+                (order_id, row.get("customer_id"), row.get("account_id"),
+                 row.get("status") or "offen", row.get("owner")),
+            )
+
+        for row in records.get("tickets", []):
+            ticket_id = row.get("ticket_id")
+            if not ticket_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.tickets
+                    (ticket_id, customer_id, account_id, contact_id, contract_id, title, status, priority, owner)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (ticket_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id, account_id = EXCLUDED.account_id,
+                    contact_id = EXCLUDED.contact_id, contract_id = EXCLUDED.contract_id,
+                    title = EXCLUDED.title, status = EXCLUDED.status, priority = EXCLUDED.priority,
+                    owner = EXCLUDED.owner, updated_at = now()
+                """,
+                (ticket_id, row.get("customer_id"), row.get("account_id"), row.get("contact_id"),
+                 row.get("contract_id"), row.get("title") or ticket_id, row.get("status") or "offen",
+                 row.get("priority") or "normal", row.get("owner")),
+            )
+
+        for row in records.get("templates", []):
+            template_id = row.get("template_id")
+            if not template_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.templates (template_id, kind, name, format, status, source_path, version)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (template_id) DO UPDATE SET
+                    kind = EXCLUDED.kind, name = EXCLUDED.name, format = EXCLUDED.format,
+                    status = EXCLUDED.status, source_path = EXCLUDED.source_path,
+                    version = EXCLUDED.version, updated_at = now()
+                """,
+                (template_id, row.get("kind") or "offer", row.get("name") or template_id,
+                 row.get("format") or "unknown", row.get("status") or "aktiv",
+                 row.get("source_path"), row.get("version")),
+            )
+
+        counts = {kind: len(rows) for kind, rows in records.items()}
+        counts["product_catalog"] = len(catalog)
+        cursor.execute(
+            """
+            INSERT INTO crm.import_runs (source_name, source_version, mode, row_counts)
+            VALUES (%s, %s, 'fixture', %s::jsonb)
+            ON CONFLICT (source_name, source_version) DO UPDATE SET
+                imported_at = now(), row_counts = EXCLUDED.row_counts
+            """,
+            ("local-provider", "fixture-2026-12-09", json.dumps(counts)),
+        )
+    return True
 
 
 def principal_role(body: dict[str, Any]) -> str | None:
@@ -327,8 +626,9 @@ if __name__ == "__main__":
                         continue
                     for row in records.get(kind, []):
                         cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (kind, row.get(key_name), json.dumps(row)))
+                seed_normalized(connection, catalog, records)
             connection.commit()
-        print("local-provider: Postgres structured snapshot ready", flush=True)
+        print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
     except Exception as error:
         print(f"local-provider: Postgres unavailable, fixture fallback active: {error}", flush=True)
     print(f"local-provider listening on :{PORT}", flush=True)

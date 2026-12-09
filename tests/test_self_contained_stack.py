@@ -13,6 +13,9 @@ def main() -> None:
     compose = (ROOT / "docker-compose.yml").read_text()
     for service in ("local-provider:", "mailpit:", "website:", "mattermost:", "mattermost-adapter:"):
         assert service in compose, service
+    domain_sql = (ROOT / "backend/admin/db/09-local-domain.sql").read_text()
+    assert "CREATE SCHEMA IF NOT EXISTS crm" in domain_sql
+    assert "crm.offers" in domain_sql and "crm.contracts" in domain_sql
     workflow = json.loads((ROOT / "backend/n8n/workflows/company-chat-local.json").read_text())
     assert any(node["type"] == "n8n-nodes-base.webhook" and node["parameters"]["path"] == "nordbrew/company-chat-local" for node in workflow["nodes"])
     answer = app.query({"question": "Welche Maschine passt für 25 bis 60 Personen?", "principal": {"role_key": "sales"}, "source_ids": ["product_catalog"]})
