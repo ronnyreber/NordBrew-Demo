@@ -17,7 +17,7 @@ import sys
 import time
 import uuid
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -847,6 +847,289 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
     return {"status": "drafted", "draft_id": draft_id, "path": str(path.name), "updated_at": now()}
 
 
+# --- Lead-Eingang --------------------------------------------------------
+#
+# Loest den Sheets-Pfad des Workflows "Lead Intake v1" ab. Dublettenpruefung,
+# Nummernvergabe und alle Inserts laufen in einer Transaktion, damit zwei
+# gleichzeitige Anfragen nicht dieselbe Nummer bekommen.
+
+LEAD_OWNERS_FALLBACK = "s.mertens"
+
+# Zuordnung der Formular-Interessen auf die Spalten von crm.opportunities.
+LEAD_INTERESTS = {
+    "kauf": "purchase_interest",
+    "miete": "rental_interest",
+    "bohnen": "beans_interest",
+    "wartung": "service_contract_interest",
+}
+
+
+def lead_normalise(value: Any) -> str:
+    """Vergleichsform fuer Firmennamen und Strassen: ohne Umlaute, ohne
+    Rechtsform, ohne Satzzeichen. Dieselbe Regel wie bisher im Workflow."""
+    text = str(value or "").lower()
+    for alt, neu in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        text = text.replace(alt, neu)
+    text = re.sub(r"strasse|str\.", "str", text)
+    text = re.sub(r"\b(gmbh|mbh|ag|kg|ohg|ug|gbr|co|ev)\b", "", text)
+    return re.sub(r"[^a-z0-9]", "", text)
+
+
+def lead_next_id(cursor: Any, table: str, column: str, prefix: str) -> str:
+    """Naechste freie Nummer der Form AC-0001.
+
+    Nur Werte im erwarteten Format zaehlen; Testdaten wie OP-TEST-9001
+    bleiben damit aussen vor.
+    """
+    cursor.execute(
+        f"SELECT {column} AS wert FROM crm.{table} WHERE {column} ~ %s",
+        (f"^{prefix}-[0-9]+$",),
+    )
+    hoechste = 0
+    for row in cursor.fetchall():
+        try:
+            hoechste = max(hoechste, int(str(row["wert"])[len(prefix) + 1:]))
+        except (TypeError, ValueError):
+            continue
+    return f"{prefix}-{hoechste + 1:04d}"
+
+
+def lead_validate(request: dict[str, Any]) -> str | None:
+    """Serverseitige Pruefung. Die Website prueft schon, aber der Endpunkt
+    ist auch ohne sie erreichbar."""
+    for feld in ("firma", "strasse", "hausnummer", "plz", "ort", "vorname", "nachname", "email"):
+        if not str(request.get(feld) or "").strip():
+            return f"Pflichtfeld fehlt: {feld}."
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", str(request.get("email"))):
+        return "Die E-Mail-Adresse ist nicht gueltig."
+    if not re.match(r"^[0-9]{5}$", str(request.get("plz")).strip()):
+        return "Die Postleitzahl muss fuenfstellig sein."
+    try:
+        kopfzahl = int(request.get("mitarbeitende"))
+    except (TypeError, ValueError):
+        return "Die Anzahl der Mitarbeitenden fehlt oder ist keine Zahl."
+    if kopfzahl < 1 or kopfzahl > 100000:
+        return "Die Anzahl der Mitarbeitenden liegt ausserhalb des erlaubten Bereichs."
+    if request.get("einwilligung") is not True:
+        return "Ohne Einwilligung in die Datenverarbeitung wird nichts gespeichert."
+    return None
+
+
+def lead_owner(cursor: Any, account: dict[str, Any] | None) -> str:
+    """Bekannte Kunden behalten ihre Zustaendigkeit, neue bekommen die
+    Person mit den wenigsten Standorten."""
+    if account and str(account.get("owner") or "").strip():
+        return str(account["owner"]).strip()
+    cursor.execute(
+        """
+        SELECT owner, count(*) AS anzahl FROM crm.accounts
+        WHERE owner IS NOT NULL AND btrim(owner) <> ''
+        GROUP BY owner ORDER BY count(*) ASC, owner ASC LIMIT 1
+        """
+    )
+    row = cursor.fetchone()
+    return str(row["owner"]) if row else LEAD_OWNERS_FALLBACK
+
+
+def lead_positions(cursor: Any, opportunity_id: str, interessen: set[str], kopfzahl: int) -> list[dict[str, Any]]:
+    """Positionen aus dem Katalog, nach denselben Regeln wie bisher:
+    ein Geraet passend zur Mitarbeiterzahl, Wartung als eigene Position nur
+    wenn gekauft wird - bei reiner Miete ist sie im Mietpreis enthalten."""
+    will_kauf = "kauf" in interessen
+    will_miete = "miete" in interessen
+    will_wartung = "wartung" in interessen and not (will_miete and not will_kauf)
+
+    zeilen: list[dict[str, Any]] = []
+    if will_kauf or will_miete:
+        cursor.execute(
+            """
+            SELECT product_id, name, unit, purchase_price, rental_price,
+                   service_price, rental_months
+            FROM crm.products
+            WHERE active AND people_from IS NOT NULL AND people_to IS NOT NULL
+              AND %s BETWEEN people_from AND people_to
+            ORDER BY product_id LIMIT 1
+            """,
+            (kopfzahl,),
+        )
+        geraet = cursor.fetchone()
+        # Oberhalb der hoechsten Spanne steht die Stueckzahl nicht fest.
+        # Dann lieber keine Position als eine geratene.
+        if geraet:
+            # product_type beschreibt die Geschaeftsart, nicht die Kategorie:
+            # im Bestand stehen Kauf, Miete, Service und Verbrauchsmaterial.
+            zeilen.append({**geraet, "product_type": "Kauf" if will_kauf else "Miete"})
+    if will_wartung:
+        cursor.execute(
+            """
+            SELECT product_id, name, unit, purchase_price, rental_price,
+                   service_price, rental_months
+            FROM crm.products WHERE product_id = 'PR-020' AND active
+            """
+        )
+        wartung = cursor.fetchone()
+        if wartung:
+            zeilen.append({**wartung, "product_type": "Service"})
+
+    angelegt = []
+    for nummer, zeile in enumerate(zeilen, start=1):
+        position_id = f"{opportunity_id}-{nummer:02d}"
+        cursor.execute(
+            """
+            INSERT INTO crm.opportunity_positions
+                (position_id, opportunity_id, product_id, quantity, unit,
+                 purchase_price, rental_price, service_price, rental_months,
+                 source_product_name, product_type, valid_from)
+            VALUES (%s, %s, %s, 1, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE)
+            """,
+            (position_id, opportunity_id, zeile["product_id"], zeile.get("unit"),
+             zeile.get("purchase_price"), zeile.get("rental_price"), zeile.get("service_price"),
+             zeile.get("rental_months"), zeile.get("name"), zeile.get("product_type")),
+        )
+        angelegt.append({"position_id": position_id, "product_id": zeile["product_id"],
+                         "name": zeile.get("name")})
+    return angelegt
+
+
+def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Nimmt eine Anfrage nach lead-intake.v2 entgegen und legt Kunde,
+    Standort, Kontakt und Vorgang in crm.* an."""
+    request = body.get("anfrage") if isinstance(body.get("anfrage"), dict) else body
+    quelle = str(body.get("quelle") or "website-formular")
+
+    fehler = lead_validate(request)
+    if fehler:
+        return 422, {"status": "invalid", "reason": fehler}
+
+    kopfzahl = int(request["mitarbeitende"])
+    interessen = {str(x).strip().lower() for x in (request.get("interesse") or [])}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                # Serialisiert gleichzeitige Anfragen, damit zwei Leads nicht
+                # dieselbe Nummer bekommen. Gilt bis zum Ende der Transaktion.
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtext('nordbrew.lead.intake'))")
+
+                firma_key = lead_normalise(request["firma"])
+                adresse_key = lead_normalise(f"{request['strasse']} {request['hausnummer']}")
+                plz = str(request["plz"]).strip()
+                email = str(request["email"]).strip().lower()
+
+                cursor.execute(
+                    "SELECT account_id, customer_id, owner, company, street, postal_code FROM crm.accounts"
+                )
+                account = None
+                for row in cursor.fetchall():
+                    if (lead_normalise(row["company"]) == firma_key
+                            and lead_normalise(row["street"]) == adresse_key
+                            and str(row["postal_code"] or "").strip() == plz):
+                        account = dict(row)
+                        break
+
+                cursor.execute(
+                    "SELECT contact_id, account_id, customer_id FROM crm.contacts WHERE lower(btrim(email)) = %s LIMIT 1",
+                    (email,),
+                )
+                kontakt = cursor.fetchone()
+
+                owner = lead_owner(cursor, account)
+                heute = datetime.now(timezone.utc).date()
+
+                if account:
+                    account_id = str(account["account_id"])
+                    customer_id = str(account["customer_id"])
+                    cursor.execute(
+                        "UPDATE crm.accounts SET last_activity_date = %s, updated_at = now() WHERE account_id = %s",
+                        (heute, account_id),
+                    )
+                else:
+                    customer_id = lead_next_id(cursor, "customers", "customer_id", "KD")
+                    account_id = lead_next_id(cursor, "accounts", "account_id", "AC")
+                    cursor.execute(
+                        "INSERT INTO crm.customers (customer_id, company, status, owner) VALUES (%s, %s, 'aktiv', %s)",
+                        (customer_id, str(request["firma"]), owner),
+                    )
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.accounts
+                            (account_id, customer_id, company, status, owner, employees, website,
+                             street, postal_code, city, country, source,
+                             first_contact_date, last_activity_date, compliance_status, notes)
+                        VALUES (%s, %s, %s, 'Lead', %s, %s, %s, %s, %s, %s, 'DE', %s, %s, %s, 'offen', %s)
+                        """,
+                        (account_id, customer_id, str(request["firma"]), owner, kopfzahl,
+                         str(request.get("webseite") or "") or None,
+                         f"{request['strasse']} {request['hausnummer']}", plz, str(request["ort"]),
+                         quelle, heute, heute,
+                         "Anfrage ueber das Website-Formular."),
+                    )
+
+                if kontakt:
+                    contact_id = str(kontakt["contact_id"])
+                else:
+                    contact_id = lead_next_id(cursor, "contacts", "contact_id", "KT")
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.contacts
+                            (contact_id, customer_id, account_id, first_name, last_name,
+                             email, phone, is_primary, contact_preference)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (contact_id, customer_id, account_id, str(request["vorname"]),
+                         str(request["nachname"]), email,
+                         str(request.get("telefon") or "") or None,
+                         account is None,
+                         "Telefon" if str(request.get("telefon") or "").strip() else "E-Mail"),
+                    )
+
+                opportunity_id = lead_next_id(cursor, "opportunities", "opportunity_id", "OP")
+                titel = "Website-Anfrage: " + (", ".join(sorted(interessen)) if interessen else "keine Angabe")
+                notiz_teile = [f"Mitarbeitende: {kopfzahl}"]
+                if request.get("empfehlung"):
+                    notiz_teile.append(f"Empfehlung der Website: {request['empfehlung']}")
+                if request.get("nachricht"):
+                    notiz_teile.append(f"Nachricht: {request['nachricht']}")
+
+                cursor.execute(
+                    """
+                    INSERT INTO crm.opportunities
+                        (opportunity_id, customer_id, account_id, title, phase, status, owner,
+                         notes, purchase_interest, rental_interest, beans_interest,
+                         service_contract_interest, employees, probability_percent,
+                         created_on, expected_close, source)
+                    VALUES (%s, %s, %s, %s, 'Qualifizierung', 'offen', %s, %s, %s, %s, %s, %s, %s, 10, %s, %s, %s)
+                    """,
+                    (opportunity_id, customer_id, account_id, titel, owner, ". ".join(notiz_teile),
+                     "kauf" in interessen, "miete" in interessen, "bohnen" in interessen,
+                     "wartung" in interessen, kopfzahl, heute,
+                     heute + timedelta(days=60), quelle),
+                )
+
+                positionen = lead_positions(cursor, opportunity_id, interessen, kopfzahl)
+            connection.commit()
+
+        return 201, {
+            "status": "created",
+            "account_id": account_id,
+            "customer_id": customer_id,
+            "contact_id": contact_id,
+            "opportunity_id": opportunity_id,
+            "account_neu": account is None,
+            "kontakt_neu": kontakt is None,
+            "owner": owner,
+            "positionen": positionen,
+            "updated_at": now(),
+        }
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         print(f"local-provider: {fmt % args}", flush=True)
@@ -896,6 +1179,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, query(body))
         elif self.path == "/v1/offers/action":
             status, result = handle_offer_action(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/leads/intake":
+            status, result = handle_lead(body)
             self.send_json(status, result)
         elif self.path == "/v1/contracts/create":
             status, result = handle_contract(body)

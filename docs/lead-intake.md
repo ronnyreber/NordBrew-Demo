@@ -157,6 +157,34 @@ Der vierte Fall wurde am selben Tag nachgeschoben: „Prenzlberg Studios UG" mit
 
 Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow bereitet vor", setzt aber das Aufgabenmanagement aus UC-08 voraus. Die Entscheidung steht aus.
 
+## Endpunkt /v1/leads/intake (9. Dezember 2026)
+
+Der lokale Provider nimmt eine Anfrage nach `lead-intake.v2` jetzt direkt
+entgegen und schreibt nach `crm.*` statt in Google Sheets. Das war nötig,
+weil das CRM der Website aus PostgreSQL liest: ein über die Tabellen
+angelegter Lead war dort nicht zu sehen, bis jemand den Snapshot neu
+exportierte.
+
+Dublettenregeln, Zuständigkeit, Phase und Positionsauswahl sind unverändert
+übernommen; die vier Fälle oben gelten weiter. Zwei Dinge sind neu:
+
+- **Eine Transaktion.** Dublettenprüfung, Nummernvergabe und alle Inserts
+  laufen gemeinsam, abgesichert über `pg_advisory_xact_lock`. Über die
+  Tabellen konnten zwei gleichzeitige Anfragen dieselbe Nummer bekommen,
+  weil die höchste Nummer gelesen und erst danach geschrieben wurde.
+- **Interessen als Spalten.** `purchase_interest`, `rental_interest`,
+  `beans_interest` und `service_contract_interest` werden gesetzt, statt
+  die Angabe nur in Titel und Notiz zu schreiben.
+
+Geprüft am 9. Dezember 2026 gegen die migrierten Daten: alle vier
+Dublettenfälle, fünf Fehlerfälle ohne jeden Schreibvorgang, und fünf
+gleichzeitige Anfragen mit fünf verschiedenen Nummern. Die Testdatensätze
+sind anschließend wieder entfernt worden.
+
+**Noch offen:** Der Workflow `Lead Intake v1` läuft weiterhin über Google
+Sheets. Der Endpunkt steht bereit, die Umstellung des Workflows auf
+Webhook → Code → HTTP → Antwort fehlt noch.
+
 ## Offene Punkte
 
 - Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
