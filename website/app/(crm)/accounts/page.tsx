@@ -15,22 +15,28 @@ const columns: Column[] = [
 ];
 
 type Props = {
-  searchParams: Promise<{ q?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; dir?: string; page?: string; size?: string }>;
 };
 
 export default async function AccountsPage({ searchParams }: Props) {
-  const { q = "", sort, dir } = await searchParams;
+  const { q = "", sort, dir, page, size } = await searchParams;
 
   let rows: AccountRow[] | null = null;
   let total: number | null = null;
+  let seite = Number(page) || 1;
+  let proSeite = Number(size) || 0;
+  let seiten = 1;
   let order = sort ?? "";
   let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    const result = await listAccounts({ q, sort, dir: direction });
+    const result = await listAccounts({ q, sort, dir: direction, page: seite, size: proSeite });
     rows = result.rows;
     total = result.total;
     order = result.sort;
     direction = result.dir;
+    seite = result.page;
+    proSeite = result.size;
+    seiten = result.pages;
   } catch {
     rows = null;
     total = null;
@@ -47,6 +53,9 @@ export default async function AccountsPage({ searchParams }: Props) {
       search={q}
       sort={order}
       dir={direction}
+      page={seite}
+      size={proSeite}
+      pages={seiten}
     />
   );
 }

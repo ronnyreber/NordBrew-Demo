@@ -1372,17 +1372,17 @@ a:focus-visible {
   padding-top: 4px;
 }
 
-.feld {
+.dialogfeld {
   display: grid;
   gap: 4px;
 }
 
-.feld__beschriftung {
+.dialogfeld__beschriftung {
   font-size: 13px;
   font-weight: 600;
 }
 
-.feld__eingabe {
+.dialogfeld .dialogfeld__eingabe {
   width: 100%;
   padding: 9px 11px;
   border: 1px solid var(--rahmen);
@@ -1392,12 +1392,12 @@ a:focus-visible {
   color: var(--text);
 }
 
-.feld__eingabe:focus-visible {
+.dialogfeld .dialogfeld__eingabe:focus-visible {
   outline: 2px solid var(--rost-hell);
   outline-offset: 1px;
 }
 
-.feld__hinweis {
+.dialogfeld__hinweis {
   font-size: 12px;
   color: var(--text-leise);
 }
@@ -1553,8 +1553,87 @@ a:focus-visible {
   justify-items: end;
 }
 
-.feld__eingabe--lang {
+.dialogfeld__eingabe--lang {
   resize: vertical;
   min-height: 64px;
   line-height: 1.5;
+}
+
+/* Seitenweises Blaettern */
+
+.blaettern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.blaettern__stand {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-leise);
+  font-variant-numeric: tabular-nums;
+}
+
+.blaettern__seiten {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.seite {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.seite:hover:enabled {
+  border-color: var(--rost);
+  color: var(--rost);
+}
+
+.seite--aktiv,
+.seite--aktiv:hover:enabled {
+  background: var(--rost);
+  border-color: var(--rost);
+  color: var(--weiss);
+}
+
+.seite:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.blaettern__luecke {
+  padding: 0 2px;
+  color: var(--text-leise);
+}
+
+.blaettern__groesse {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-leise);
+}
+
+.blaettern__groesse select {
+  width: auto;
+  padding: 5px 9px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
 }

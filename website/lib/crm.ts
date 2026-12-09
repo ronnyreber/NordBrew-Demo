@@ -1,5 +1,6 @@
 import { query } from "./db";
 import type { EntityKey } from "./entities";
+import { DEFAULT_SIZE, SIZES } from "./paging";
 
 /**
  * Read access to the business data.
@@ -9,7 +10,7 @@ import type { EntityKey } from "./entities";
  * names never come from the request: a sort key is looked up in the spec
  * below and an unknown one falls back to the default order.
  */
-const LIMIT = 500;
+
 
 export type Direction = "asc" | "desc";
 
@@ -17,15 +18,23 @@ export type ListQuery = {
   q?: string;
   sort?: string;
   dir?: Direction;
+  /** One-based page number. */
+  page?: number;
+  /** Rows per page; must be one of SIZES. */
+  size?: number;
 };
 
 export type ListResult<T> = {
+  /** The rows of the current page. */
   rows: T[];
-  /** Rows matching the search, before the limit. */
+  /** Rows matching the search, across all pages. */
   total: number;
-  /** Which order was actually applied. */
+  /** Which order, page and size were actually applied. */
   sort: string;
   dir: Direction;
+  page: number;
+  size: number;
+  pages: number;
 };
 
 type ListSpec = {
@@ -188,16 +197,27 @@ async function list<T extends Record<string, unknown>>(
   const dir: Direction = request.dir === "asc" || request.dir === "desc" ? request.dir : spec.defaultDir;
   const order = `${spec.sort[key]} ${dir === "desc" ? "DESC" : "ASC"} NULLS LAST, ${spec.tiebreak}`;
 
-  const rows = await query<T>(
-    `SELECT ${spec.select} FROM ${spec.from} ${where} ORDER BY ${order} LIMIT ${LIMIT}`,
-    parameters,
-  );
+  const size = (SIZES as readonly number[]).includes(request.size ?? 0)
+    ? (request.size as number)
+    : DEFAULT_SIZE;
+
+  // Counting first, so a page number past the end lands on the last page
+  // instead of an empty table.
   const counted = await query<{ total: string }>(
     `SELECT count(*)::text AS total FROM ${spec.from} ${where}`,
     parameters,
   );
+  const total = Number(counted[0]?.total ?? 0);
+  const pages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(Math.max(1, Math.floor(request.page ?? 1)), pages);
 
-  return { rows, total: Number(counted[0]?.total ?? 0), sort: key, dir };
+  const rows = await query<T>(
+    `SELECT ${spec.select} FROM ${spec.from} ${where}
+      ORDER BY ${order} LIMIT ${size} OFFSET ${(page - 1) * size}`,
+    parameters,
+  );
+
+  return { rows, total, sort: key, dir, page, size, pages };
 }
 
 export function listAccounts(request: ListQuery = {}) {

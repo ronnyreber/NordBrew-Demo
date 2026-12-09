@@ -14,6 +14,9 @@ type Props = {
   search: string;
   sort: string;
   dir: Direction;
+  page: number;
+  size: number;
+  pages: number;
 };
 
 /**
@@ -32,6 +35,9 @@ export function ListShell({
   search,
   sort,
   dir,
+  page,
+  size,
+  pages,
 }: Props) {
   return (
     <>
@@ -57,6 +63,9 @@ export function ListShell({
             search={search}
             sort={sort}
             dir={dir}
+            page={page}
+            size={size}
+            pages={pages}
           />
         )}
       </section>

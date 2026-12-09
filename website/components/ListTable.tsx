@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Pagination } from "./Pagination";
 import { RecordDialog } from "./RecordDialog";
 import type { Entity } from "@/lib/entities";
 import { count, day, money, percent, text } from "@/lib/format";
@@ -30,6 +31,9 @@ type Props = {
   search: string;
   sort: string;
   dir: "asc" | "desc";
+  page: number;
+  size: number;
+  pages: number;
 };
 
 function cell(value: unknown, kind: ColumnKind | undefined) {
@@ -65,6 +69,9 @@ export function ListTable({
   search,
   sort,
   dir,
+  page,
+  size,
+  pages,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -94,15 +101,21 @@ export function ListTable({
     });
   }, [ids]);
 
-  /** Writes search and order into the URL, so a view can be shared. */
-  function go(next: { q?: string; sort?: string; dir?: string }) {
+  /** Writes search, order and page into the URL, so a view can be shared. */
+  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number }) {
     const params = new URLSearchParams();
     const q = next.q ?? search;
     const key = next.sort ?? sort;
     const direction = next.dir ?? dir;
+    const rows = next.size ?? size;
+    // Searching, reordering or resizing makes the old page number
+    // meaningless, so anything but an explicit page jump goes back to one.
+    const target = next.page ?? 1;
     if (q.trim() !== "") params.set("q", q.trim());
     params.set("sort", key);
     params.set("dir", direction);
+    params.set("size", String(rows));
+    if (target > 1) params.set("page", String(target));
     router.replace(`${pathname}?${params}`, { scroll: false });
   }
 
@@ -170,8 +183,7 @@ export function ListTable({
         <p className="tafel__zahl">
           {total} {total === 1 ? "Eintrag" : "Einträge"}
           {search.trim() !== "" ? ` für „${search.trim()}“` : ""}
-          {rows.length < total ? ` · die ersten ${rows.length} angezeigt` : ""}
-          {selected.size > 0 ? ` · ${selected.size} ausgewählt` : ""}
+          {selected.size > 0 ? ` · ${selected.size} auf dieser Seite ausgewählt` : ""}
         </p>
         <div className="werkzeuge__knoepfe">
           <label className="suche">
@@ -294,6 +306,17 @@ export function ListTable({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={page}
+        pages={pages}
+        size={size}
+        total={total}
+        shown={rows.length}
+        onPage={(target) => go({ page: target })}
+        onSize={(rows) => go({ size: rows })}
+        disabled={busy}
+      />
 
       {dialog === "create" ? (
         <RecordDialog
