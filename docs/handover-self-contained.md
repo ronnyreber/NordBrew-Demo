@@ -1,0 +1,103 @@
+# Handover: Self-contained Local Stack
+
+Stand: 2026-12-09  
+Branch: `feature/self-contained-local-stack`  
+Remote: `origin/feature/self-contained-local-stack`  
+Commits: `492e187`, `4390833`
+
+## Warum dieser Schritt?
+
+Der bisherige NordBrew-Stand ist für die Connector-Demo an Google Sheets,
+Google Drive, Gmail und Discord gebunden. Das ist für den ersten Prozessnachweis
+brauchbar, aber nicht self-contained und nicht reproduzierbar ohne externe
+Secrets.
+
+Dieser Branch baut deshalb einen lokalen Demonstrationspfad auf. n8n bleibt
+die zentrale Workflow-/API-Grenze; nur die Quellen und Adapter werden lokal
+ersetzbar gemacht.
+
+## Was ist jetzt enthalten?
+
+- Postgres ist die führende lokale strukturierte Snapshot-Quelle.
+- Der Snapshot deckt zehn Quellarten ab: Produktkatalog, Kunden, Pipeline,
+  Angebote, Verträge, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
+- `local-provider` beantwortet rollenabhängige Wissensfragen, rendert HTML/DOCX/PDF
+  und legt lokale Mail-Drafts an.
+- `company-chat-local.json` verbindet Website und Mattermost über n8n mit dem
+  lokalen Provider.
+- Die Website hat `/chat` mit Demo-Rollen `sales`, `teamlead_sales` und `ceo`.
+- Der Mattermost-Adapter nimmt `/hooks/nb-ask` entgegen.
+- Mailpit stellt lokale Drafts sichtbar unter Port 8025 bereit.
+- Der öffentliche Pfad verweigert sensible Fragen.
+- Die bestehenden Google-/Discord-Workflows bleiben unverändert.
+
+## Reproduzierbarer Start
+
+```bash
+cp .env.example .env
+docker compose up -d --build postgres n8n local-provider mailpit
+./scripts/import-local-workflow.sh
+```
+
+Danach im n8n-UI `NordBrew · Company Chat Local Provider v1` aktivieren.
+Die Website kann zusätzlich gestartet werden:
+
+```bash
+docker compose --profile self-contained up -d --build website
+```
+
+Wichtige lokale URLs:
+
+| Dienst | URL |
+| --- | --- |
+| n8n | `http://localhost:4269` |
+| Website-Chat | `http://localhost:3000/chat` |
+| Mailpit | `http://localhost:8025` |
+| Mattermost | `http://localhost:8065` |
+
+Wenn ein Port belegt ist, kann er über die Variablen in `.env` oder beim
+Compose-Aufruf überschrieben werden.
+
+## Was wurde bereits validiert?
+
+- `./scripts/test-suite.sh` ist grün.
+- `docker compose config --quiet` ist grün.
+- Website-Produktionsbuild und neue Container bauen erfolgreich.
+- Chrome-MCP: Produktfrage, Opportunity-Frage und Angebotsfrage wurden sichtbar
+  beantwortet; Quelle und Aktualisierungszeit erscheinen.
+- Postgres enthält die zehn lokalen Quellarten.
+- Mattermost-Adapter beantwortet synthetische `/nb-ask`-Requests.
+- Mailpit zeigt einen Draft.
+- Der Dokument-Service erzeugt HTML, DOCX und PDF.
+
+## Was ist der nächste Plan?
+
+### Jetzt als nächstes
+
+1. Mattermost-Erstkonto lokal anlegen.
+2. Team und dedizierte Channels `sales` und `management` anlegen.
+3. Outgoing Webhook oder Slash Command auf
+   `http://mattermost-adapter:8091/hooks/nb-ask` konfigurieren.
+4. Die tatsächliche Mattermost-Gruppen-/Rollenabbildung gegen `sales`,
+   `teamlead_sales` und `ceo` testen.
+5. Den frischen Start mit einem neuen Datenvolume wiederholen.
+
+### Danach
+
+1. Lokale Varianten von `/nb-revise`, `/nb-approve` und `/nb-reject` ergänzen,
+   ohne die produktiven Google-Workflows zu ersetzen.
+2. Lokale Angebots-/Vertragsvorlagen aus dem Dokument-Service verwenden.
+3. Freigabestatus, Revisionen und Draft-E-Mails end-to-end testen.
+4. Optional Ollama als Formulierungsprovider zuschalten; der deterministische
+   Provider bleibt der Zero-Config-Fallback.
+5. Erst danach Review und Merge nach `dev` vorbereiten.
+
+## Bewusste Grenzen
+
+- Der lokale Snapshot ist synthetisch und kein Export der echten Google-Daten.
+- Demo-Rollen ersetzen noch keine echte Authentifizierung oder SSO.
+- Mattermost-Konto, Team und Webhook werden bewusst nicht per Git provisioniert.
+- Ein lokaler RAG-Index für unstrukturierte Dokumente ist nicht Teil dieses
+  Schrittes.
+- Der bestehende Google-/Discord-Pfad bleibt der Connector-Referenzpfad, bis
+  die lokale Variante fachlich abgenommen ist.
