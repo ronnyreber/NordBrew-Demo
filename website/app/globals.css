@@ -115,6 +115,27 @@ a {
   padding: 10px 18px;
 }
 
+/* Zweiter Knopf der Kopfzeile: fuehrt in den internen Bereich und hebt sich
+   bewusst vom Anfrage-Knopf ab, damit Kunden- und Mitarbeitendenweg nicht
+   verwechselt werden. */
+.knopf--intern {
+  background: transparent;
+  color: var(--dunkelgruen);
+  border: 1px solid var(--dunkelgruen);
+}
+
+.knopf--intern:hover {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+}
+
+.kopf__knoepfe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
 /* Kopfzeile */
 
 .kopf {
@@ -913,115 +934,6 @@ a:focus-visible {
 /* ---------------------------------------------------------------------------
    Interner Bereich: Anmeldung, Kopfzeile mit Kontenmenue und Inhaltsflaechen.
    --------------------------------------------------------------------------- */
-
-.anmeldung {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 32px 20px;
-  background: var(--dunkelgruen);
-}
-
-.anmeldung__karte {
-  width: 100%;
-  max-width: 460px;
-  background: var(--weiss);
-  border-radius: var(--radius-gross);
-  padding: 32px;
-  display: grid;
-  gap: 14px;
-}
-
-.anmeldung__marke {
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--rost);
-  font-weight: 600;
-}
-
-.anmeldung__karte h1 {
-  font-size: 28px;
-}
-
-.anmeldung__hinweis {
-  color: var(--text-leise);
-  font-size: 15px;
-}
-
-.anmeldung__hinweis--fehler {
-  color: var(--rost);
-}
-
-.kontenliste {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.kontenliste__eintrag {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 13px;
-  background: var(--sand);
-  border: 1px solid var(--rahmen);
-  border-radius: var(--radius);
-  font: inherit;
-  text-align: left;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.kontenliste__eintrag:hover:enabled {
-  border-color: var(--rost);
-  background: var(--weiss);
-}
-
-.kontenliste__eintrag:disabled {
-  opacity: 0.55;
-  cursor: progress;
-}
-
-.kontenliste__zeichen,
-.konto__zeichen {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--gruen-karte);
-  color: var(--text-invers);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.kontenliste__text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.kontenliste__rolle {
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.kontenliste__beschreibung {
-  font-size: 13px;
-  color: var(--text-leise);
-  line-height: 1.4;
-}
-
-.kontenliste__status {
-  margin-left: auto;
-  color: var(--text-leise);
-}
 
 /* Kopfzeile */
 
