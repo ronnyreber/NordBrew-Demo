@@ -108,7 +108,8 @@ Am 7. Dezember 2026 mit einem Wegwerf-Workflow `NordBrew · Fehlertest` (Webhook
 | Nachtrag | Der Erfassungslauf ergänzte `n8n_status` `error` und `duration_ms` 65, ohne Knoten und Meldung zu überschreiben |
 | Erfolgreiche Läufe | Ausführung 74 (Lead-Eingang) als `successful` mit 24.805 ms erfasst |
 
-## Offene Punkte
+## Eskalation und Aufräumen
 
-- **Die Meldung geht an den Kanal, nicht an eine Person.** Keine Erwähnung, keine Rolle, kein Eskalationsweg. Wer nicht hinsieht, sieht nichts.
-- **Kein Aufräumlauf.** n8n löscht seine Ausführungen nach Aufbewahrungsfrist, `governance.workflow_runs` wächst unbegrenzt. Für die Demo unkritisch.
+- Ein einzelner normaler Fachfehler wird in `#ci` gemeldet.
+- Ab drei gleichen Fehlern im letzten Zeitfenster oder bei einem schweren Betriebsfehler (Credential-/Berechtigungsfehler, Timeout/Verbindungsabbruch, Quota-/Rate-Limit, Aktivierungs- oder Ressourcenfehler) wird zusätzlich `ESKALATION` markiert und die in `NORDBREW_FAILURE_ESCALATION_ROLE_ID` konfigurierte Discord-Rolle erwähnt.
+- `workflow-runs-cleanup.json` löscht täglich Läufe älter als `NORDBREW_WORKFLOW_RUN_RETENTION_DAYS` (Default 90 Tage).
