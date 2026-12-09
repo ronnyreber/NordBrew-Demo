@@ -20,6 +20,7 @@ from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parent
@@ -304,19 +305,20 @@ def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dic
                 """
                 INSERT INTO crm.contracts
                     (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
-                     status, owner, maintenance_next, pdf_link)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     status, owner, maintenance_next, document_link, pdf_link)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (contract_id) DO UPDATE SET
                     revision = EXCLUDED.revision, offer_id = EXCLUDED.offer_id,
                     offer_revision = EXCLUDED.offer_revision, customer_id = EXCLUDED.customer_id,
                     account_id = EXCLUDED.account_id, status = EXCLUDED.status,
                     owner = EXCLUDED.owner, maintenance_next = EXCLUDED.maintenance_next,
-                    pdf_link = EXCLUDED.pdf_link, updated_at = now()
+                    document_link = EXCLUDED.document_link, pdf_link = EXCLUDED.pdf_link,
+                    updated_at = now()
                 """,
                 (contract_id, int(row.get("revision") or 1), row.get("offer_id"),
                  row.get("offer_revision"), customer_id, row.get("account_id"),
                  row.get("status") or "Entwurf", row.get("owner"), row.get("maintenance_next"),
-                 row.get("pdf_link")),
+                 f"/v1/documents/{contract_id}.docx", f"/v1/documents/{contract_id}.pdf"),
             )
 
         for row in records.get("inventory", []):
@@ -546,6 +548,147 @@ def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
 
 
+def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Create an idempotent local contract draft from an approved offer revision."""
+    principal = body.get("principal") or {}
+    role = principal_role(body)
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "")
+    offer_id = str(body.get("offer_id") or body.get("reference") or "").strip()
+    try:
+        offer_revision = int(body.get("revision") or body.get("offer_revision") or 0)
+    except (TypeError, ValueError):
+        offer_revision = 0
+
+    if role is None:
+        return 403, {"status": "denied", "reason": "Keine freigegebene Demo-Rolle erkannt."}
+    if role not in {"sales", "teamlead_sales", "ceo"}:
+        return 403, {"status": "denied", "reason": "Die Rolle darf keine Vertragsentwürfe erzeugen."}
+    if not offer_id or offer_revision < 1:
+        return 422, {"status": "invalid", "reason": "offer_id/reference und revision sind erforderlich."}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT offer_id, revision, opportunity_id, customer_id, account_id,
+                           title, status, approval_status, owner, pdf_link
+                    FROM crm.offers WHERE offer_id = %s AND revision = %s
+                    """,
+                    (offer_id, offer_revision),
+                )
+                offer = cursor.fetchone()
+                if not offer:
+                    return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
+
+                if role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                    return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote in Verträge überführen."}
+
+                approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
+                offer_status = str(offer.get("status") or "").strip().lower().replace(" ", "_")
+                if approval not in {"freigegeben", "approved"} and offer_status not in {"freigegeben", "approved"}:
+                    return 409, {"status": "blocked", "reason": "Der Vertrag darf erst aus einem freigegebenen Angebot entstehen."}
+
+                cursor.execute(
+                    """
+                    SELECT contract_id, revision, document_link, pdf_link, status
+                    FROM crm.contracts
+                    WHERE offer_id = %s AND offer_revision = %s
+                    ORDER BY revision DESC LIMIT 1
+                    """,
+                    (offer_id, offer_revision),
+                )
+                existing = cursor.fetchone()
+                if existing:
+                    result = dict(existing)
+                    result["document_link"] = f"/v1/documents/{existing['contract_id']}.docx"
+                    result["pdf_link"] = f"/v1/documents/{existing['contract_id']}.pdf"
+                    return 200, {**result, "status": "already_exists", "idempotent": True}
+
+                customer_id = str(offer.get("customer_id") or body.get("customer_id") or "").strip()
+                if not customer_id:
+                    return 422, {"status": "invalid", "reason": "Die freigegebene Angebotsrevision hat keine customer_id."}
+                cursor.execute("SELECT customer_id, company FROM crm.customers WHERE customer_id = %s", (customer_id,))
+                customer = cursor.fetchone()
+                if not customer:
+                    return 422, {"status": "invalid", "reason": "customer_id ist im lokalen Kundenmodell nicht vorhanden."}
+
+                cursor.execute("SELECT contract_id FROM crm.contracts WHERE contract_id ~ '^VT-[0-9]+$'")
+                numbers = []
+                for row in cursor.fetchall():
+                    try:
+                        numbers.append(int(str(row["contract_id"])[3:]))
+                    except (TypeError, ValueError):
+                        continue
+                contract_id = f"VT-{(max(numbers) if numbers else 0) + 1:04d}"
+                contract_title = str(offer.get("title") or customer["company"])
+                text = str(body.get("text") or (
+                    f"Vertragsentwurf für {customer['company']}\n"
+                    f"Quelle: Angebot {offer_id}, Revision {offer_revision}\n"
+                    "Die Konditionen stammen aus der freigegebenen Angebotsrevision."
+                ))
+                rendered = handle_document({"reference": contract_id, "title": f"{contract_id} Vertrag {contract_title}", "text": text})
+                document_link = f"/v1/documents/{contract_id}.docx"
+                pdf_link = f"/v1/documents/{contract_id}.pdf"
+                cursor.execute(
+                    """
+                    INSERT INTO crm.contracts
+                        (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
+                         status, owner, document_link, pdf_link)
+                    VALUES (%s, 1, %s, %s, %s, %s, 'Entwurf', %s, %s, %s)
+                    """,
+                    (contract_id, offer_id, offer_revision, customer_id, offer.get("account_id"),
+                     offer.get("owner") or fixture_user, document_link, pdf_link),
+                )
+
+                cursor.execute(
+                    """
+                    SELECT position_id, product_id, quantity, unit, purchase_price,
+                           rental_price, service_price, rental_months, net_total
+                    FROM crm.offer_positions WHERE offer_id = %s AND revision = %s
+                    ORDER BY position_id
+                    """,
+                    (offer_id, offer_revision),
+                )
+                for position in cursor.fetchall():
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.contract_positions
+                            (position_id, contract_id, product_id, quantity, unit,
+                             purchase_price, rental_price, service_price, rental_months, net_total)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (f"{contract_id}-{position['position_id']}", contract_id, position["product_id"],
+                         position["quantity"], position["unit"], position["purchase_price"],
+                         position["rental_price"], position["service_price"], position["rental_months"],
+                         position["net_total"]),
+                    )
+
+                if offer.get("opportunity_id"):
+                    cursor.execute(
+                        """
+                        UPDATE crm.opportunities
+                        SET phase = 'gewonnen', status = 'gewonnen', updated_at = now()
+                        WHERE opportunity_id = %s
+                        """,
+                        (offer["opportunity_id"],),
+                    )
+            connection.commit()
+        return 201, {
+            "status": "created", "idempotent": False, "contract_id": contract_id,
+            "revision": 1, "offer_id": offer_id, "offer_revision": offer_revision,
+            "customer_id": customer_id, "document_link": document_link, "pdf_link": pdf_link,
+            "files": rendered["files"], "updated_at": now(),
+        }
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
 def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
     MAIL_DIR.mkdir(parents=True, exist_ok=True)
     draft_id = str(body.get("draft_id") or f"DRAFT-{uuid.uuid4().hex[:8].upper()}")
@@ -588,6 +731,19 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/v1/mail/drafts":
             MAIL_DIR.mkdir(parents=True, exist_ok=True)
             self.send_json(200, {"ok": True, "drafts": sorted(p.name for p in MAIL_DIR.glob("*.eml"))})
+        elif self.path.startswith("/v1/documents/"):
+            name = Path(unquote(self.path.removeprefix("/v1/documents/"))).name
+            path = DOC_DIR / name
+            if not name or path.suffix not in {".pdf", ".docx", ".html"} or not path.is_file():
+                self.send_json(404, {"error": "document_not_found"})
+                return
+            content_types = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".html": "text/html; charset=utf-8"}
+            raw = path.read_bytes()
+            self.send_response(200)
+            self.send_header("content-type", content_types[path.suffix])
+            self.send_header("content-length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
         else:
             self.send_json(404, {"error": "not_found"})
 
@@ -600,6 +756,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/v1/knowledge/query":
             self.send_json(200, query(body))
+        elif self.path == "/v1/contracts/create":
+            status, result = handle_contract(body)
+            self.send_json(status, result)
         elif self.path == "/v1/documents/render":
             self.send_json(200, handle_document(body))
         elif self.path == "/v1/mail/drafts":

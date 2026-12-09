@@ -30,6 +30,12 @@ Sie ist dann unter `http://localhost:3000/chat` erreichbar. Die Auswahl der
 Demo-Rolle ersetzt dort eine echte Unternehmensanmeldung und ist bewusst nur
 für die lokale Demo gedacht.
 
+Für den lokalen UC-05-Test wird nach dem Import zusätzlich der Workflow
+`NordBrew · Local Contract Create v1` aktiviert. Sein Webhook
+`/webhook/nordbrew/contracts-local` erzeugt aus einer freigegebenen
+Angebotsrevision einen lokalen Vertragsentwurf, legt Doc/PDF im lokalen
+Dokumentenbereich ab und schreibt Vertrag sowie Vertragspositionen in `crm.*`.
+
 ## Mattermost und Mailpit
 
 ```bash
