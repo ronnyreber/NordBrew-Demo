@@ -1,0 +1,55 @@
+{
+  "id": "nordbrew-contract-create-local-v1",
+  "name": "NordBrew · Local Contract Create v1",
+  "active": false,
+  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none"},
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "nordbrew/contracts-local", "responseMode": "responseNode", "options": {}},
+      "id": "local-contract-webhook",
+      "name": "Local Contract Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-520, 0],
+      "webhookId": "nordbrew-contract-create-local"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nreturn [{ json: { ...body, principal: { fixture_user: principal.fixture_user ?? principal.external_user_id ?? null, role_key: principal.role_key ?? null } } }];"
+      },
+      "id": "normalize-local-contract",
+      "name": "Normalize Local Contract Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-280, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NORDBREW_LOCAL_CONTRACT_URL || 'http://local-provider:8090/v1/contracts/create' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {"timeout": 15000}
+      },
+      "id": "call-local-contract-provider",
+      "name": "Call Local Contract Provider",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}},
+      "id": "respond-local-contract",
+      "name": "Return Local Contract Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [260, 0]
+    }
+  ],
+  "connections": {
+    "Local Contract Webhook": {"main": [[{"node": "Normalize Local Contract Request", "type": "main", "index": 0}]]},
+    "Normalize Local Contract Request": {"main": [[{"node": "Call Local Contract Provider", "type": "main", "index": 0}]]},
+    "Call Local Contract Provider": {"main": [[{"node": "Return Local Contract Result", "type": "main", "index": 0}]]}
+  }
+}

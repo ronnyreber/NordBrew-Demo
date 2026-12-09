@@ -49,6 +49,10 @@ def test_provider_reads_normalized_tables_before_legacy_kv_snapshot() -> None:
     assert "FROM crm.offers" in PROVIDER
     assert "SELECT payload FROM local_knowledge_records" in PROVIDER
     assert "seed_normalized(connection, catalog, records)" in PROVIDER
+    assert 'self.path == "/v1/contracts/create"' in PROVIDER
+    assert 'self.path.startswith("/v1/documents/")' in PROVIDER
+    assert "Der Vertrag darf erst aus einem freigegebenen Angebot entstehen" in PROVIDER
+    assert '"idempotent": True' in PROVIDER
 
 
 def test_fixture_shape_matches_seeded_domain_categories() -> None:

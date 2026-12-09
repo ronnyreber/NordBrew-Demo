@@ -18,6 +18,9 @@ def main() -> None:
     assert "crm.offers" in domain_sql and "crm.contracts" in domain_sql
     workflow = json.loads((ROOT / "backend/n8n/workflows/company-chat-local.json").read_text())
     assert any(node["type"] == "n8n-nodes-base.webhook" and node["parameters"]["path"] == "nordbrew/company-chat-local" for node in workflow["nodes"])
+    contract_workflow = json.loads((ROOT / "backend/n8n/workflows/contract-create-local.json").read_text())
+    assert any(node["type"] == "n8n-nodes-base.webhook" and node["parameters"]["path"] == "nordbrew/contracts-local" for node in contract_workflow["nodes"])
+    assert "NORDBREW_LOCAL_CONTRACT_URL" in compose
     answer = app.query({"question": "Welche Maschine passt für 25 bis 60 Personen?", "principal": {"role_key": "sales"}, "source_ids": ["product_catalog"]})
     assert answer["status"] == "answered"
     assert "NB Office 50" in answer["answer"]

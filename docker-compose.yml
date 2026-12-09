@@ -75,6 +75,7 @@ services:
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
       NORDBREW_LOCAL_PROVIDER_URL: ${NORDBREW_LOCAL_PROVIDER_URL:-http://local-provider:8090/v1/knowledge/query}
+      NORDBREW_LOCAL_CONTRACT_URL: ${NORDBREW_LOCAL_CONTRACT_URL:-http://local-provider:8090/v1/contracts/create}
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:

@@ -39,6 +39,10 @@ ersetzbar gemacht.
   Der ausgewählte Account bleibt lokal gespeichert und wird als `fixture_user`
   plus Rolle an n8n übergeben.
 - Der Mattermost-Adapter nimmt `/hooks/nb-ask` entgegen.
+- Der lokale UC-05-Workflow `contract-create-local.json` und der Endpoint
+  `/v1/contracts/create` erzeugen aus einer freigegebenen Angebotsrevision
+  idempotent `VT-xxxx` samt lokalem Doc/PDF, Vertragspositionen und
+  Opportunity-Abschluss.
 - Mailpit stellt lokale Drafts sichtbar unter Port 8025 bereit.
 - Der öffentliche Pfad verweigert sensible Fragen.
 - Die bestehenden Google-/Discord-Workflows bleiben unverändert.

@@ -49,6 +49,7 @@ Stand: 7. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst
   - Offen: Drive-Ordner und Vorlagen, Lagerbestand sowie Mailbox-Routing. Lokal fehlt weiterhin das OAuth-Credential `Google Vertrieb Drive Account`; der Sheets-Trigger ist deshalb korrekt auf `googleSheetsTriggerOAuth2Api` vorbereitet, aber bis zur Credential-Anlage deaktiviert.
 - [ ] T-14: Vertragsentwurf gegen synthetische Drive-Daten abnehmen. @Basti @Ronny
   - Google-Docs-Platzhaltervertrag, PDF-Export, Gmail-Draft-Anhang und idempotente Angebots- und Vertragsrevisionen.
+  - Self-contained Gegenstück ergänzt am 9. Dezember 2026: `contract-create-local.json` und `/v1/contracts/create` erzeugen aus einer freigegebenen lokalen Angebotsrevision idempotent `VT-xxxx`, lokale Doc/PDF-Dateien und `crm.contract_positions`. Die echte Drive-Abnahme bleibt separat offen.
 - [ ] T-15: Discord-, Drive- und Gmail-Abnahme von Anfang bis Ende durchführen. @Basti @Ronny
   - Sichtbare Chat-Benachrichtigung, richtige Mailbox, richtiger PDF-Anhang, Rollen-Denials, Freigabe und Folgeaufgaben.
 - [ ] T-16: Vier Punkte aus dem Import der Wissens-Workflows nachziehen. @Basti
