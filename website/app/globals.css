@@ -1219,3 +1219,31 @@ a:focus-visible {
     display: none;
   }
 }
+
+/* Listenansichten des internen Bereichs */
+
+.tabelle__zahl {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tabelle__kennung {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-leise);
+}
+
+.tafel__zahl {
+  font-size: 13px;
+  color: var(--text-leise);
+  margin-top: -4px;
+}
+
+/* Breite Listen bekommen einen eigenen Rollbereich, damit die Tafel nicht
+   ueber die Spaltenbreite hinauswaechst. */
+.tafel__rollbereich {
+  overflow-x: auto;
+  margin: 0 -22px -22px;
+  padding: 0 22px 22px;
+}
