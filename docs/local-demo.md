@@ -1,0 +1,183 @@
+# Lokale NordBrew-Demo
+
+Stand: 2026-12-09
+Geltungsbereich: `feature/self-contained-local-stack`
+
+Dieses Dokument ist die verbindliche Installations- und Betriebsanleitung für
+die Portfolio-Demo. Es beschreibt nur den lokalen Zielpfad; die früheren
+Connector- und Mattermost-Annahmen sind archiviert.
+
+## 1. Zielbild
+
+Die Demo stellt eine kleine fiktive Firma dar, deren Geschäftsprozesse durch
+n8n orchestriert werden:
+
+```text
+Website / optional Discord
+          │
+          ▼
+        n8n  ─────► lokale Wissens- und Workflow-API
+          │                         │
+          ▼                         ▼
+      PostgreSQL                  Mailpit
+```
+
+n8n ist die sichtbare Automationsschicht und der kanalneutrale Vertrag. Der
+lokale Provider formuliert deterministische Demoantworten und erzeugt lokale
+Dokumente/Drafts. PostgreSQL ist die führende strukturierte Datenquelle.
+
+## 2. Voraussetzungen
+
+- Docker Engine mit Docker Compose v2
+- Git
+- `openssl` für die lokale Secret-Erzeugung
+- mindestens die im Docker-Build benötigte Netzwerkverbindung zum Abruf der
+  Basis-Images beim ersten Start; danach liegen die Images lokal vor
+
+Es ist kein Google-Konto, kein Discord-Konto und kein lokales LLM erforderlich.
+Ollama bleibt eine optionale spätere Erweiterung und ist nicht Teil des
+reproduzierbaren Smoke-Tests.
+
+## 3. Installation
+
+```bash
+git clone --branch feature/self-contained-local-stack git@github.com:ronnyreber/NordBrew-Demo.git
+cd NordBrew-Demo
+./scripts/start-local-demo.sh
+```
+
+Das Skript:
+
+1. kopiert `.env.example` einmalig nach `.env`,
+2. erzeugt `POSTGRES_PASSWORD`, `N8N_ENCRYPTION_KEY` und
+   `N8N_ADAPTER_SHARED_SECRET` mit `openssl rand -hex 32`,
+3. setzt `.env` auf Modus `600`,
+4. prüft, dass `.env` nicht von Git verfolgt wird,
+5. startet `docker compose --profile self-contained up -d --build`.
+
+Besteht bereits eine `.env`, wird sie nicht überschrieben. Vor jedem Start
+kann sie mit folgendem Befehl geprüft werden:
+
+```bash
+./scripts/check-local-demo-env.sh
+```
+
+### Erster n8n-Aufruf
+
+Ein frisches n8n-Volume benötigt einmalig einen lokalen Owner-Account:
+
+1. [http://localhost:4269/setup](http://localhost:4269/setup) öffnen.
+2. Einen lokalen Demo-Owner anlegen.
+3. Keine produktiven Zugangsdaten verwenden.
+
+Die Webhook-Routen werden vom Startskript vor dem n8n-Serverstart importiert
+und veröffentlicht. Ein manueller Workflow-Import ist nicht nötig.
+
+## 4. Dienste und Daten
+
+| Dienst | Zweck | Standardbindung |
+| --- | --- | --- |
+| `postgres` | n8n-Datenbank und `crm`-Domänenmodell | `127.0.0.1:5433` |
+| `n8n` | Workflow- und Webhook-Grenze | `127.0.0.1:4269` |
+| `local-provider` | Rollenfilter, Wissensantworten, Dokumente, Drafts | `127.0.0.1:8090` |
+| `mailpit` | lokale SMTP-/Draft-Ansicht | `127.0.0.1:1025`, `8025` |
+| `website` | Demo-Website und Burger-Menü für Testrollen | `127.0.0.1:3000` |
+
+Die drei Snapshots unter `backend/local-provider/data/google-snapshot-*.json`
+sind synthetische Demo-Daten. Sie werden bei einem leeren Volume automatisch
+importiert. Es gibt keinen externen Google-Download und keinen zweiten lokalen
+Excel-Datenstand.
+
+Der lokale Provider legt Dokumente und Mail-Drafts im Docker-Volume ab. Mailpit
+versendet nichts an das Internet. Die Vertrags- und Angebotsworkflows arbeiten
+mit lokalen `AN-`-/`VT-`-Dokumenten.
+
+## 5. Demo-Ablauf
+
+1. Website unter `/chat` öffnen.
+2. Im Burger-Menü `Demo Sales`, `Demo Teamleitung Sales` oder `Demo
+   Geschäftsführung` wählen.
+3. Eine generische Produktfrage stellen.
+4. Quelle und `read_at` in der Antwort prüfen.
+5. Für UC-04 die lokale Angebotsrevision über den n8n-Webhook testen.
+6. Für UC-05 nur eine freigegebene lokale Angebotsrevision in einen
+   Vertragsentwurf überführen.
+
+Die lokale Website-Rolle ist eine Testidentität. Sie ersetzt weder SSO noch
+eine echte Benutzerverwaltung. Sensible Fragen bleiben für den öffentlichen
+Website-Pfad gesperrt.
+
+## 6. Optionaler Discord-Adapter
+
+Discord ist ein optionaler Integrationsadapter, nicht die Voraussetzung für den
+lokalen Demo-Start. Er wird nur gestartet, wenn lokale Discord-Werte in `.env`
+gesetzt sind:
+
+```bash
+docker compose --profile discord up -d --build discord-adapter
+```
+
+Der Adapter braucht insbesondere `DISCORD_GOVERNANCE_BOT_TOKEN` und
+`DISCORD_GUILD_ID`. Tokens gehören ausschließlich in `.env`; die Dateien unter
+`secrets/` bleiben lokal und werden nicht committet. Die rollenbezogenen
+Commands sind in der Discord-Dokumentation beschrieben.
+
+## 7. Sicherheitsregeln
+
+- Ports werden standardmäßig ausschließlich an `127.0.0.1` gebunden.
+- `.env` ist ignoriert, wird mit zufälligen Werten erzeugt und muss Modus `600`
+  haben.
+- PostgreSQL-, n8n- und Adapter-Secrets haben keine Compose-Fallbackwerte.
+- Container-Images sind über Digest pinnt; Updates erfolgen bewusst und mit
+  erneutem Audit.
+- `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` verhindert den Zugriff importierter
+  Expressions-/Code-Knoten auf Container-Umgebungsvariablen.
+- MCP ist standardmäßig deaktiviert.
+- Google-/Gmail-/Drive-Credentials werden im lokalen Zielpfad nicht benötigt.
+- Demo-Rollen und synthetische Daten dürfen nicht als produktive Identität oder
+  produktive Datenbasis ausgegeben werden.
+
+Für ein öffentliches Deployment wären zusätzlich HTTPS, echte Authentifizierung,
+Secret-Management, Netzwerksegmentierung, Rate-Limits, Backup-/Restore-Tests,
+Dependency- und Image-Scanning sowie ein externes Threat Model erforderlich.
+
+## 8. Tests und Reset
+
+```bash
+./scripts/test-suite.sh
+docker compose config --quiet
+./scripts/security-audit.sh
+```
+
+Der aktuelle npm-Audit ist für Website und Discord sauber (`0 vulnerabilities`).
+`security-audit.sh` nutzt zusätzlich `pip-audit` und Trivy, wenn sie lokal
+installiert sind; fehlen diese Werkzeuge, meldet das Skript die Lücke explizit,
+statt einen vollständigen Produktionsaudit zu behaupten.
+
+Für einen vollständigen Neuaufbau des lokalen Demo-Volumes:
+
+```bash
+docker compose down -v
+./scripts/start-local-demo.sh
+```
+
+`docker compose down -v` löscht nur die benannten lokalen Demo-Volumes. Vor
+dem Einsatz in einer geteilten Umgebung prüfen, dass wirklich der richtige
+Compose-Projektnamen aktiv ist.
+
+## 9. Troubleshooting
+
+| Symptom | Maßnahme |
+| --- | --- |
+| `.env` fehlt oder ist zu offen | `./scripts/bootstrap-local-demo.sh` und danach `./scripts/check-local-demo-env.sh` |
+| n8n zeigt Setup | lokalen Owner unter `/setup` anlegen |
+| Webhook 404 nach altem Volume | Stack neu starten; die Workflows werden beim n8n-Start veröffentlicht |
+| alte Daten sichtbar | `docker compose down -v` nur für einen bewussten Demo-Reset verwenden |
+| Port belegt | Variable in `.env` ändern und Stack neu erzeugen |
+
+## 10. Archiv und Entscheidungsstand
+
+Die Dokumente vor der Umstellung liegen unter
+`docs/archive/2026-12-09/`. Die Abweichungen vom ursprünglichen Google-/Discord-
+und Mattermost-orientierten Stand sind in
+[`decision-log-local-demo.md`](decision-log-local-demo.md) begründet.

@@ -2,6 +2,13 @@
 
 Stand: 7. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Jeder Eintrag ist ein Stichpunkt; Einzelheiten stehen als Unterpunkte darunter, mit `Erledigt` und `Offen` ausgewiesen. Sortiert nach Kennung. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
 
+**Aktuelles lokales Ausführungsprofil (9. Dezember 2026):** Für die
+Portfolio-Demo sind Website, n8n, PostgreSQL, lokaler Provider und Mailpit der
+verbindliche Day-One-Pfad. Mattermost ist entfernt; Google-/Gmail-/Drive-
+Aufgaben und Discord bleiben optionale Connector-Abnahmen. Sie werden nicht als
+Voraussetzung für den lokalen Demo-Start behauptet. Siehe
+[`local-demo.md`](local-demo.md) und [`decision-log-local-demo.md`](decision-log-local-demo.md).
+
 ## Aufgaben
 
 - [x] T-00: Compliance-Prüfung möglicher Neukunden (UC-11) festlegen. @Basti @Ronny

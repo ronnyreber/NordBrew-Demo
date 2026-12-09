@@ -1,11 +1,11 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: ${POSTGRES_IMAGE:-postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
       POSTGRES_USER: ${POSTGRES_USER:-nordbrew}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-REDACTED_LOCAL_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
@@ -27,7 +27,7 @@ services:
       retries: 12
 
   n8n:
-    image: ${N8N_IMAGE:-n8nio/n8n:latest}
+    image: ${N8N_IMAGE:-n8nio/n8n@sha256:a49bc161141d6c4b9c495b5a6e3c7c1932e61d2ed2fe3fdca01262064b4b23ca}
     restart: unless-stopped
     entrypoint: ["tini", "--", "/repo-n8n/start-local.sh"]
     depends_on:
@@ -39,7 +39,7 @@ services:
       DB_POSTGRESDB_PORT: 5432
       DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-nordbrew}
       DB_POSTGRESDB_USER: ${POSTGRES_USER:-nordbrew}
-      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-REDACTED_LOCAL_PASSWORD}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
       DB_POSTGRESDB_SCHEMA: n8n
       N8N_HOST: localhost
       N8N_PORT: 5678
@@ -48,24 +48,19 @@ services:
       WEBHOOK_URL: http://localhost:${N8N_HOST_PORT:-4269}/
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-REDACTED_N8N_ENCRYPTION_KEY}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run ./scripts/bootstrap-local-demo.sh first}
       N8N_MCP_MANAGED_BY_ENV: ${N8N_MCP_MANAGED_BY_ENV:-true}
-      N8N_MCP_ACCESS_ENABLED: ${N8N_MCP_ACCESS_ENABLED:-true}
+      N8N_MCP_ACCESS_ENABLED: ${N8N_MCP_ACCESS_ENABLED:-false}
       # Ollama laeuft auf dem Host, nicht im Container (docs/ollama-setup.md).
       # Beide Werte liest der Triage-Workflow aus der Umgebung, damit der
       # Modellname auf einem anderen Rechner ohne Eingriff am Workflow
       # geaendert werden kann.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e4b}
-      # Ohne diese Zeile verweigert n8n jeden Zugriff auf Umgebungsvariablen in
-      # Ausdruecken, auch auf die beiden darueber. Die Einstellung gilt fuer
-      # alle Variablen dieses Containers, also auch fuer das Datenbankkennwort
-      # und den Verschluesselungsschluessel: Jeder Ausdruck in jedem Workflow
-      # kann sie lesen. Entscheidung von Ronny am 30. November 2026 fuer die
-      # lokale Demo; n8n hoert nur auf 127.0.0.1, und die Werte der .env sind
-      # Entwicklungswerte. Fuer einen echten Betrieb gehoert das wieder auf
-      # "true" und der Modellname in eine Konfigurationstabelle.
-      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Workflows im lokalen Demo-Pfad verwenden keine Geheimnisse aus $env.
+      # Das verhindert, dass ein importierter Code-/Expressions-Knoten alle
+      # Container-Umgebungsvariablen lesen kann.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
       N8N_OFFER_APPROVAL_REQUIRED_URL: ${N8N_OFFER_APPROVAL_REQUIRED_URL:-http://n8n:5678/webhook/nordbrew/offer-approval-required}
       NORDBREW_OWNER_ALIAS_MAP: "${NORDBREW_OWNER_ALIAS_MAP:-{}}"
       NORDBREW_APPROVAL_ROLE_IDS: "${NORDBREW_APPROVAL_ROLE_IDS:-{}}"
@@ -75,9 +70,6 @@ services:
       NORDBREW_SALES_MAILBOX: ${NORDBREW_SALES_MAILBOX:-vertrieb@nordbrew.example}
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
-      NORDBREW_LOCAL_PROVIDER_URL: ${NORDBREW_LOCAL_PROVIDER_URL:-http://local-provider:8090/v1/knowledge/query}
-      NORDBREW_LOCAL_CONTRACT_URL: ${NORDBREW_LOCAL_CONTRACT_URL:-http://local-provider:8090/v1/contracts/create}
-      NORDBREW_LOCAL_OFFER_URL: ${NORDBREW_LOCAL_OFFER_URL:-http://local-provider:8090/v1/offers/action}
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:
@@ -101,7 +93,7 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
       POSTGRES_USER: ${POSTGRES_USER:-nordbrew}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-REDACTED_LOCAL_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
       MAILPIT_HOST: mailpit
       MAILPIT_PORT: 1025
     ports:
@@ -110,7 +102,7 @@ services:
       - nordbrew-local-data:/app/data
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: ${MAILPIT_IMAGE:-axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
@@ -129,52 +121,6 @@ services:
       NORDBREW_PUBLIC_KNOWLEDGE_URL: ${NORDBREW_PUBLIC_KNOWLEDGE_URL:-http://local-provider:8090/v1/knowledge/query}
     ports:
       - "127.0.0.1:${WEBSITE_PORT:-3000}:3000"
-
-  mattermost-db:
-    profiles: ["mattermost"]
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: mattermost
-      POSTGRES_USER: mmuser
-      POSTGRES_PASSWORD: ${MATTERMOST_DB_PASSWORD:-REDACTED_MATTERMOST_DB_PASSWORD}
-    volumes:
-      - mattermost-postgres:/var/lib/postgresql/data
-
-  mattermost:
-    profiles: ["mattermost"]
-    image: mattermost/mattermost-team-edition:latest
-    restart: unless-stopped
-    depends_on:
-      - mattermost-db
-    environment:
-      MM_SQLSETTINGS_DRIVERNAME: postgres
-      MM_SQLSETTINGS_DATASOURCE: postgres://mmuser:${MATTERMOST_DB_PASSWORD:-REDACTED_MATTERMOST_DB_PASSWORD}@mattermost-db:5432/mattermost?sslmode=disable&connect_timeout=10
-      MM_SERVICESETTINGS_SITEURL: http://localhost:${MATTERMOST_PORT:-8065}
-    ports:
-      - "127.0.0.1:${MATTERMOST_PORT:-8065}:8065"
-    volumes:
-      - mattermost-config:/mattermost/config
-      - mattermost-data:/mattermost/data
-      - mattermost-logs:/mattermost/logs
-      - mattermost-plugins:/mattermost/plugins
-      - mattermost-client-plugins:/mattermost/client/plugins
-
-  mattermost-adapter:
-    profiles: ["mattermost"]
-    build:
-      context: ./backend/mattermost
-    restart: unless-stopped
-    depends_on:
-      - n8n
-      - mattermost
-    environment:
-      PORT: 8091
-      N8N_CHAT_URL: ${MATTERMOST_N8N_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat-local/}
-      N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:-REDACTED_LOCAL_SECRET}
-      MATTERMOST_ROLE_MAP: ${MATTERMOST_ROLE_MAP:-sales=sales,teamlead_sales=teamlead_sales,ceo=ceo}
-    ports:
-      - "127.0.0.1:${MATTERMOST_ADAPTER_PORT:-8091}:8091"
 
   discord-adapter:
     profiles: ["discord"]
@@ -197,15 +143,9 @@ services:
       N8N_SALES_URL: ${DISCORD_N8N_SALES_URL:-http://n8n:5678/webhook/nordbrew/sales-process}
       N8N_OFFER_APPROVAL_URL: ${DISCORD_N8N_OFFER_APPROVAL_URL:-http://n8n:5678/webhook/nordbrew/offer-approval}
       N8N_OFFER_REVISE_URL: ${DISCORD_N8N_OFFER_REVISE_URL:-http://n8n:5678/webhook/nordbrew/offer-revise}
-      N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:-REDACTED_LOCAL_SECRET}
+      N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:?Run ./scripts/bootstrap-local-demo.sh first}
 
 volumes:
   nordbrew-postgres:
   nordbrew-n8n:
   nordbrew-local-data:
-  mattermost-postgres:
-  mattermost-config:
-  mattermost-data:
-  mattermost-logs:
-  mattermost-plugins:
-  mattermost-client-plugins:
