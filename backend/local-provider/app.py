@@ -1142,6 +1142,88 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
+def handle_sites(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Legt weitere Standorte zu einem bestehenden Kunden an.
+
+    Die Lead-Qualifizierung liest sie von der Firmenwebsite. Die Nummern
+    vergibt der Provider, nicht der Workflow: der hatte sie aus der Nummer des
+    Hauptstandorts hochgezaehlt und haette eine fremde Nummer treffen koennen.
+    """
+    eltern_id = str(body.get("account_id") or "").strip()
+    standorte = body.get("standorte")
+    if not eltern_id:
+        return 422, {"status": "invalid", "reason": "account_id fehlt."}
+    if not isinstance(standorte, list) or not standorte:
+        return 422, {"status": "invalid", "reason": "standorte fehlt oder ist leer."}
+    if len(standorte) > 10:
+        return 422, {"status": "invalid", "reason": "Mehr als zehn Standorte auf einmal."}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtext('nordbrew.lead.intake'))")
+                cursor.execute(
+                    "SELECT account_id, parent_account_id, customer_id, company, status, owner,"
+                    " industry, compliance_status, first_contact_date"
+                    " FROM crm.accounts WHERE account_id = %s",
+                    (eltern_id,),
+                )
+                eltern = cursor.fetchone()
+                if not eltern:
+                    return 422, {"status": "invalid", "reason": f"Standort {eltern_id} ist unbekannt."}
+
+                # Der Parent ist immer der Hauptstandort, nie ein Nebenstandort:
+                # sonst entstuende eine Kette statt einer flachen Zuordnung.
+                parent_id = str(eltern["parent_account_id"] or eltern["account_id"])
+                heute = datetime.now(timezone.utc).date()
+                angelegt = []
+                for eintrag in standorte:
+                    if not isinstance(eintrag, dict):
+                        continue
+                    ort = str(eintrag.get("ort") or "").strip()
+                    if not ort:
+                        continue
+                    account_id = lead_next_id(cursor, "accounts", "account_id", "AC")
+                    bezeichnung = str(eintrag.get("bezeichnung") or ort).strip()
+                    plz = str(eintrag.get("plz") or "").strip()
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.accounts
+                            (account_id, parent_account_id, customer_id, company, status, owner,
+                             street, postal_code, city, country, industry, source,
+                             first_contact_date, last_activity_date, compliance_status, notes)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Lead-Qualifizierung',
+                                %s, %s, %s, %s)
+                        """,
+                        (account_id, parent_id, eltern["customer_id"],
+                         f"{eltern['company']} – Standort {bezeichnung}",
+                         eltern["status"], eltern["owner"],
+                         str(eintrag.get("strasse") or "").strip() or None,
+                         plz if plz.isdigit() and len(plz) == 5 else None,
+                         ort, "DE" if plz.isdigit() and len(plz) == 5 else None,
+                         eltern["industry"], eltern["first_contact_date"], heute,
+                         eltern["compliance_status"],
+                         str(eintrag.get("notiz") or "").strip() or None),
+                    )
+                    angelegt.append({"account_id": account_id, "ort": ort,
+                                     "bezeichnung": bezeichnung,
+                                     "strasse": str(eintrag.get("strasse") or "").strip(),
+                                     "plz": plz})
+            connection.commit()
+
+        return 201, {"status": "created", "parent_account_id": parent_id,
+                     "customer_id": str(eltern["customer_id"]),
+                     "anzahl": len(angelegt), "standorte": angelegt,
+                     "updated_at": now()}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         print(f"local-provider: {fmt % args}", flush=True)
@@ -1194,6 +1276,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(status, result)
         elif self.path == "/v1/leads/intake":
             status, result = handle_lead(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/accounts/sites":
+            status, result = handle_sites(body)
             self.send_json(status, result)
         elif self.path == "/v1/contracts/create":
             status, result = handle_contract(body)
