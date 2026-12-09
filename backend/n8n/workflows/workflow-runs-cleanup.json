@@ -1,0 +1,67 @@
+{
+  "id": "nordbrew-workflow-runs-cleanup-v1",
+  "name": "NordBrew · Workflow-Läufe aufräumen v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "workflow-runs-cleanup-schedule",
+      "name": "Täglich um 03:15",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM governance.workflow_runs WHERE started_at IS NOT NULL AND started_at < now() - make_interval(days => $1::integer) RETURNING execution_id;",
+        "options": {
+          "queryReplacement": "={{ [Math.max(1, Number($env.NORDBREW_WORKFLOW_RUN_RETENTION_DAYS || 90))] }}"
+        }
+      },
+      "id": "workflow-runs-cleanup-delete",
+      "name": "Alte Läufe löschen",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Täglich um 03:15": {
+      "main": [
+        [
+          {
+            "node": "Alte Läufe löschen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
