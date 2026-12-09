@@ -109,12 +109,21 @@ export async function PATCH(request: Request, context: Context) {
   const values = body?.values;
   if (!values || typeof values !== "object") return fail("Keine Werte übergeben.", 400);
 
+  // The mass edit offers a deliberately narrow set of fields; editing one
+  // record opens the full set. Both are whitelists from lib/entities.
+  const single = body?.scope === "detail";
+  if (single && ids.length !== 1) return fail("Einzelbearbeitung erwartet genau eine Zeile.", 400);
+  const allowed: Field[] = single ? entity.detail : entity.edit;
+
   const assignments: string[] = [];
   const parameters: unknown[] = [];
   try {
-    for (const field of entity.edit) {
+    for (const field of allowed) {
       if (!(field.name in (values as Record<string, unknown>))) continue;
       const value = coerce(field, (values as Record<string, unknown>)[field.name]);
+      // Editing one record sends every field, so an emptied required field
+      // would reach a NOT NULL column as null.
+      if (field.required && value === null) return fail(`${field.label} darf nicht leer sein.`, 422);
       parameters.push(value);
       assignments.push(`${field.name} = $${parameters.length}`);
     }

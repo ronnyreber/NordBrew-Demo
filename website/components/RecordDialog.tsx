@@ -3,25 +3,66 @@
 import { useEffect, useState } from "react";
 import type { Field } from "@/lib/entities";
 
+export type DialogMode = "create" | "edit" | "detail";
+
 type Props = {
   title: string;
   intro: string;
   fields: Field[];
   submitLabel: string;
-  /** "create" fills an empty row, "edit" leaves untouched fields alone. */
-  mode: "create" | "edit";
+  /**
+   * create - a blank form for a new row,
+   * edit   - blank, and only filled fields are applied to many rows,
+   * detail - prefilled with the record, and every field is sent, so
+   *          clearing one really clears the column.
+   */
+  mode: DialogMode;
+  /** Current values, for mode "detail". */
+  initial?: Record<string, unknown>;
   busy: boolean;
+  /** Why the last attempt failed; shown inside the dialog. */
+  error?: string | null;
   onClose: () => void;
   onSubmit: (values: Record<string, unknown>) => void | Promise<void>;
 };
 
-/**
- * One dialog for both "Neu" and "Bearbeiten". Fields left empty are left out
- * of the result, so the mass edit only touches what was actually filled in.
- */
-export function RecordDialog({ title, intro, fields, submitLabel, mode, busy, onClose, onSubmit }: Props) {
-  const blank = mode === "create" ? "— bitte wählen —" : "— unverändert —";
-  const [values, setValues] = useState<Record<string, string>>({});
+/** Turns a value from the database into what the form control expects. */
+function asInput(value: unknown, field: Field): string {
+  if (value === null || value === undefined) return "";
+  if (field.kind === "boolean") return value ? "true" : "false";
+  if (field.kind === "date") {
+    const date = value instanceof Date ? value : new Date(String(value));
+    if (Number.isNaN(date.getTime())) return "";
+    // Built from the local parts, because toISOString would shift the day
+    // backwards for anyone east of Greenwich.
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+      date.getDate(),
+    ).padStart(2, "0")}`;
+  }
+  return String(value);
+}
+
+export function RecordDialog({
+  title,
+  intro,
+  fields,
+  submitLabel,
+  mode,
+  initial,
+  busy,
+  error,
+  onClose,
+  onSubmit,
+}: Props) {
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    if (mode !== "detail" || !initial) return {};
+    return Object.fromEntries(
+      fields.map((field) => [field.name, asInput(initial[field.name], field)]),
+    );
+  });
+
+  const blank =
+    mode === "create" ? "— bitte wählen —" : mode === "edit" ? "— unverändert —" : "— leer —";
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -37,13 +78,15 @@ export function RecordDialog({ title, intro, fields, submitLabel, mode, busy, on
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const filled: Record<string, unknown> = {};
+    const result: Record<string, unknown> = {};
     for (const field of fields) {
       const value = values[field.name];
-      if (value === undefined || value === "") continue;
-      filled[field.name] = value;
+      // Only "detail" sends empty fields, because only there does an empty
+      // field mean "clear this" rather than "leave it alone".
+      if (mode !== "detail" && (value === undefined || value === "")) continue;
+      result[field.name] = value ?? "";
     }
-    void onSubmit(filled);
+    void onSubmit(result);
   }
 
   return (
@@ -55,6 +98,7 @@ export function RecordDialog({ title, intro, fields, submitLabel, mode, busy, on
         <div className="dialog__felder">
           {fields.map((field) => {
             const id = `feld-${field.name}`;
+            const value = values[field.name] ?? "";
             return (
               <label key={field.name} className="feld" htmlFor={id}>
                 <span className="feld__beschriftung">
@@ -66,7 +110,7 @@ export function RecordDialog({ title, intro, fields, submitLabel, mode, busy, on
                   <select
                     id={id}
                     className="feld__eingabe"
-                    value={values[field.name] ?? ""}
+                    value={value}
                     onChange={(event) => set(field.name, event.target.value)}
                   >
                     <option value="">{blank}</option>
@@ -80,20 +124,30 @@ export function RecordDialog({ title, intro, fields, submitLabel, mode, busy, on
                   <select
                     id={id}
                     className="feld__eingabe"
-                    value={values[field.name] ?? ""}
+                    value={value}
                     onChange={(event) => set(field.name, event.target.value)}
                   >
                     <option value="">{blank}</option>
                     <option value="true">ja</option>
                     <option value="false">nein</option>
                   </select>
+                ) : field.kind === "longtext" ? (
+                  <textarea
+                    id={id}
+                    className="feld__eingabe feld__eingabe--lang"
+                    rows={3}
+                    value={value}
+                    onChange={(event) => set(field.name, event.target.value)}
+                  />
                 ) : (
                   <input
                     id={id}
                     className="feld__eingabe"
-                    type={field.kind === "date" ? "date" : field.kind === "number" ? "number" : "text"}
+                    type={
+                      field.kind === "date" ? "date" : field.kind === "number" ? "number" : "text"
+                    }
                     step={field.kind === "number" ? "any" : undefined}
-                    value={values[field.name] ?? ""}
+                    value={value}
                     onChange={(event) => set(field.name, event.target.value)}
                   />
                 )}
@@ -103,6 +157,8 @@ export function RecordDialog({ title, intro, fields, submitLabel, mode, busy, on
             );
           })}
         </div>
+
+        {error ? <p className="meldung meldung--fehler">{error}</p> : null}
 
         <div className="dialog__knoepfe">
           <button

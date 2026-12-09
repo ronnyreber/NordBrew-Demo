@@ -1536,3 +1536,25 @@ a:focus-visible {
 .tabelle a:hover {
   text-decoration: underline;
 }
+
+/* Bearbeiten in der Detailansicht */
+
+.seitenkopf--mit-aktionen {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.satzaktionen {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.feld__eingabe--lang {
+  resize: vertical;
+  min-height: 64px;
+  line-height: 1.5;
+}
