@@ -1464,3 +1464,75 @@ a:focus-visible {
 .tabelle__kennung .spalte {
   text-align: inherit;
 }
+
+/* Detailansicht eines Datensatzes */
+
+.zurueck {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.zurueck a {
+  color: var(--text-leise);
+  text-decoration: none;
+}
+
+.zurueck a:hover {
+  color: var(--rost);
+}
+
+.tafel__titel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+}
+
+.tafel__titelzahl {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.stammdaten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 24px;
+  margin: 0;
+}
+
+.stammdaten__paar {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.stammdaten__paar dt {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+}
+
+.stammdaten__paar dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stammdaten__paar dd.tabelle__zahl {
+  text-align: left;
+}
+
+.tabelle a {
+  color: var(--rost);
+  text-decoration: none;
+}
+
+.tabelle a:hover {
+  text-decoration: underline;
+}

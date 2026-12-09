@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RecordDialog } from "./RecordDialog";
@@ -275,7 +276,13 @@ export function ListTable({
                   </td>
                   {columns.map((column) => (
                     <td key={column.key} className={cellClass(column.kind)}>
-                      {cell(row[column.key], column.kind)}
+                      {column.key === entity.key ? (
+                        <Link href={`/${entityKey}/${encodeURIComponent(id)}`}>
+                          {cell(row[column.key], column.kind)}
+                        </Link>
+                      ) : (
+                        cell(row[column.key], column.kind)
+                      )}
                     </td>
                   ))}
                 </tr>
