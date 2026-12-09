@@ -32,7 +32,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version'
 ollama pull gemma4:e4b
 ```
 
-Ein Modell genügt: `gemma4:e4b`, die kleinste Variante der Reihe, rund 6 GB. Es steht in der `.env` als `OLLAMA_MODEL` und ist seit dem 27. November 2026 der Standard. Dass es die kleinste ist, ist kein Zugeständnis, sondern das Ergebnis des Vergleichs unten.
+Ein Modell genügt: `gemma4:e4b`, die kleinste Variante der Reihe, rund 6 GB. Es steht seit dem 9. Dezember 2026 fest in den Workflows `lead-intake` und `sales-triage` und ist seit dem 27. November 2026 der Standard. Dass es die kleinste ist, ist kein Zugeständnis, sondern das Ergebnis des Vergleichs unten.
 
 ## Vergleich vom 27. November 2026
 
@@ -53,14 +53,14 @@ Zwei Befunde mit Folgen für den Workflow:
 - **Der Denkmodus ist standardmäßig an.** Ohne `think: false` erzeugten die Modelle 691 bis 1457 Token statt rund 80, und ein Durchlauf dauerte 73 bis 146 Sekunden statt einer Sekunde. Der Denktext erscheint dabei nicht in `response`, kostet aber die gesamte Zeit. Der Aufruf muss den Denkmodus also ausdrücklich abschalten.
 - **Warm oder kalt entscheidet mehr als die Modellgröße.** Im warmen Zustand liegen alle drei bei 0,6 bis 0,7 Sekunden, der Unterschied zwischen ihnen ist belanglos. Entscheidend ist das Laden: Ollama entlädt ein Modell standardmäßig nach fünf Minuten Leerlauf, die Triage läuft aber nur alle zehn Minuten. Ohne Gegenmaßnahme wäre das Modell also bei jedem Lauf kalt, deshalb setzt der Aufruf `keep_alive` auf 30 Minuten — oder die 11 bis 21 Sekunden sind als gelegentlicher Aufschlag einzuplanen.
 
-Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits vollständig. Es ist deshalb der Standard — die Demo läuft so auch auf einem Rechner ohne starke Grafikkarte, und das ist für eine Vorführung mehr wert als eine Reserve, die hier niemand braucht. Sollte UC-07 mit echten Fakten mehr Urteilsvermögen verlangen, wird eine größere Variante gezogen und über `OLLAMA_MODEL` zugeschaltet, ohne den Workflow zu ändern.
+Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits vollständig. Es ist deshalb der Standard — die Demo läuft so auch auf einem Rechner ohne starke Grafikkarte, und das ist für eine Vorführung mehr wert als eine Reserve, die hier niemand braucht. Sollte UC-07 mit echten Fakten mehr Urteilsvermögen verlangen, wird eine größere Variante gezogen und der Modellname in den beiden Workflows geändert. Über eine Umgebungsvariable geht das nicht mehr: n8n blockiert den Zugriff auf `$env` in Ausdrücken.
 
 ## Zugriff aus n8n
 
-Der Container erreicht den Host unter `host.docker.internal`. Die Basis-URL steht als `OLLAMA_BASE_URL` in der `.env`:
+Der Container erreicht den Host unter `host.docker.internal`. Die Basis-URL steht fest in den beiden Workflows:
 
 ```
-OLLAMA_BASE_URL=http://host.docker.internal:11434
+http://host.docker.internal:11434/api/generate
 ```
 
 Prüfen lässt sich das von innen:

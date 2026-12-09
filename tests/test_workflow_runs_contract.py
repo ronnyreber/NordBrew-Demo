@@ -30,9 +30,9 @@ cleanup_names = {node["name"] for node in cleanup["nodes"]}
 assert {"Täglich um 03:15", "Alte Läufe löschen"} <= cleanup_names
 cleanup_query = next(node for node in cleanup["nodes"] if node["name"] == "Alte Läufe löschen")["parameters"]["query"]
 assert "DELETE FROM governance.workflow_runs" in cleanup_query
-assert "NORDBREW_WORKFLOW_RUN_RETENTION_DAYS" in json.dumps(cleanup)
-assert "NORDBREW_FAILURE_ESCALATION_ROLE_ID" in compose
-assert "NORDBREW_FAILURE_ESCALATION_ROLE_ID" in env_example
+# Die Aufbewahrungsfrist steht fest im Workflow statt in einer Variablen.
+assert "Math.max(1, 90)" in json.dumps(cleanup)
+assert "$env" not in json.dumps(cleanup)
 
 angebot = json.loads((ROOT / "backend/n8n/workflows/angebot-erstellen.json").read_text())
 trigger = next(node for node in angebot["nodes"] if node["type"] == "n8n-nodes-base.googleSheetsTrigger")
