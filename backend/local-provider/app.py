@@ -1,0 +1,963 @@
+#!/usr/bin/env python3
+"""Small deterministic local provider for the self-contained NordBrew demo.
+
+It deliberately has no framework dependency. n8n remains the API/workflow
+boundary; this service owns only local demo data, documents and drafts.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import smtplib
+import subprocess
+import sys
+import time
+import uuid
+import zipfile
+from datetime import datetime, timezone
+from decimal import Decimal
+from email.message import EmailMessage
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import unquote
+
+
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("NORDBREW_DATA_DIR", ROOT / "data"))
+DOC_DIR = Path(os.environ.get("NORDBREW_DOCUMENT_DIR", DATA_DIR / "documents"))
+MAIL_DIR = Path(os.environ.get("NORDBREW_MAIL_DIR", DATA_DIR / "mail"))
+FIXTURE_DIR = ROOT / "fixtures" if (ROOT / "fixtures").exists() else ROOT / "data"
+CATALOG_PATH = Path(os.environ.get("NORDBREW_CATALOG_PATH", FIXTURE_DIR / "catalog.json"))
+SNAPSHOT_FILES = [
+    FIXTURE_DIR / "google-snapshot-sales.json",
+    FIXTURE_DIR / "google-snapshot-contracts.json",
+    FIXTURE_DIR / "google-snapshot-operations.json",
+]
+PORT = int(os.environ.get("PORT", "8090"))
+DB_HOST = os.environ.get("POSTGRES_HOST", "postgres")
+DB_PORT = int(os.environ.get("POSTGRES_PORT", "5432"))
+DB_NAME = os.environ.get("POSTGRES_DB", "nordbrew")
+DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
+DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "REDACTED_LOCAL_PASSWORD")
+
+ROLES = {"sales", "teamlead_sales", "ceo"}
+ROLE_LABELS = {"sales": "Sales", "teamlead_sales": "Team Lead Sales", "ceo": "Geschäftsführung"}
+DEMO_USERS = {
+    "sales-01": {"fixture_key": "sales-01", "display_name": "Demo Sales", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
+    "sales-lead-01": {"fixture_key": "sales-lead-01", "display_name": "Demo Teamleitung Sales", "role_key": "teamlead_sales", "role_label": "Teamleitung Sales", "department": "Sales"},
+    "ceo-01": {"fixture_key": "ceo-01", "display_name": "Demo Geschäftsführung", "role_key": "ceo", "role_label": "Geschäftsführung", "department": "Management"},
+}
+SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect_normalized_database():
+    """Wait for the initialized Postgres schema before seeding the local demo."""
+    import psycopg
+
+    last_error: Exception | None = None
+    for _ in range(60):
+        try:
+            connection = psycopg.connect(
+                host=DB_HOST,
+                port=DB_PORT,
+                dbname=DB_NAME,
+                user=DB_USER,
+                password=DB_PASSWORD,
+                connect_timeout=2,
+            )
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT to_regclass('crm.accounts'), to_regclass('crm.import_runs')")
+                accounts_table, import_runs_table = cursor.fetchone()
+            if accounts_table and import_runs_table:
+                return connection
+            connection.close()
+        except Exception as error:
+            last_error = error
+        time.sleep(1)
+    raise RuntimeError(f"Postgres normalized schema did not become ready: {last_error}")
+
+
+def read_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def catalog_rows_from_file() -> list[dict[str, Any]]:
+    catalog = read_json(CATALOG_PATH, {})
+    rows: list[dict[str, Any]] = []
+    for row in catalog.get("machines", []):
+        rows.append({
+            "product_id": row.get("productId"), "name": row.get("name"), "category": "Vollautomat",
+            "summary": row.get("summary"), "people_from": row.get("peopleFrom"), "people_to": row.get("peopleTo"),
+            "purchase_price": row.get("purchasePrice"), "rental_price": row.get("rentPerMonth"),
+            "availability": "auf Anfrage",
+        })
+    for row in catalog.get("beans", []):
+        rows.append({"product_id": row.get("productId"), "name": row.get("name"), "category": "Bohnen",
+                     "summary": row.get("taste"), "purchase_price": row.get("pricePerPack"),
+                     "unit": row.get("unit"), "availability": "auf Anfrage"})
+    for row in catalog.get("accessories", []):
+        rows.append({"product_id": row.get("productId"), "name": row.get("name"), "category": "Zubehör",
+                     "summary": row.get("unit"), "purchase_price": row.get("price"),
+                     "unit": row.get("unit"), "availability": "auf Anfrage"})
+    service = catalog.get("serviceContract")
+    if service:
+        rows.append({"product_id": service.get("productId"), "name": service.get("name"), "category": "Service",
+                     "summary": service.get("scope"), "rental_price": service.get("pricePerMachineAndMonth"),
+                     "unit": "pro Maschine und Monat", "availability": "auf Anfrage"})
+    return rows
+
+
+NORMALIZED_QUERIES = {
+    "product_catalog": """
+        SELECT product_id, name, category, summary, people_from, people_to,
+               purchase_price, rental_price, availability, unit,
+               tax_rate_percent, active
+        FROM crm.products
+        WHERE active = TRUE
+        ORDER BY product_id
+    """,
+    "opportunities": """
+        SELECT opportunity_id, customer_id, account_id, title, phase, owner,
+               status, notes, expected_value
+        FROM crm.opportunities ORDER BY opportunity_id
+    """,
+    "offers": """
+        SELECT offer_id AS reference, opportunity_id, customer_id, account_id,
+               title, status, revision, owner, approval_status,
+               approved_by, approved_at, approval_note, discount_percent,
+               discount_rule, document_link, pdf_link
+        FROM crm.offers ORDER BY offer_id, revision
+    """,
+    "customers": """
+        SELECT customer_id, company, status, owner, notes
+        FROM crm.customers ORDER BY customer_id
+    """,
+    "purchasing": """
+        SELECT supplier_id, name AS supplier, status, lead_time_days
+        FROM crm.suppliers ORDER BY supplier_id
+    """,
+    "inventory": """
+        SELECT product_id, stock, reorder_level, reorder_quantity
+        FROM crm.inventory ORDER BY product_id
+    """,
+    "orders": """
+        SELECT order_id, customer_id, account_id, status, owner, net_total,
+               discount_percent
+        FROM crm.orders ORDER BY order_id
+    """,
+    "tickets": """
+        SELECT ticket_id, customer_id, account_id, contact_id, contract_id,
+               title, status, priority, owner
+        FROM crm.tickets ORDER BY ticket_id
+    """,
+    "contracts": """
+        SELECT contract_id AS reference, revision, customer_id, account_id,
+               status, maintenance_next, owner, document_link, pdf_link
+        FROM crm.contracts ORDER BY contract_id, revision
+    """,
+    "templates": """
+        SELECT template_id, kind, name, format, status, source_path, version
+        FROM crm.templates ORDER BY template_id
+    """,
+}
+
+
+def normalized_rows(kind: str) -> list[dict[str, Any]]:
+    statement = NORMALIZED_QUERIES.get(kind)
+    if not statement:
+        return []
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=2,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(statement)
+                def json_value(value: Any) -> Any:
+                    if isinstance(value, Decimal):
+                        return float(value)
+                    if hasattr(value, "isoformat"):
+                        return value.isoformat()
+                    return value
+
+                return [{key: json_value(value) for key, value in dict(row).items()}
+                        for row in cursor.fetchall()]
+    except Exception:
+        return []
+
+
+def db_rows(kind: str) -> list[dict[str, Any]]:
+    normalized = normalized_rows(kind)
+    if normalized:
+        return normalized
+    try:
+        import psycopg
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, password=DB_PASSWORD, connect_timeout=2) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT payload FROM local_knowledge_records WHERE kind = %s ORDER BY record_key", (kind,))
+                return [row[0] for row in cursor.fetchall()]
+    except Exception:
+        return []
+
+
+def catalog_rows() -> list[dict[str, Any]]:
+    return db_rows("product_catalog") or catalog_rows_from_file()
+
+
+def fixture_records() -> dict[str, list[dict[str, Any]]]:
+    local = read_json(FIXTURE_DIR / "records.json", {})
+    for kind in local:
+        local[kind] = db_rows(kind) or local.get(kind, [])
+    return local
+
+
+def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dict[str, list[dict[str, Any]]]) -> bool:
+    """Upsert the local fixture envelope into the normalized local model.
+
+    The function is deliberately a no-op when the migration is not present so
+    older named volumes remain usable until bootstrap-phase1.sh is run.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT to_regclass('crm.products')")
+        if cursor.fetchone()[0] is None:
+            return False
+        cursor.execute("SELECT EXISTS (SELECT 1 FROM crm.import_runs WHERE mode = 'connector_export')")
+        if cursor.fetchone()[0]:
+            return True
+
+        for row in catalog:
+            product_id = row.get("product_id")
+            if not product_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.products
+                    (product_id, name, category, summary, people_from, people_to,
+                     purchase_price, rental_price, availability, unit, active)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                ON CONFLICT (product_id) DO UPDATE SET
+                    name = EXCLUDED.name, category = EXCLUDED.category,
+                    summary = EXCLUDED.summary, people_from = EXCLUDED.people_from,
+                    people_to = EXCLUDED.people_to, purchase_price = EXCLUDED.purchase_price,
+                    rental_price = EXCLUDED.rental_price, availability = EXCLUDED.availability,
+                    unit = EXCLUDED.unit, active = TRUE, updated_at = now()
+                """,
+                (product_id, row.get("name") or product_id, row.get("category") or "unbekannt",
+                 row.get("summary"), row.get("people_from"), row.get("people_to"),
+                 row.get("purchase_price"), row.get("rental_price"), row.get("availability"),
+                 row.get("unit")),
+            )
+
+        for row in records.get("customers", []):
+            customer_id = row.get("customer_id")
+            if not customer_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.customers (customer_id, company, status, owner)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (customer_id) DO UPDATE SET
+                    company = EXCLUDED.company, status = EXCLUDED.status,
+                    owner = EXCLUDED.owner, updated_at = now()
+                """,
+                (customer_id, row.get("company") or customer_id, row.get("status") or "aktiv", row.get("owner")),
+            )
+
+        for row in records.get("suppliers", records.get("purchasing", [])):
+            supplier_id = row.get("supplier_id")
+            if not supplier_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.suppliers (supplier_id, name, status, lead_time_days)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (supplier_id) DO UPDATE SET
+                    name = EXCLUDED.name, status = EXCLUDED.status,
+                    lead_time_days = EXCLUDED.lead_time_days, updated_at = now()
+                """,
+                (supplier_id, row.get("supplier") or row.get("name") or supplier_id,
+                 row.get("status") or "aktiv", row.get("lead_time_days")),
+            )
+
+        for row in records.get("opportunities", []):
+            opportunity_id = row.get("opportunity_id")
+            if not opportunity_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.opportunities
+                    (opportunity_id, customer_id, account_id, title, phase, status, owner, notes)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (opportunity_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id, account_id = EXCLUDED.account_id,
+                    title = EXCLUDED.title, phase = EXCLUDED.phase, status = EXCLUDED.status,
+                    owner = EXCLUDED.owner, notes = EXCLUDED.notes, updated_at = now()
+                """,
+                (opportunity_id, row.get("customer_id"), row.get("account_id"),
+                 row.get("title") or opportunity_id, row.get("phase") or "Qualifizierung",
+                 row.get("status") or "offen", row.get("owner"), row.get("notes")),
+            )
+
+        for row in records.get("offers", []):
+            offer_id = row.get("reference") or row.get("offer_id")
+            if not offer_id:
+                continue
+            revision = int(row.get("revision") or 1)
+            cursor.execute(
+                """
+                INSERT INTO crm.offers
+                    (offer_id, revision, opportunity_id, customer_id, account_id, title,
+                     status, owner, pdf_link, approval_status)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (offer_id, revision) DO UPDATE SET
+                    opportunity_id = EXCLUDED.opportunity_id, customer_id = EXCLUDED.customer_id,
+                    account_id = EXCLUDED.account_id, title = EXCLUDED.title,
+                    status = EXCLUDED.status, owner = EXCLUDED.owner,
+                    pdf_link = EXCLUDED.pdf_link, approval_status = EXCLUDED.approval_status,
+                    updated_at = now()
+                """,
+                (offer_id, revision, row.get("opportunity_id"), row.get("customer_id"),
+                 row.get("account_id"), row.get("title") or offer_id, row.get("status") or "Entwurf",
+                 row.get("owner"), row.get("pdf_link"), row.get("approval_status")),
+            )
+
+        for row in records.get("contracts", []):
+            contract_id = row.get("reference") or row.get("contract_id")
+            customer_id = row.get("customer_id")
+            if not contract_id or not customer_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.contracts
+                    (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
+                     status, owner, maintenance_next, document_link, pdf_link)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (contract_id) DO UPDATE SET
+                    revision = EXCLUDED.revision, offer_id = EXCLUDED.offer_id,
+                    offer_revision = EXCLUDED.offer_revision, customer_id = EXCLUDED.customer_id,
+                    account_id = EXCLUDED.account_id, status = EXCLUDED.status,
+                    owner = EXCLUDED.owner, maintenance_next = EXCLUDED.maintenance_next,
+                    document_link = EXCLUDED.document_link, pdf_link = EXCLUDED.pdf_link,
+                    updated_at = now()
+                """,
+                (contract_id, int(row.get("revision") or 1), row.get("offer_id"),
+                 row.get("offer_revision"), customer_id, row.get("account_id"),
+                 row.get("status") or "Entwurf", row.get("owner"), row.get("maintenance_next"),
+                 f"/v1/documents/{contract_id}.docx", f"/v1/documents/{contract_id}.pdf"),
+            )
+
+        for row in records.get("inventory", []):
+            product_id = row.get("product_id")
+            if not product_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.inventory (product_id, stock, reorder_level, reorder_quantity)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (product_id) DO UPDATE SET
+                    stock = EXCLUDED.stock, reorder_level = EXCLUDED.reorder_level,
+                    reorder_quantity = EXCLUDED.reorder_quantity, updated_at = now()
+                """,
+                (product_id, row.get("stock") or 0, row.get("reorder_level") or 0, row.get("reorder_quantity")),
+            )
+
+        for row in records.get("orders", []):
+            order_id = row.get("order_id")
+            if not order_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.orders (order_id, customer_id, account_id, status, owner)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (order_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id, account_id = EXCLUDED.account_id,
+                    status = EXCLUDED.status, owner = EXCLUDED.owner, updated_at = now()
+                """,
+                (order_id, row.get("customer_id"), row.get("account_id"),
+                 row.get("status") or "offen", row.get("owner")),
+            )
+
+        for row in records.get("tickets", []):
+            ticket_id = row.get("ticket_id")
+            if not ticket_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.tickets
+                    (ticket_id, customer_id, account_id, contact_id, contract_id, title, status, priority, owner)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (ticket_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id, account_id = EXCLUDED.account_id,
+                    contact_id = EXCLUDED.contact_id, contract_id = EXCLUDED.contract_id,
+                    title = EXCLUDED.title, status = EXCLUDED.status, priority = EXCLUDED.priority,
+                    owner = EXCLUDED.owner, updated_at = now()
+                """,
+                (ticket_id, row.get("customer_id"), row.get("account_id"), row.get("contact_id"),
+                 row.get("contract_id"), row.get("title") or ticket_id, row.get("status") or "offen",
+                 row.get("priority") or "normal", row.get("owner")),
+            )
+
+        for row in records.get("templates", []):
+            template_id = row.get("template_id")
+            if not template_id:
+                continue
+            cursor.execute(
+                """
+                INSERT INTO crm.templates (template_id, kind, name, format, status, source_path, version)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (template_id) DO UPDATE SET
+                    kind = EXCLUDED.kind, name = EXCLUDED.name, format = EXCLUDED.format,
+                    status = EXCLUDED.status, source_path = EXCLUDED.source_path,
+                    version = EXCLUDED.version, updated_at = now()
+                """,
+                (template_id, row.get("kind") or "offer", row.get("name") or template_id,
+                 row.get("format") or "unknown", row.get("status") or "aktiv",
+                 row.get("source_path"), row.get("version")),
+            )
+
+        counts = {kind: len(rows) for kind, rows in records.items()}
+        counts["product_catalog"] = len(catalog)
+        cursor.execute(
+            """
+            INSERT INTO crm.import_runs (source_name, source_version, mode, row_counts)
+            VALUES (%s, %s, 'fixture', %s::jsonb)
+            ON CONFLICT (source_name, source_version) DO UPDATE SET
+                imported_at = now(), row_counts = EXCLUDED.row_counts
+            """,
+            ("local-provider", "fixture-2026-12-09", json.dumps(counts)),
+        )
+    return True
+
+
+def principal_role(body: dict[str, Any]) -> str | None:
+    principal = body.get("principal") or {}
+    account_key = principal.get("fixture_user") or principal.get("external_user_id")
+    account = DEMO_USERS.get(str(account_key))
+    supplied_role = principal.get("role_key") or body.get("role_key")
+    if account and supplied_role and supplied_role != account["role_key"]:
+        return None
+    role = account["role_key"] if account else supplied_role
+    return role if role in ROLES else None
+
+
+def format_price(value: Any) -> str:
+    if value is None or value == "":
+        return "nicht angegeben"
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def answer_catalog(question: str) -> tuple[str, list[dict[str, Any]]]:
+    rows = catalog_rows()
+    match = re.search(r"(?:für|fuer|mit)\s+([0-9]+)(?:\s*(?:bis|[-–])\s*([0-9]+))?", question, re.I)
+    if match:
+        start, end = int(match.group(1)), int(match.group(2) or match.group(1))
+        rows = [r for r in rows if r.get("people_from") is not None and r.get("people_to") is not None
+                and r["people_from"] <= end and r["people_to"] >= start]
+        label = f" für {start} bis {end} Personen" if start != end else f" für {start} Personen"
+    else:
+        label = ""
+    if not rows:
+        return f"Im Produktkatalog wurden{label} keine passenden Produkte gefunden.", []
+    lines = []
+    for row in rows:
+        people = ""
+        if row.get("people_from") is not None and row.get("people_to") is not None:
+            people = f"{row['people_from']}–{row['people_to']} Personen; "
+        lines.append(f"{row.get('name')} ({row.get('product_id')}) – {people}Kauf {format_price(row.get('purchase_price'))}; Miete {format_price(row.get('rental_price'))}; Verfügbarkeit {format_price(row.get('availability'))}")
+    return f"Im Produktkatalog{label} gefunden:\n" + "\n".join(lines), rows
+
+
+def query(body: dict[str, Any]) -> dict[str, Any]:
+    question = str(body.get("question") or body.get("query", {}).get("text") or body.get("request", {}).get("text") or "").strip()
+    requested_sources = body.get("source_ids") or body.get("query", {}).get("source_ids")
+    source_ids = requested_sources or []
+    role = principal_role(body)
+    public = body.get("source") in {"website-public", "mattermost-public"} or body.get("public") is True
+    if not question:
+        return {"status": "denied", "answer": "Bitte stelle eine konkrete Frage.", "source_evidence": {"read_at": now()}}
+    if public and (SENSITIVE.search(question) or source_ids != ["product_catalog"]):
+        return {"status": "denied", "answer": "Im öffentlichen Chat sind nur generische Fragen zum Produktkatalog erlaubt.", "source_evidence": {"read_at": now()}}
+    if not public and role is None:
+        return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
+    if not source_ids:
+        source_ids = ["customer_database_sales"] if re.search(r"opportunit|pipeline|offen|angebot|vertr|pdf", question, re.I) else ["product_catalog"]
+    if source_ids == ["product_catalog"] or "produkt" in question.lower() or "katalog" in question.lower():
+        answer, rows = answer_catalog(question)
+        return {"status": "answered", "answer": answer, "records": rows, "role_key": role or "public",
+                "source_evidence": {"source_id": "product_catalog", "display_name": "Lokaler Produktkatalog",
+                                    "version": "snapshot-2026-12-09", "read_at": now()}}
+    records = fixture_records()
+    lowered = question.lower()
+    kind, source_id, label = None, None, None
+    if re.search(r"opportunit|pipeline|offen", lowered):
+        kind, source_id, label = "opportunities", "customer_database_sales", "Opportunity(s)"
+    elif re.search(r"angebot|pdf", lowered):
+        kind, source_id, label = "offers", "offers_and_documents", "Angebot/Angebote"
+    elif re.search(r"vertr|wartung", lowered):
+        kind, source_id, label = "contracts", "contracts_and_documents", "Vertrag/Verträge"
+    elif re.search(r"ticket|störung|stoerung", lowered):
+        kind, source_id, label = "tickets", "tickets", "Ticket(s)"
+    elif re.search(r"lager|bestand", lowered):
+        kind, source_id, label = "inventory", "inventory", "Bestandsdatensatz/-daten"
+    elif re.search(r"lieferant|einkauf|bestellung", lowered):
+        kind, source_id, label = "purchasing", "purchasing", "Einkaufsdatensatz/-daten"
+    if kind:
+        all_rows = records.get(kind, [])
+        visible = all_rows if role in {"teamlead_sales", "ceo"} else [r for r in all_rows if not r.get("owner") or r.get("owner") == "sales-01"]
+        return {"status": "answered", "answer": f"{len(visible)} {label} sind im lokalen Snapshot für deine Rolle sichtbar.", "records": visible,
+                "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "read_at": now()}}
+    return {"status": "answered", "answer": "Die lokale Wissensquelle kennt dazu im Demo-Snapshot noch keinen strukturierten Datensatz.",
+            "role_key": role, "source_evidence": {"source_id": "local_snapshot", "display_name": "Lokaler NordBrew Snapshot", "read_at": now()}}
+
+
+def write_docx(path: Path, title: str, text: str) -> None:
+    content = "<w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:body>"
+    for paragraph in [title, *text.splitlines()]:
+        escaped = (paragraph.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+        content += f"<w:p><w:r><w:t>{escaped}</w:t></w:r></w:p>"
+    content += "</w:body></w:document>"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>")
+        archive.writestr("word/document.xml", content)
+
+
+def write_pdf(path: Path, title: str, text: str) -> None:
+    """Write a tiny dependency-free one-page PDF fallback."""
+    def pdf_text(value: str) -> bytes:
+        return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("latin-1", "replace")
+
+    lines = [title, *text.splitlines()]
+    commands = [b"BT", b"/F1 14 Tf", b"50 780 Td"]
+    for index, line in enumerate(lines[:35]):
+        if index:
+            commands.append(b"0 -20 Td")
+        commands.append(b"(" + pdf_text(line) + b") Tj")
+    commands.append(b"ET")
+    stream = b"\n".join(commands)
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+    ]
+    document = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(document))
+        document.extend(f"{number} 0 obj\n".encode() + obj + b"\nendobj\n")
+    xref = len(document)
+    document.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
+    document.extend(b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets[1:]))
+    document.extend(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    path.write_bytes(document)
+
+
+def handle_document(body: dict[str, Any]) -> dict[str, Any]:
+    reference = str(body.get("reference") or f"DEMO-{uuid.uuid4().hex[:8].upper()}")
+    title = str(body.get("title") or reference)
+    text = str(body.get("text") or "NordBrew Demo-Dokument")
+    DOC_DIR.mkdir(parents=True, exist_ok=True)
+    stem = DOC_DIR / reference
+    html = stem.with_suffix(".html")
+    docx = stem.with_suffix(".docx")
+    html.write_text(f"<html><body><h1>{title}</h1><p>{text.replace(chr(10), '<br>')}</p></body></html>", encoding="utf-8")
+    write_docx(docx, title, text)
+    pdf = stem.with_suffix(".pdf")
+    converter = shutil.which("libreoffice")
+    if converter:
+        os.system(f"{converter} --headless --convert-to pdf --outdir {DOC_DIR} {docx} >/dev/null 2>&1")
+    if not pdf.exists():
+        write_pdf(pdf, title, text)
+    return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
+
+
+def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Create an idempotent local contract draft from an approved offer revision."""
+    principal = body.get("principal") or {}
+    role = principal_role(body)
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "")
+    offer_id = str(body.get("offer_id") or body.get("reference") or "").strip()
+    try:
+        offer_revision = int(body.get("revision") or body.get("offer_revision") or 0)
+    except (TypeError, ValueError):
+        offer_revision = 0
+
+    if role is None:
+        return 403, {"status": "denied", "reason": "Keine freigegebene Demo-Rolle erkannt."}
+    if role not in {"sales", "teamlead_sales", "ceo"}:
+        return 403, {"status": "denied", "reason": "Die Rolle darf keine Vertragsentwürfe erzeugen."}
+    if not offer_id or offer_revision < 1:
+        return 422, {"status": "invalid", "reason": "offer_id/reference und revision sind erforderlich."}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT offer_id, revision, opportunity_id, customer_id, account_id,
+                           title, status, approval_status, owner, pdf_link
+                    FROM crm.offers WHERE offer_id = %s AND revision = %s
+                    """,
+                    (offer_id, offer_revision),
+                )
+                offer = cursor.fetchone()
+                if not offer:
+                    return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
+
+                if role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                    return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote in Verträge überführen."}
+
+                approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
+                offer_status = str(offer.get("status") or "").strip().lower().replace(" ", "_")
+                if approval not in {"freigegeben", "approved"} and offer_status not in {"freigegeben", "approved"}:
+                    return 409, {"status": "blocked", "reason": "Der Vertrag darf erst aus einem freigegebenen Angebot entstehen."}
+
+                cursor.execute(
+                    """
+                    SELECT contract_id, revision, document_link, pdf_link, status
+                    FROM crm.contracts
+                    WHERE offer_id = %s AND offer_revision = %s
+                    ORDER BY revision DESC LIMIT 1
+                    """,
+                    (offer_id, offer_revision),
+                )
+                existing = cursor.fetchone()
+                if existing:
+                    result = dict(existing)
+                    result["document_link"] = f"/v1/documents/{existing['contract_id']}.docx"
+                    result["pdf_link"] = f"/v1/documents/{existing['contract_id']}.pdf"
+                    return 200, {**result, "status": "already_exists", "idempotent": True}
+
+                customer_id = str(offer.get("customer_id") or body.get("customer_id") or "").strip()
+                if not customer_id:
+                    return 422, {"status": "invalid", "reason": "Die freigegebene Angebotsrevision hat keine customer_id."}
+                cursor.execute("SELECT customer_id, company FROM crm.customers WHERE customer_id = %s", (customer_id,))
+                customer = cursor.fetchone()
+                if not customer:
+                    return 422, {"status": "invalid", "reason": "customer_id ist im lokalen Kundenmodell nicht vorhanden."}
+
+                cursor.execute("SELECT contract_id FROM crm.contracts WHERE contract_id ~ '^VT-[0-9]+$'")
+                numbers = []
+                for row in cursor.fetchall():
+                    try:
+                        numbers.append(int(str(row["contract_id"])[3:]))
+                    except (TypeError, ValueError):
+                        continue
+                contract_id = f"VT-{(max(numbers) if numbers else 0) + 1:04d}"
+                contract_title = str(offer.get("title") or customer["company"])
+                text = str(body.get("text") or (
+                    f"Vertragsentwurf für {customer['company']}\n"
+                    f"Quelle: Angebot {offer_id}, Revision {offer_revision}\n"
+                    "Die Konditionen stammen aus der freigegebenen Angebotsrevision."
+                ))
+                rendered = handle_document({"reference": contract_id, "title": f"{contract_id} Vertrag {contract_title}", "text": text})
+                document_link = f"/v1/documents/{contract_id}.docx"
+                pdf_link = f"/v1/documents/{contract_id}.pdf"
+                cursor.execute(
+                    """
+                    INSERT INTO crm.contracts
+                        (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
+                         status, owner, document_link, pdf_link)
+                    VALUES (%s, 1, %s, %s, %s, %s, 'Entwurf', %s, %s, %s)
+                    """,
+                    (contract_id, offer_id, offer_revision, customer_id, offer.get("account_id"),
+                     offer.get("owner") or fixture_user, document_link, pdf_link),
+                )
+
+                cursor.execute(
+                    """
+                    SELECT position_id, product_id, quantity, unit, purchase_price,
+                           rental_price, service_price, rental_months, net_total
+                    FROM crm.offer_positions WHERE offer_id = %s AND revision = %s
+                    ORDER BY position_id
+                    """,
+                    (offer_id, offer_revision),
+                )
+                for position in cursor.fetchall():
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.contract_positions
+                            (position_id, contract_id, product_id, quantity, unit,
+                             purchase_price, rental_price, service_price, rental_months, net_total)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (f"{contract_id}-{position['position_id']}", contract_id, position["product_id"],
+                         position["quantity"], position["unit"], position["purchase_price"],
+                         position["rental_price"], position["service_price"], position["rental_months"],
+                         position["net_total"]),
+                    )
+
+                if offer.get("opportunity_id"):
+                    cursor.execute(
+                        """
+                        UPDATE crm.opportunities
+                        SET phase = 'gewonnen', status = 'gewonnen', updated_at = now()
+                        WHERE opportunity_id = %s
+                        """,
+                        (offer["opportunity_id"],),
+                    )
+            connection.commit()
+        return 201, {
+            "status": "created", "idempotent": False, "contract_id": contract_id,
+            "revision": 1, "offer_id": offer_id, "offer_revision": offer_revision,
+            "customer_id": customer_id, "document_link": document_link, "pdf_link": pdf_link,
+            "files": rendered["files"], "updated_at": now(),
+        }
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
+def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Apply local revise/approve/reject actions with deterministic role checks."""
+    principal = body.get("principal") or {}
+    role = principal_role(body)
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "")
+    operation = str(body.get("operation") or body.get("intent") or "").strip().lower()
+    offer_id = str(body.get("offer_id") or body.get("reference") or "").strip()
+    try:
+        revision = int(body.get("revision") or 0)
+    except (TypeError, ValueError):
+        revision = 0
+    if role not in {"sales", "teamlead_sales", "ceo"}:
+        return 403, {"status": "denied", "reason": "Keine freigegebene Sales-Rolle erkannt."}
+    if operation not in {"revise", "approve", "reject"} or not offer_id or revision < 1:
+        return 422, {"status": "invalid", "reason": "operation, offer_id/reference und revision sind erforderlich."}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT * FROM crm.offers WHERE offer_id=%s AND revision=%s", (offer_id, revision))
+                offer = cursor.fetchone()
+                if not offer:
+                    return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
+                if role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                    return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote bearbeiten."}
+
+                approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
+                discount = body.get("discount")
+                if discount is None:
+                    discount = offer.get("discount_percent") or 0
+                try:
+                    discount = float(discount)
+                except (TypeError, ValueError):
+                    return 422, {"status": "invalid", "reason": "discount muss eine Zahl sein."}
+                if discount < 0 or discount > 100:
+                    return 422, {"status": "invalid", "reason": "discount muss zwischen 0 und 100 liegen."}
+
+                if operation == "revise":
+                    cursor.execute("SELECT COALESCE(MAX(revision), 0) AS max_revision FROM crm.offers WHERE offer_id=%s", (offer_id,))
+                    next_revision = int(cursor.fetchone()["max_revision"]) + 1
+                    needs_approval = discount >= 5
+                    status = "Freigabe ausstehend" if needs_approval else "Entwurf"
+                    approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.offers
+                            (offer_id, revision, opportunity_id, customer_id, account_id, title,
+                             status, approval_status, owner, discount_percent, document_link, pdf_link)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (offer_id, next_revision, offer.get("opportunity_id"), offer.get("customer_id"),
+                         offer.get("account_id"), offer.get("title"), status, approval_status,
+                         offer.get("owner") or fixture_user, discount,
+                         f"/v1/documents/{offer_id}-r{next_revision}.docx",
+                         f"/v1/documents/{offer_id}-r{next_revision}.pdf"),
+                    )
+                    rendered = handle_document({
+                        "reference": f"{offer_id}-r{next_revision}",
+                        "title": f"{offer_id} Revision {next_revision}",
+                        "text": f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
+                    })
+                    connection.commit()
+                    return 201, {"status": "revised", "offer_id": offer_id, "revision": next_revision,
+                                  "approval_status": approval_status, "discount_percent": discount,
+                                  "files": rendered["files"], "updated_at": now()}
+
+                if operation in {"approve", "reject"}:
+                    pending = approval in {"ausstehend", "freigabe_ausstehend", "pending"}
+                    if pending and role not in {"teamlead_sales", "ceo"}:
+                        return 403, {"status": "denied", "reason": "Rabattfreigaben dürfen nur Teamleitung Sales oder Geschäftsführung entscheiden."}
+                    if not pending and role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                        return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote freigeben."}
+                    approved = operation == "approve"
+                    next_status = "Freigegeben" if approved else "Abgelehnt"
+                    next_approval = "freigegeben" if approved else "abgelehnt"
+                    cursor.execute(
+                        """
+                        UPDATE crm.offers
+                        SET status=%s, approval_status=%s, approved_by=%s,
+                            approved_at=CASE WHEN %s THEN now() ELSE NULL END,
+                            approval_note=%s, updated_at=now()
+                        WHERE offer_id=%s AND revision=%s
+                        """,
+                        (next_status, next_approval, fixture_user, approved,
+                         None if approved else str(body.get("reason") or "Keine Begründung angegeben."),
+                         offer_id, revision),
+                    )
+                    connection.commit()
+                    return 200, {"status": "approved" if approved else "rejected", "offer_id": offer_id,
+                                  "revision": revision, "approval_status": next_approval,
+                                  "decided_by": fixture_user, "updated_at": now()}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
+def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
+    MAIL_DIR.mkdir(parents=True, exist_ok=True)
+    draft_id = str(body.get("draft_id") or f"DRAFT-{uuid.uuid4().hex[:8].upper()}")
+    message = EmailMessage()
+    message["From"] = body.get("from", "sales@nordbrew.local")
+    message["To"] = body.get("to", "customer@example.invalid")
+    message["Subject"] = body.get("subject", "NordBrew Demo")
+    message.set_content(body.get("text", "NordBrew Demo-Entwurf"))
+    path = MAIL_DIR / f"{draft_id}.eml"
+    path.write_bytes(bytes(message))
+    smtp_host = os.environ.get("MAILPIT_HOST")
+    if smtp_host:
+        try:
+            with smtplib.SMTP(smtp_host, int(os.environ.get("MAILPIT_PORT", "1025")), timeout=3) as smtp:
+                smtp.send_message(message)
+        except OSError:
+            pass
+    return {"status": "drafted", "draft_id": draft_id, "path": str(path.name), "updated_at": now()}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt: str, *args: Any) -> None:
+        print(f"local-provider: {fmt % args}", flush=True)
+
+    def send_json(self, status: int, payload: Any) -> None:
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("content-type", "application/json; charset=utf-8")
+        self.send_header("content-length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:
+        if self.path == "/health":
+            self.send_json(200, {"ok": True, "service": "local-provider", "mode": "deterministic"})
+        elif self.path == "/v1/catalog":
+            self.send_json(200, {"ok": True, "records": catalog_rows(), "updated_at": now()})
+        elif self.path == "/v1/demo/users":
+            self.send_json(200, {"ok": True, "users": list(DEMO_USERS.values())})
+        elif self.path == "/v1/mail/drafts":
+            MAIL_DIR.mkdir(parents=True, exist_ok=True)
+            self.send_json(200, {"ok": True, "drafts": sorted(p.name for p in MAIL_DIR.glob("*.eml"))})
+        elif self.path.startswith("/v1/documents/"):
+            name = Path(unquote(self.path.removeprefix("/v1/documents/"))).name
+            path = DOC_DIR / name
+            if not name or path.suffix not in {".pdf", ".docx", ".html"} or not path.is_file():
+                self.send_json(404, {"error": "document_not_found"})
+                return
+            content_types = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".html": "text/html; charset=utf-8"}
+            raw = path.read_bytes()
+            self.send_response(200)
+            self.send_header("content-type", content_types[path.suffix])
+            self.send_header("content-length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        else:
+            self.send_json(404, {"error": "not_found"})
+
+    def do_POST(self) -> None:
+        try:
+            length = int(self.headers.get("content-length", "0"))
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, json.JSONDecodeError):
+            self.send_json(400, {"error": "invalid_json"})
+            return
+        if self.path == "/v1/knowledge/query":
+            self.send_json(200, query(body))
+        elif self.path == "/v1/offers/action":
+            status, result = handle_offer_action(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/contracts/create":
+            status, result = handle_contract(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/documents/render":
+            self.send_json(200, handle_document(body))
+        elif self.path == "/v1/mail/drafts":
+            self.send_json(201, handle_draft(body))
+        else:
+            self.send_json(404, {"error": "not_found"})
+
+
+def connector_snapshot_exists(connection: Any) -> bool:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT EXISTS (SELECT 1 FROM crm.import_runs WHERE mode = 'connector_export')")
+        return bool(cursor.fetchone()[0])
+
+
+def bootstrap_repo_snapshot(connection: Any) -> None:
+    """Load the versioned demo snapshot automatically on a fresh local volume."""
+    if not all(path.exists() for path in SNAPSHOT_FILES) or connector_snapshot_exists(connection):
+        return
+    command = [
+        sys.executable,
+        str(ROOT / "import-google-snapshot.py"),
+        *map(str, SNAPSHOT_FILES),
+        "--replace",
+        "--host", DB_HOST,
+        "--port", str(DB_PORT),
+        "--database", DB_NAME,
+        "--user", DB_USER,
+        "--password", DB_PASSWORD,
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "unbekannter Snapshot-Fehler").strip()
+        raise RuntimeError(f"Versionierter lokaler Snapshot konnte nicht geladen werden: {detail[-2000:]}")
+    print(f"local-provider: versioned repo snapshot loaded: {result.stdout.strip()}", flush=True)
+
+
+if __name__ == "__main__":
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        with connect_normalized_database() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
+                bootstrap_repo_snapshot(connection)
+                catalog = catalog_rows_from_file()
+                records = fixture_records()
+                for row in catalog:
+                    cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES ('product_catalog', %s, %s) ON CONFLICT DO NOTHING", (row.get("product_id") or row.get("name"), json.dumps(row)))
+                for kind in records:
+                    key_names = {"opportunities": "opportunity_id", "offers": "reference", "customers": "customer_id", "purchasing": "supplier_id", "inventory": "product_id", "orders": "order_id", "tickets": "ticket_id", "contracts": "reference", "templates": "template_id"}
+                    key_name = key_names.get(kind)
+                    if not key_name:
+                        continue
+                    for row in records.get(kind, []):
+                        cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (kind, row.get(key_name), json.dumps(row)))
+                seed_normalized(connection, catalog, records)
+            connection.commit()
+        print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
+    except Exception as error:
+        print(f"local-provider: Postgres unavailable, fixture fallback active: {error}", flush=True)
+    print(f"local-provider listening on :{PORT}", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

@@ -14,10 +14,16 @@ export function Header() {
           <a href="#angebot">Bohnen</a>
           <a href="#angebot">Zubehör</a>
           <a href="#angebot">Service</a>
+          <a href="/chat">Wissenschat</a>
         </nav>
-        <a className="knopf knopf--klein" href="#anfrage">
-          Anfrage stellen
-        </a>
+        <div className="kopf__knoepfe">
+          <a className="knopf knopf--klein" href="#anfrage">
+            Anfrage stellen
+          </a>
+          <a className="knopf knopf--klein knopf--intern" href="/api/session/start">
+            Anmelden
+          </a>
+        </div>
       </div>
     </header>
   );

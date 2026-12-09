@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordbrew-demo.local/contracts/website-chat-gateway.v1.schema.json",
+  "title": "NordBrew Website Chat Gateway v1",
+  "description": "Server-seitiger Website-zu-n8n-Vertrag. Der Browser liefert weder Rolle noch Identität; die Route erzeugt diesen Umschlag nach einer Authentifizierungs- bzw. Demo-Account-Auflösung.",
+  "type": "object",
+  "required": ["version", "source", "principal", "conversation", "request"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "1" },
+    "source": { "const": "website" },
+    "principal": {
+      "type": "object",
+      "required": ["provider", "external_user_id", "role_key"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "const": "website" },
+        "external_user_id": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "role_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,79}$" }
+      }
+    },
+    "conversation": {
+      "type": "object",
+      "required": ["conversation_id", "message_id"],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "thread_id": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": ["intent", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "intent": { "const": "ask" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "query_type": { "type": "string", "enum": ["auto", "catalog_lookup", "open_opportunities", "opportunity_status", "offer_status", "offer_document", "service_entitlement", "ticket_status"] },
+        "source_ids": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 160 } }
+      }
+    }
+  }
+}
