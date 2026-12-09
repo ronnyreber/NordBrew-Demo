@@ -15,6 +15,7 @@ assert schema["properties"]["version"]["const"] == "1"
 assert set(schema["required"]) == {"version", "source", "principal", "conversation", "request"}
 assert schema["properties"]["request"]["properties"]["intent"]["enum"] == ["ask", "revise", "approve", "reject"]
 assert schema["properties"]["request"]["properties"]["discount"]["type"] == ["number", "null"]
+assert schema["properties"]["request"]["properties"]["discount"]["maximum"] == 100
 assert "query_type" in schema["properties"]["request"]["properties"]
 assert "source_ids" in schema["properties"]["request"]["properties"]
 

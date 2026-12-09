@@ -62,7 +62,7 @@ for required in (
 assert "external_role_mappings" in queries
 assert "governance.policies" in queries
 assert "governance.audit_events" in queries
-assert "$6::jsonb" in queries
+assert "$7::jsonb" in queries
 assert "reason, metadata" in queries
 assert "@everyone" not in code
 assert "@here" not in code

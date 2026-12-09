@@ -12,6 +12,16 @@ ON CONFLICT (resource_key) DO UPDATE SET
 INSERT INTO governance.policies
     (role_key, resource_key, action, decision, scope, visible_fields, reason, policy_version)
 VALUES
+    ('sales', 'offers', 'create', 'allow', 'own', ARRAY['offer_id', 'account_id', 'opportunity_id', 'revision', 'status'],
+        'Sales darf eigene Angebotsentwürfe anlegen.', '2026-12-09'),
+    ('sales', 'offers', 'read', 'allow', 'own', ARRAY['offer_id', 'account_id', 'opportunity_id', 'revision', 'status', 'document_link', 'pdf_link'],
+        'Sales darf eigene Angebote und deren Dokumente lesen.', '2026-12-09'),
+    ('sales', 'offers', 'update', 'allow', 'own', ARRAY['offer_id', 'revision', 'discount_percent', 'approval_status', 'document_link', 'pdf_link'],
+        'Sales darf eigene Angebotsrevisionen über den Revisionsworkflow aktualisieren.', '2026-12-09'),
+    ('teamlead_sales', 'offers', 'read', 'allow', 'team', ARRAY['offer_id', 'account_id', 'opportunity_id', 'revision', 'status', 'document_link', 'pdf_link'],
+        'Die Sales-Teamleitung darf Angebote ihres Teams prüfen.', '2026-12-09'),
+    ('ceo', 'offers', 'read', 'allow', 'all', ARRAY['offer_id', 'account_id', 'opportunity_id', 'revision', 'status', 'document_link', 'pdf_link'],
+        'Die Geschäftsführung darf Angebote unternehmensweit prüfen.', '2026-12-09'),
     ('sales', 'discounts', 'approve', 'deny', 'none', ARRAY[]::TEXT[],
         'Sales darf keine Rabattfreigabe erteilen.', '2026-12-08'),
     ('teamlead_sales', 'discounts', 'approve', 'allow', 'team',

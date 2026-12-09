@@ -63,6 +63,7 @@ services:
       # Entwicklungswerte. Fuer einen echten Betrieb gehoert das wieder auf
       # "true" und der Modellname in eine Konfigurationstabelle.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_OFFER_APPROVAL_REQUIRED_URL: ${N8N_OFFER_APPROVAL_REQUIRED_URL:-http://n8n:5678/webhook/nordbrew/offer-approval-required}
       NORDBREW_OWNER_ALIAS_MAP: "${NORDBREW_OWNER_ALIAS_MAP:-{}}"
       NORDBREW_APPROVAL_ROLE_IDS: "${NORDBREW_APPROVAL_ROLE_IDS:-{}}"
       NORDBREW_APPROVAL_CHANNEL_IDS: "${NORDBREW_APPROVAL_CHANNEL_IDS:-{}}"
