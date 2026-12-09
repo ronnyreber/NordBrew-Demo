@@ -17,7 +17,6 @@ export default async function PipelinePage() {
       title="Pipeline"
       description="Laufende Vorgänge von der Qualifizierung bis zum Abschluss. Ein Vorgang gehört zu einem Standort."
       shown={rows === null ? null : rows.length}
-      source="crm.opportunities"
     >
       <table className="tabelle">
         <thead>
