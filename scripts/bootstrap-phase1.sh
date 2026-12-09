@@ -44,6 +44,10 @@ docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v ON_ERROR_STOP=1 -f - < backend/admin/db/07-offer-approval-notifications.sql
 
+echo "[phase1] Wende normalisiertes lokales Datenmodell an ..."
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f - < backend/admin/db/09-local-domain.sql
+
 credential_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.credentials_entity WHERE name = 'NordBrew PostgreSQL';")"
 if [ "${credential_count//[[:space:]]/}" = "0" ]; then
   credential_file="$(mktemp)"

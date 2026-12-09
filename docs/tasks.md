@@ -24,8 +24,8 @@ Stand: 7. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst
   - Bestätigt am 30. November 2026: Die Seite liegt im Unterordner `website`, das Formular übergibt an den Lead-Eingang ([lead-intake.md](lead-intake.md)). Sie ist die Eingangsquelle der Demo und macht den Ablauf ohne erfundene E-Mail vorführbar.
   - Offen daraus: Hosting für die Vorführung, Schutz gegen automatisierte Einsendungen und die Entscheidung, ob das Formular später auch Verbrauchsmaterial bestellt.
 - [ ] T-04: Anmeldeverfahren und technische Durchsetzung der Rollen- und Datensatzrechte entscheiden, Rollenmatrix mit erlaubten und verweigerten Zugriffen dokumentieren. @Basti
-- [ ] T-05: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. @Basti @Ronny
-  - Datensatzzuordnung, Preisgültigkeit und Bestandsbewegungen berücksichtigen.
+- [x] T-05: Datenmodell für Accounts, Kontakte, Leads, Opportunities, Angebote, Verträge, Produkte, Aufgaben, Wissensdokumente und Freigaben entwerfen. @Basti @Ronny
+  - Connector-Modus bleibt mit Google Sheets kompatibel. Der self-contained Branch ergänzt seit dem 9. Dezember 2026 das normalisierte Schema `crm.*` mit Beziehungen und Constraints für die strukturierten Phase-1-Quellen; der Fixture-Import ist über `crm.import_runs` nachvollziehbar. Der Export der echten Geschäftsdaten ist ein eigener Abnahmeschritt.
 - [x] T-06: Dublettenprüfung des Lead-Eingangs testen. @Ronny @Claude
   - Geprüft am 26. November 2026 mit vier Anfragen, alle vier Fälle bestätigt: neue Firma mit neuem Kontakt, bekannte Firma mit neuem Kontakt, beides bekannt, neue Firma mit bekannter E-Mail-Adresse. Normalisierung von Rechtsform, Straßenschreibweise und Groß-/Kleinschreibung eingeschlossen ([lead-intake.md](lead-intake.md)).
   - Offen daraus: der Umgang mit einer bekannten E-Mail-Adresse bei neuer Firma. Bis UC-08 steht, bleibt es bei einem Vermerk in der Notiz der Opportunity.
@@ -38,7 +38,7 @@ Stand: 7. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst
 - [x] T-09: Modell für den Antwortentwurf festlegen. @Ronny
   - Entschieden am 27. November 2026: `gemma4:e4b` ist Standard, die größeren Varianten sind entfernt. Die Temperatur bleibt bei 0,2; der niedrigere Wert ist der vorsichtigere, weil eine höhere Temperatur erfundene Angaben begünstigt ([ollama-setup.md](ollama-setup.md)).
 - [x] T-10: Wissensspeicher spezifizieren. @Basti @Ronny
-  - Hybrid aus aktuellen Google Spreadsheets und kuratierten Drive-Dokumenten; PostgreSQL hält nur Quellenmetadaten und Audit-Daten. Vektorindex und RAG bleiben ein späterer Retrieval-Adapter.
+  - Im Connector-Modus bleiben aktuelle Google Spreadsheets und kuratierte Drive-Dokumente die Quellen; PostgreSQL hält dort Quellenmetadaten und Audit-Daten. Im self-contained Branch werden strukturierte Quellen zusätzlich in `crm.*` importiert und vom lokalen Provider gelesen. Vektorindex und RAG bleiben ein späterer Retrieval-Adapter.
 - [x] T-11: Governance-Grundlage mit den Wissens- und Sales-Workflows verbinden. @Basti @Ronny
   - `knowledge-query.v1` und `sales-process.v1` prüfen externe Rollen, Policies und Audit-Ereignisse vor jeder Aktion.
   - Offen daraus: Lead-Eingang und Triage sichern erst nachgelagert ab; eine Rechteprüfung vor jedem Tabellenabruf fehlt.
