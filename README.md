@@ -1,73 +1,90 @@
 # NordBrew Demo
 
-Eine Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fiktiven NordBrew Coffee GmbH. NordBrew verkauft und vermietet professionelle Kaffeemaschinen für Büros, Coworking-Spaces und kleinere Hotels sowie Bohnen, Zubehör und Serviceleistungen.
+NordBrew ist eine fiktive Kaffeehandelsfirma und eine lokale Portfolio-Demo für
+automatisierte Geschäftsprozesse mit [n8n](https://n8n.io/). Der Demoablauf
+zeigt Wissensabfragen, Rollenprüfung, Angebotsrevisionen, Freigaben,
+Vertragsentwürfe und lokale Mail-Drafts.
 
-Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage über Lead-Qualifizierung, Angebot und Rabattfreigabe bis zu Vertragsentwürfen und Follow-ups. Ein interner Wissensassistent soll aktuelle Produktinformationen und dokumentierte Unternehmensregeln zugänglich machen.
+Der kanonische Betriebsmodus ist bewusst lokal: Website, n8n, PostgreSQL,
+Mailpit und der lokale Provider werden mit Docker Compose gestartet. Die
+synthetischen Demo-Daten und lokalen Workflows liegen im Repository. Google-
+Zugangsdaten, externe Downloads und produktive Kundendaten sind für diesen
+Pfad nicht erforderlich.
 
-## Projektstand (Self-contained Branch 2026-12-09)
+## In drei Schritten starten
 
-Dieser Branch ergänzt den bisherigen Google-/Discord-Stand um einen
-credential-freien lokalen Demo-Modus. Postgres ist die führende strukturierte
-Snapshot-Quelle; lokale Dateien sind für Dokumente und Mail-Drafts zuständig.
-n8n bleibt die zentrale Workflow-/API-Grenze. Google Sheets, Drive, Gmail und
-Discord bleiben als optionale Integrationen erhalten und werden nicht durch
-diesen Branch überschrieben.
+Voraussetzungen: Docker mit Compose v2, Git und `openssl`.
 
-Die Start- und Testanleitung steht in
-[docs/self-contained-stack.md](docs/self-contained-stack.md).
+```bash
+git clone --branch feature/self-contained-local-stack git@github.com:ronnyreber/NordBrew-Demo.git
+cd NordBrew-Demo
+./scripts/start-local-demo.sh
+```
 
-## Projektstand (Readback 2026-12-05)
+Das Startskript erzeugt einmalig eine lokale `.env` mit zufälligen Secrets,
+prüft deren Dateirechte und startet den Stack inklusive Website. Beim ersten
+n8n-Aufruf einmalig unter [http://localhost:4269/setup](http://localhost:4269/setup)
+den lokalen Owner-Account anlegen.
 
-Die gemeinsame Phase-1-Governance-Basis und die Discord-first Companychat-Verträge
-sind im Checkout `feature/open-chatbot` bei `a8960fe` vorhanden; der Working Tree
-enthält noch uncommitted Änderungen. Der separate lokale Demo-Stack läuft:
-n8n auf `127.0.0.1:4269`, PostgreSQL auf `127.0.0.1:5433` und der
-Discord-Adapter sind gestartet; PostgreSQL ist healthy. Die Workflow-JSONs sind
-syntaktisch lesbar, `docker compose config --quiet` ist grün.
+Danach:
 
-Rollenfilternde Wissensabfragen sowie Sales-Aktionen für Entwurfsrevision und
-Freigabe sind als lokale Workflow-/Vertragsbasis vorhanden. Ein aktueller
-externer Connector- oder sichtbarer Discord-End-to-End-Nachweis wurde in diesem
-Readback nicht erbracht. Die Testausführung über pytest war auf diesem Host nicht
-möglich, weil `pytest` nicht installiert ist. Alle Unternehmens-, Kunden- und
-Vertragsdaten der Demo sind synthetisch.
+| Oberfläche | Adresse |
+| --- | --- |
+| Website und Chat | [http://localhost:3000/chat](http://localhost:3000/chat) |
+| n8n | [http://localhost:4269](http://localhost:4269) |
+| Mailpit | [http://localhost:8025](http://localhost:8025) |
 
-## Struktur
+Die Demo-Rolle wird im Website-Burger-Menü ausgewählt. Das ist eine sichtbare
+Testidentität, keine produktive Authentifizierung.
 
-- `docs/`: Projektgrundsätze, Anforderungen, Aufgaben und Agent-Koordination.
-- `backend/`: PostgreSQL-Schema/Fixtures und n8n-Verträge/Workflows.
-- `website/`: lokale Website als Eingangspunkt der Demo.
-- `scripts/` und `tests/`: reproduzierbarer Bootstrap, Smoke-Test und Vertragsprüfungen.
-- `backend/n8n/contracts/`: kanalneutraler Companychat-, Knowledge- und Sales-Prozessvertrag.
+## Was automatisch passiert
 
-## Branchmodell
+- PostgreSQL initialisiert das normalisierte `crm`-Schema.
+- Der lokale Provider importiert die drei versionierten Snapshots aus
+  `backend/local-provider/data/` in ein frisches Volume.
+- n8n importiert und veröffentlicht den lokalen Company-Chat-, Offer-Action-
+  und Contract-Create-Workflow vor dem Serverstart.
+- Die Website fragt denselben lokalen n8n-Vertrag ab.
+- Mailpit nimmt lokale Drafts entgegen; es wird keine echte E-Mail versendet.
 
-- `dev` ist der Integrationsbranch für die laufende Entwicklung.
-- Neue Feature- und Testbranches entstehen aus `dev` und werden nach Prüfung kontrolliert wieder in `dev` gemergt. Ein Pull Request ist dafür optional und keine Voraussetzung.
-- `main` enthält ausschließlich getaggte Releaseversionen im Format `vMAJOR.MINOR.PATCH`.
+Der optionale Discord-Adapter bleibt als separater Integrationsnachweis
+erhalten und wird nur mit eigenen lokalen Secrets gestartet:
+
+```bash
+docker compose --profile discord up -d --build discord-adapter
+```
+
+Mattermost ist bewusst kein Bestandteil dieses Repositories mehr. Die
+Begründung und die Abweichungen vom früheren Stand stehen in
+[`docs/decision-log-local-demo.md`](docs/decision-log-local-demo.md); die alten
+Dokumente liegen unter [`docs/archive/2026-12-09/`](docs/archive/2026-12-09/).
+
+## Prüfen
+
+```bash
+./scripts/check-local-demo-env.sh
+./scripts/test-suite.sh
+docker compose config --quiet
+```
+
+Die Testsuite ist eine statische Vertrags- und Logikprüfung. Für einen sichtbaren
+Lauf im Browser die Produktfrage „Welche Produkte passen für 25 bis 60
+Personen?“ stellen und Rolle, Quelle und Aktualisierungszeit kontrollieren.
 
 ## Dokumentation
 
-| Datei                                          | Inhalt                                                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [docs/specs.md](docs/specs.md)                           | Geschäftsmodell, Demo-Daten, Use-Cases, Anforderungen, Architektur und Qualitätsmaßstäbe   |
-| [docs/tasks.md](docs/tasks.md)                           | Nächste Aufgaben, offene Entscheidungen, Ausbauphasen und Abnahmekriterien                 |
-| [docs/constitutions.md](docs/constitutions.md)           | Verbindliche Projektgrundsätze zu Datenschutz, Kontrolle, Berechtigungen und Qualität      |
-| [docs/agent-instructions.md](docs/agent-instructions.md) | Arbeitsanweisungen für KI-Agenten und Regeln für die KI-Verarbeitung in der Demo           |
-| [docs/shared-foundation.md](docs/shared-foundation.md)   | Gemeinsame technische Basis und Phase-1-Abnahme                                            |
-| [docs/Agent Claims.md](docs/Agent%20Claims.md)           | Gemeinsames Ledger für Datei-Claims und Branch-Koordination                                |
-| [website/](website/README.md)                  | Lokale Website mit Anfrage- und Bestellformular als Eingangsquelle der Demo              |
+- [`docs/local-demo.md`](docs/local-demo.md): vollständiges Installations-, Betriebs- und Testhandbuch
+- [`docs/agent-instructions.md`](docs/agent-instructions.md): Installations- und Arbeitsregeln für KI-Agenten
+- [`docs/decision-log-local-demo.md`](docs/decision-log-local-demo.md): neue Entscheidungen und Abweichungen
+- [`docs/specs.md`](docs/specs.md): fachlicher Zielrahmen
+- [`docs/constitutions.md`](docs/constitutions.md): unveränderliche Projektgrundsätze
+- [`docs/tasks.md`](docs/tasks.md): fachliche nächste Schritte und Abnahmekriterien
 
-## Technische Grundlage
+## Sicherheitsgrenze
 
-Docker Compose startet die selbst betriebenen Dienste, n8n bleibt Workflow-/API-Kern und der lokale Provider liefert deterministische Antworten ohne Modell- oder Connector-Secret. Ollama kann später für Formulierungen konfiguriert werden, ist aber für den Smoke-Test nicht erforderlich. Der lokale Snapshot umfasst Katalog, synthetische Opportunities/Angebote, Dokument-Rendering und Draft-Mail. Eine Web-/Chat-Oberfläche sowie Mattermost nutzen denselben n8n-Vertrag.
-
-Discord ist derzeit der erste interaktive Adapter. Die Befehle `/nb-ask`,
-`/nb-revise` und `/nb-approve` übertragen verifizierte Discord-Rollen an n8n;
-Slack/Teams und eine interne Website können später denselben Vertrag nutzen.
-
-## Einstieg und Mitarbeit
-
-Lies zunächst die Projektgrundsätze und die Spezifikation. Die unmittelbar nächsten Schritte stehen am Anfang von [docs/tasks.md](docs/tasks.md): offene Punkte im Team abstimmen, MVP-Umfang eingrenzen sowie Datenmodell und Berechtigungen entwerfen. KI-Agenten erhalten zusätzlich [docs/agent-instructions.md](docs/agent-instructions.md) als Projektkontext.
-
-Das Portfolio soll Sales-/Revenue-Operations- und AI-Operations-Kompetenzen anhand reproduzierbarer Abläufe, nachvollziehbarer Entscheidungen und messbarer Prozessqualität zeigen.
+Der Standardstack bindet alle Ports an `127.0.0.1`, verwendet zufällige lokale
+Secrets, deaktiviert MCP-Zugriff standardmäßig, blockiert n8n-Umgebungszugriff
+aus Workflow-Ausdrücken und pinnt die verwendeten Container-Images. Die Demo
+ist damit für eine lokale Vorführung vorbereitet, aber kein öffentliches
+Produktionsdeployment: HTTP, Demo-Identitäten und lokale Testdaten bleiben
+bewusst sichtbar und einfach.

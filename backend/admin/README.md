@@ -6,9 +6,9 @@ Sichtbarkeit und technische Nachvollziehbarkeit.
 ## Zuständigkeit der Komponenten
 
 - PostgreSQL speichert Rollen, synthetische Fixture-Nutzer, Policies und Audit-Ereignisse.
-- Im Branch `feature/self-contained-local-stack` liegt zusätzlich das normalisierte lokale Geschäftsdatenmodell unter `crm.*`. Es wird aus Fixtures oder über `scripts/import-google-snapshot.py` aus einem separaten Sheet-Export befüllt; `crm.source_rows` bewahrt die Originalzeilen, `local_knowledge_records` bleibt nur als Übergangs-Fallback für ältere Volumes.
+- Im Branch `feature/self-contained-local-stack` liegt zusätzlich das normalisierte lokale Geschäftsdatenmodell unter `crm.*`. Beim lokalen Demo-Start werden die drei versionierten synthetischen Snapshots automatisch importiert; `crm.source_rows` bewahrt die Originalzeilen, `local_knowledge_records` bleibt nur als Übergangs-Fallback für ältere Volumes.
 - n8n führt den Governance-Check aus und ist die gemeinsame Brücke für spätere Website- und Workflow-Aufrufe.
-- Google Sheets bleiben die fachliche Arbeitsoberfläche für Geschäftsdaten.
+- Google Sheets bleiben als optionaler Connector-/Historienpfad dokumentiert; im lokalen Demo-Pfad ist PostgreSQL die führende strukturierte Quelle.
 - Ollama ist in dieser Prüfung nicht beteiligt. Berechtigungen werden deterministisch geprüft.
 - `knowledge.source_registry` und `knowledge.mailbox_routes` enthalten ausschließlich
   technische Quellen-/Routingmetadaten; Dokumentinhalte und fachliche Vorgänge bleiben
@@ -17,9 +17,11 @@ Sichtbarkeit und technische Nachvollziehbarkeit.
 ## Lokaler Start
 
 ```bash
-cp .env.example .env
-docker compose up -d postgres n8n
+./scripts/start-local-demo.sh
 ```
+
+Die vollständige Anleitung steht in [`docs/local-demo.md`](../../docs/local-demo.md).
+Google-Credentials werden für diesen Start nicht benötigt.
 
 Die PostgreSQL-Datenbank ist lokal unter `127.0.0.1:5433` erreichbar. Die n8n-Oberfläche
 läuft unter `http://localhost:4269`. Der Host-Port ist über `N8N_HOST_PORT` änderbar,
@@ -31,7 +33,7 @@ produktive Daten dürfen dabei nicht entfernt werden.
 
 ## n8n-Workflow
 
-Für den reproduzierbaren Phase-1-Start stehen zwei Scripts bereit:
+Für den historischen Connector-/Phase-1-Pfad stehen zwei Scripts bereit:
 
 ```bash
 ./scripts/bootstrap-phase1.sh
