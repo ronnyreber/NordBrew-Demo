@@ -1,0 +1,979 @@
+{
+  "id": "nordbrew-offer-revise-v1",
+  "name": "NordBrew · Offer Revision v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "availableInMCP": true,
+    "timezone": "Europe/Berlin"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nordbrew/offer-revise",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth"
+      },
+      "id": "offer-revise-webhook",
+      "name": "Offer Revise Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1800,
+        0
+      ],
+      "webhookId": "nordbrew-offer-revise",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? {};\nconst errors = [];\nif (body.version !== '1') errors.push('version');\nif (body.source !== 'discord') errors.push('source');\nif (principal.provider !== 'discord') errors.push('principal.provider');\nfor (const field of ['external_user_id', 'guild_id']) {\n  if (typeof principal[field] !== 'string' || !principal[field].trim()) errors.push('principal.' + field);\n}\nif (!Array.isArray(principal.role_ids) || !principal.role_ids.length) errors.push('principal.role_ids');\nif (request.intent !== 'revise' || request.kind !== 'offer') errors.push('request.intent_or_kind');\nif (!/^AN-[0-9]{4,}$/i.test(String(request.reference ?? ''))) errors.push('request.reference');\nif (!Number.isInteger(request.revision) || request.revision < 1) errors.push('request.revision');\nif (typeof request.text !== 'string' || !request.text.trim()) errors.push('request.text');\nif (request.discount !== null && request.discount !== undefined && (!Number.isFinite(Number(request.discount)) || Number(request.discount) < 0 || Number(request.discount) > 100)) errors.push('request.discount');\nreturn [{ json: { contract: 'company-chat.v1', valid: errors.length === 0, errors, body, principal, request: { ...request, reference: String(request.reference ?? '').toUpperCase() } } }];"
+      },
+      "id": "validate-offer-revise",
+      "name": "Validate Revision Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT m.role_key, m.external_role_id FROM governance.external_role_mappings m WHERE m.provider = 'discord' AND m.guild_id = $1 AND m.external_role_id = ANY($2::TEXT[]) AND m.active = TRUE ORDER BY m.role_key;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate Revision Request').first().json.principal.guild_id, $('Validate Revision Request').first().json.principal.role_ids] }}"
+        }
+      },
+      "id": "load-revise-roles",
+      "name": "Load Revision Roles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        -1320,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT role_key, resource_key, action, decision, scope, visible_fields, reason, policy_version FROM governance.policies WHERE (resource_key = 'offers' AND action = 'update') OR (resource_key = 'discounts' AND action = 'approve') ORDER BY role_key, resource_key;",
+        "options": {}
+      },
+      "id": "load-revise-policies",
+      "name": "Load Revision Policies",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        -1080,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebote"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-revise-offers",
+      "name": "Load Current Offers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        -840,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Rabatte"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-revise-rules",
+      "name": "Load Discount Rules for Revision",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        -600,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebotspositionen"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
+        "returnAllMatches": "returnAllMatches"
+      },
+      "id": "load-revise-positions",
+      "name": "Load Current Offer Positions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        -360,
+        240
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $('Validate Revision Request').first().json;\nconst roleRows = $('Load Revision Roles').all().map((item) => item.json).filter((row) => row.role_key);\nconst policies = $('Load Revision Policies').all().map((item) => item.json).filter((row) => row.resource_key);\nconst offers = $('Load Current Offers').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst rules = $('Load Discount Rules for Revision').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst positions = $('Load Current Offer Positions').all().map((item) => item.json).filter((row) => row && Object.keys(row).length);\nconst value = (row, names) => names.reduce((found, name) => found ?? (row?.[name] !== undefined && row?.[name] !== '' ? row[name] : null), null);\nconst normalise = (valueToMap) => String(valueToMap ?? '').trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9_+-]/g, '_');\nconst roleKey = (valueToMap) => {\n  const key = normalise(valueToMap).replace(/-/g, '_').replace(/__+/g, '_');\n  if (key === 'sales') return 'sales';\n  if (['teamlead_sales', 'teamleitung_sales', 'sales_teamlead'].includes(key)) return 'teamlead_sales';\n  if (['ceo', 'geschaeftsfuehrung', 'geschaeftsleitung'].includes(key)) return 'ceo';\n  return null;\n};\nconst numberValue = (raw) => {\n  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;\n  const parsed = Number(String(raw ?? '').replace(/%/g, '').replace(/\\./g, '').replace(',', '.').replace(/[^0-9.-]/g, ''));\n  return Number.isFinite(parsed) ? parsed : null;\n};\nconst request = input.request;\nconst target = offers.find((row) => String(value(row, ['angebot_id', 'offer_id', 'reference']) ?? '').toUpperCase() === request.reference && Number(value(row, ['revision_id', 'revision'])) === Number(request.revision));\nconst owner = String(value(target, ['owner', 'owner_key', 'zustaendig']) ?? '').trim();\nconst aliases = (() => { try { return JSON.parse($env.NORDBREW_OWNER_ALIAS_MAP || '{}'); } catch { return {}; } })();\nconst mappedOwner = String(aliases[String(input.principal.external_user_id)] ?? '').trim();\nconst matchedRoles = [...new Set(roleRows.map((row) => roleKey(row.role_key)).filter(Boolean))];\nconst policy = policies.filter((row) => row.resource_key === 'offers' && row.action === 'update' && row.decision === 'allow' && matchedRoles.includes(roleKey(row.role_key))).sort((a, b) => ({ ceo: 3, teamlead_sales: 2, sales: 1 }[roleKey(b.role_key)] ?? 0) - ({ ceo: 3, teamlead_sales: 2, sales: 1 }[roleKey(a.role_key)] ?? 0)).find((candidate) => candidate.scope !== 'own' || Boolean(mappedOwner && owner && mappedOwner === owner));\nconst currentRevision = Number(value(target, ['revision_id', 'revision']) ?? request.revision);\nconst nextRevision = currentRevision + 1;\nconst sourcePositions = positions.filter((row) => String(value(row, ['angebot_id', 'offer_id']) ?? '').toUpperCase() === request.reference && Number(value(row, ['revision_id', 'revision'])) === currentRevision);\nconst maxPositionNumber = positions.reduce((max, row) => { const match = String(value(row, ['position_id']) ?? '').match(/AP-(\\d+)/i); return Math.max(max, match ? Number(match[1]) : 0); }, 0);\nconst revisionPositions = sourcePositions.map((row, index) => ({ ...row, position_id: 'AP-' + String(maxPositionNumber + index + 1).padStart(4, '0'), angebot_id: request.reference, revision_id: nextRevision, quelle_revision: currentRevision }));\nconst currentDiscount = numberValue(value(target, ['rabatt_prozent', 'discount_percent', 'discount', 'rabatt'])) ?? 0;\nconst discount = request.discount === null || request.discount === undefined ? currentDiscount : Number(request.discount);\nconst rule = rules.find((row) => {\n  const category = normalise(value(target, ['kategorie', 'category', 'produktkategorie']));\n  const candidateCategory = normalise(value(row, ['kategorie', 'category', 'produktkategorie']));\n  const threshold = numberValue(value(row, ['freigabe_ab', 'approval_from', 'threshold_percent']));\n  const total = numberValue(value(target, ['auftragsvolumen_netto', 'net_total', 'summe_netto']));\n  const min = numberValue(value(row, ['min_auftragsvolumen', 'min_total', 'von']));\n  const max = numberValue(value(row, ['max_auftragsvolumen', 'max_total', 'bis']));\n  return (category && candidateCategory && category === candidateCategory) || (total !== null && (min === null || total >= min) && (max === null || total <= max)) || threshold !== null;\n});\nconst threshold = numberValue(value(rule, ['freigabe_ab', 'approval_from', 'threshold_percent']));\nconst maxDiscount = numberValue(value(rule, ['max_rabatt', 'max_discount_percent', 'max_discount']));\nconst approvalRequired = discount > 0 && (threshold === null ? true : discount >= threshold || (maxDiscount !== null && discount > maxDiscount));\nconst rawDoc = String(value(target, ['dokument_link', 'document_url']) ?? '');\nconst docMatch = rawDoc.match(/\\/d\\/([A-Za-z0-9_-]+)/) || rawDoc.match(/[?&]id=([A-Za-z0-9_-]+)/);\nconst authorized = input.valid && Boolean(target) && Boolean(policy) && Boolean(docMatch) && revisionPositions.length > 0;\nconst reason = !input.valid ? input.errors.join(', ') : !target ? 'Angebot oder angeforderte Revision nicht gefunden.' : !docMatch ? 'Zur Revision fehlt der aktuelle Google-Doc-Link.' : !revisionPositions.length ? 'Zur Revision wurden keine Angebotspositionen gefunden.' : !policy ? 'Keine passende offers/update-Policy für Rolle und Scope gefunden.' : 'Revision ist freigegeben.';\nconst status = authorized ? 'revision_authorized' : 'denied';\nconst currentStatus = String(value(target, ['freigabe_status', 'approval_status', 'status']) ?? '');\nconst offer = { reference: request.reference, revision: nextRevision, account_id: value(target, ['account_id', 'customer_id']), opportunity_id: value(target, ['opportunity_id']), owner, discount_percent: discount, approval_status: approvalRequired ? 'ausstehend' : 'nicht erforderlich', status: 'Entwurf' };\nreturn [{ json: { ...input, status, authorized, reason, reference: request.reference, current_revision: currentRevision, next_revision: nextRevision, current_offer: target ?? null, source_document_id: docMatch ? docMatch[1] : null, revision_positions: revisionPositions, mapped_owner: mappedOwner || null, policy: policy ?? null, discount_percent: discount, approval_required: approvalRequired, offer, document_name: request.reference + '-r' + nextRevision + ' Revision', now: new Date().toISOString() } }];"
+      },
+      "id": "evaluate-offer-revise",
+      "name": "Evaluate Offer Revision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Evaluate Offer Revision').first().json.authorized }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "revision-authorized",
+      "name": "Revision Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Evaluate Offer Revision').first().json.source_document_id }}"
+        },
+        "name": "={{ $('Evaluate Offer Revision').first().json.document_name }}",
+        "sameFolder": false,
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1GxlvDxpW8RqD3CMtssRi-wTyRWW38Zfh",
+          "cachedResultName": "Angebote"
+        },
+        "options": {}
+      },
+      "id": "copy-revision-document",
+      "name": "Revision Document kopieren",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        120,
+        -120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Revision Document kopieren').first().json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
+      "id": "read-revision-document",
+      "name": "Revisionsdokument lesen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        360,
+        -120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const doc = $('Revisionsdokument lesen').first().json;\nconst decision = $('Evaluate Offer Revision').first().json;\nconst content = Array.isArray(doc.body?.content) ? doc.body.content : [];\nconst endIndex = content.length ? Number(content[content.length - 1].endIndex || 1) : 1;\nconst line = String.fromCharCode(10);\nconst text = line + line + 'Revision ' + decision.next_revision + ' erstellt' + line + 'Änderungen: ' + decision.request.text + line + 'Rabatt: ' + decision.discount_percent + '%' + line + 'Freigabestatus: ' + decision.offer.approval_status + line + 'Erstellt: ' + decision.now + line;\nreturn [{ json: { requests: [{ insertText: { location: { index: Math.max(1, endIndex - 1) }, text } }] } }];"
+      },
+      "id": "build-revision-document-update",
+      "name": "Revisionshinweis bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://docs.googleapis.com/v1/documents/{{ $('Revision Document kopieren').first().json.id }}:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
+        "options": {}
+      },
+      "id": "write-revision-document",
+      "name": "Revision in Drive schreiben",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        -120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Revision Document kopieren').first().json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          },
+          "fileName": "={{ $('Evaluate Offer Revision').first().json.document_name }}.pdf"
+        }
+      },
+      "id": "download-revision-pdf",
+      "name": "Revisions-PDF erzeugen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1080,
+        -120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "name": "={{ $('Evaluate Offer Revision').first().json.document_name }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1GxlvDxpW8RqD3CMtssRi-wTyRWW38Zfh",
+          "cachedResultName": "Angebote"
+        },
+        "options": {}
+      },
+      "id": "upload-revision-pdf",
+      "name": "Revisions-PDF in Drive ablegen",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        -120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "EEBJTShpyA0z8Oin",
+          "name": "Google Vertrieb Drive Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const decision = $('Evaluate Offer Revision').first().json;\nconst pdf = $('Revisions-PDF in Drive ablegen').first().json;\nreturn [{ json: {\n  angebot_id: decision.reference,\n  opportunity_id: decision.current_offer.opportunity_id,\n  account_id: decision.current_offer.account_id,\n  kontakt_id: decision.current_offer.kontakt_id,\n  revision_id: decision.next_revision,\n  erstellt_am: new Date().toISOString().slice(0, 10),\n  gueltig_bis: decision.current_offer.gueltig_bis,\n  auftragsvolumen_netto: decision.current_offer.auftragsvolumen_netto,\n  rabatt_prozent: String(decision.discount_percent) + '%',\n  rabatt_regel: decision.current_offer.rabatt_regel ?? '',\n  freigabe_status: decision.offer.approval_status,\n  freigegeben_von: '',\n  freigegeben_am: '',\n  freigabe_hinweis: decision.approval_required ? 'Freigabe durch Teamleitung Sales oder Geschäftsführung erforderlich.' : '',\n  status: decision.offer.status,\n  dokument_link: 'https://docs.google.com/document/d/' + $('Revision Document kopieren').first().json.id + '/edit',\n  pdf_link: pdf.webViewLink ?? ('https://drive.google.com/open?id=' + pdf.id),\n  kundenwunsch: decision.request.text,\n  owner: decision.current_offer.owner ?? ''\n} }];"
+      },
+      "id": "build-revision-row",
+      "name": "Revision Sheet-Zeile bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebote"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "append-revision-offer",
+      "name": "Revision in Angebote schreiben",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1800,
+        -120
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Evaluate Offer Revision').first().json.approval_required }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "revision-approval-required",
+      "name": "Discount Approval Required?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2520,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.N8N_OFFER_APPROVAL_REQUIRED_URL || 'http://n8n:5678/webhook/nordbrew/offer-approval-required' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ version: '1', source: 'offer-updated', offer: { reference: $('Evaluate Offer Revision').first().json.reference, revision: $('Evaluate Offer Revision').first().json.next_revision, account_id: $('Evaluate Offer Revision').first().json.offer.account_id, discount_percent: $('Evaluate Offer Revision').first().json.discount_percent, approval_status: $('Evaluate Offer Revision').first().json.offer.approval_status, status: $('Evaluate Offer Revision').first().json.offer.status, document_url: 'https://docs.google.com/document/d/' + $('Revision Document kopieren').first().json.id + '/edit', pdf_url: $('Revisions-PDF in Drive ablegen').first().json.webViewLink || null, owner: $('Evaluate Offer Revision').first().json.current_offer.owner } }) }}",
+        "options": {}
+      },
+      "id": "call-approval-required",
+      "name": "Freigabeanforderung weitergeben",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2760,
+        -240
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $('Evaluate Offer Revision').first().json.status, reference: $('Evaluate Offer Revision').first().json.reference, revision: $('Evaluate Offer Revision').first().json.next_revision, approval_required: $('Evaluate Offer Revision').first().json.approval_required, approval_status: $('Evaluate Offer Revision').first().json.offer.approval_status, document_url: 'https://docs.google.com/document/d/' + $('Revision Document kopieren').first().json.id + '/edit', pdf_url: $('Revisions-PDF in Drive ablegen').first().json.webViewLink || null, reason: $('Evaluate Offer Revision').first().json.reason }) }}",
+        "options": {}
+      },
+      "id": "respond-revision",
+      "name": "Respond Revision Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3000,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $('Evaluate Offer Revision').first().json.status, reference: $('Evaluate Offer Revision').first().json.reference, revision: $('Evaluate Offer Revision').first().json.current_revision, reason: $('Evaluate Offer Revision').first().json.reason }) }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "respond-revision-denied",
+      "name": "Respond Revision Denied",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        120,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const positions = $('Evaluate Offer Revision').first().json.revision_positions ?? [];\nreturn positions.map((position) => ({ json: position }));"
+      },
+      "id": "split-revision-positions",
+      "name": "Revision Positionszeilen aufteilen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "123DzJ7FcvVrQVIuUSKBea4CcHwiRSBZEAtgfO0jBMrM",
+          "cachedResultName": "NordBrew – Kundendatenbank"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebotspositionen"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "append-revision-positions",
+      "name": "Revision in Angebotspositionen schreiben",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2280,
+        -120
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "5WC5R16sQkssfLdg",
+          "name": "NordBrew Vertrieb Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-offer-revise', 'discord', $1, $2, $3::TEXT[], $4, 'offers', 'update', 'allow'::governance.access_decision, ARRAY['angebot_id','revision_id','discount_percent','document_link','pdf_link'], $5, '2026-12-09', 'nordbrew-offer-revise-v1', $6::JSONB) RETURNING correlation_id;",
+        "options": {
+          "queryReplacement": "={{ [$('Validate Revision Request').first().json.principal.external_user_id, $('Validate Revision Request').first().json.principal.guild_id, $('Validate Revision Request').first().json.principal.role_ids, $('Evaluate Offer Revision').first().json.policy.role_key ?? '', $('Evaluate Offer Revision').first().json.reason, JSON.stringify({ reference: $('Evaluate Offer Revision').first().json.reference, revision: $('Evaluate Offer Revision').first().json.next_revision, document_id: $('Revision Document kopieren').first().json.id, pdf_id: $('Revisions-PDF in Drive ablegen').first().json.id, copied_positions: $('Evaluate Offer Revision').first().json.revision_positions.length })] }}"
+        }
+      },
+      "id": "audit-offer-revision",
+      "name": "Audit Revision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "executeOnce": true,
+      "position": [
+        2520,
+        -120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Validate Revision Request').first().json.valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "revision-input-valid",
+      "name": "Revision Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1320,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'denied', reason: $('Validate Revision Request').first().json.errors.join(', ') }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-invalid-revision",
+      "name": "Respond Invalid Revision Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -1080,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Offer Revise Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Revision Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Revision Request": {
+      "main": [
+        [
+          {
+            "node": "Revision Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Revision Roles": {
+      "main": [
+        [
+          {
+            "node": "Load Revision Policies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Revision Policies": {
+      "main": [
+        [
+          {
+            "node": "Load Current Offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Current Offers": {
+      "main": [
+        [
+          {
+            "node": "Load Discount Rules for Revision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Discount Rules for Revision": {
+      "main": [
+        [
+          {
+            "node": "Load Current Offer Positions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Offer Revision": {
+      "main": [
+        [
+          {
+            "node": "Revision Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Revision Document kopieren",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Revision Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Document kopieren": {
+      "main": [
+        [
+          {
+            "node": "Revisionsdokument lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisionsdokument lesen": {
+      "main": [
+        [
+          {
+            "node": "Revisionshinweis bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisionshinweis bauen": {
+      "main": [
+        [
+          {
+            "node": "Revision in Drive schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision in Drive schreiben": {
+      "main": [
+        [
+          {
+            "node": "Revisions-PDF erzeugen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisions-PDF erzeugen": {
+      "main": [
+        [
+          {
+            "node": "Revisions-PDF in Drive ablegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisions-PDF in Drive ablegen": {
+      "main": [
+        [
+          {
+            "node": "Revision Sheet-Zeile bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Sheet-Zeile bauen": {
+      "main": [
+        [
+          {
+            "node": "Revision in Angebote schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision in Angebote schreiben": {
+      "main": [
+        [
+          {
+            "node": "Revision Positionszeilen aufteilen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discount Approval Required?": {
+      "main": [
+        [
+          {
+            "node": "Freigabeanforderung weitergeben",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Revision Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Freigabeanforderung weitergeben": {
+      "main": [
+        [
+          {
+            "node": "Respond Revision Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Current Offer Positions": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Offer Revision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Positionszeilen aufteilen": {
+      "main": [
+        [
+          {
+            "node": "Revision in Angebotspositionen schreiben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision in Angebotspositionen schreiben": {
+      "main": [
+        [
+          {
+            "node": "Audit Revision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Revision": {
+      "main": [
+        [
+          {
+            "node": "Discount Approval Required?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Load Revision Roles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Revision Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -34,6 +34,12 @@ echo "[phase1] Wende Knowledge-/Sales-Migration an ..."
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v ON_ERROR_STOP=1 -f - < backend/admin/db/05-knowledge-sales.sql
 
+echo "[phase1] Wende Angebotsfreigabe-Policy und Benachrichtigungs-Migration an ..."
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f - < backend/admin/db/06-offer-approval-policy.sql
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f - < backend/admin/db/07-offer-approval-notifications.sql
+
 credential_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.credentials_entity WHERE name = 'NordBrew PostgreSQL';")"
 if [ "${credential_count//[[:space:]]/}" = "0" ]; then
   credential_file="$(mktemp)"
@@ -114,13 +120,27 @@ fi
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/governance-check.json
 
-echo "[phase1] Importiere Companychat-, Knowledge- und Sales-Workflows ..."
+echo "[phase1] Importiere Companychat-, Knowledge-, Sales- und Angebotsworkflows ..."
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/knowledge-query.json
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/sales-process.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/angebot-erstellen.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/offer-approval-required.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/offer-approval.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/offer-revise.json
 
-for workflow_name in "NordBrew · Knowledge Query v1" "NordBrew · Sales Draft and Approval v1"; do
+for workflow_name in \
+  "NordBrew · Knowledge Query v1" \
+  "NordBrew · Sales Draft and Approval v1" \
+  "NordBrew · Angebot erstellen v1" \
+  "NordBrew · Offer Approval Required Notification v1" \
+  "NordBrew · Offer Approval Gate v1" \
+  "NordBrew · Offer Revision v1"; do
   workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = '$workflow_name' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
   workflow_id="${workflow_id//[[:space:]]/}"
   if [ -z "$workflow_id" ]; then
@@ -128,6 +148,14 @@ for workflow_name in "NordBrew · Knowledge Query v1" "NordBrew · Sales Draft a
     exit 1
   fi
   MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n publish:workflow --id="$workflow_id"
+done
+
+echo "[phase1] Deaktiviere veraltete doppelte Angebotsworkflows ..."
+for workflow_id in $(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name IN ('NordBrew · Offer Approval Gate v1', 'NordBrew · Offer Approval Required Notification v1') AND id NOT IN ('nordbrew-offer-approval-v1', 'nordbrew-offer-approval-required-v1');"); do
+  workflow_id="${workflow_id//[[:space:]]/}"
+  if [ -n "$workflow_id" ]; then
+    MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n unpublish:workflow --id="$workflow_id"
+  fi
 done
 
 workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
