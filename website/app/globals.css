@@ -115,6 +115,27 @@ a {
   padding: 10px 18px;
 }
 
+/* Zweiter Knopf der Kopfzeile: fuehrt in den internen Bereich und hebt sich
+   bewusst vom Anfrage-Knopf ab, damit Kunden- und Mitarbeitendenweg nicht
+   verwechselt werden. */
+.knopf--intern {
+  background: transparent;
+  color: var(--dunkelgruen);
+  border: 1px solid var(--dunkelgruen);
+}
+
+.knopf--intern:hover {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+}
+
+.kopf__knoepfe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
 /* Kopfzeile */
 
 .kopf {
@@ -908,4 +929,711 @@ a:focus-visible {
   .feldreihe--kontakt {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Interner Bereich: Anmeldung, Kopfzeile mit Kontenmenue und Inhaltsflaechen.
+   --------------------------------------------------------------------------- */
+
+/* Kopfzeile */
+
+.intern {
+  min-height: 100vh;
+  background: var(--sand);
+}
+
+.intern__kopf {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.intern__kopfbahn {
+  max-width: var(--spalte);
+  margin: 0 auto;
+  padding: 0 20px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.intern__marke {
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  flex: none;
+}
+
+.intern__marke span {
+  color: var(--text-invers-leise);
+  font-weight: 500;
+}
+
+.intern__navigation {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  overflow-x: auto;
+}
+
+.intern__link {
+  padding: 7px 11px;
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-size: 15px;
+  color: var(--text-invers-leise);
+  white-space: nowrap;
+}
+
+.intern__link:hover {
+  color: var(--text-invers);
+  background: var(--rahmen-dunkel);
+}
+
+.intern__link--aktiv {
+  color: var(--text-invers);
+  background: var(--gruen-kachel);
+}
+
+/* Kontenmenue */
+
+.konto {
+  position: relative;
+  flex: none;
+}
+
+.konto__knopf {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px 5px 5px;
+  background: transparent;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: 999px;
+  color: var(--text-invers);
+  font: inherit;
+  cursor: pointer;
+}
+
+.konto__knopf:hover {
+  background: var(--gruen-kachel);
+}
+
+.konto__rolle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.konto__pfeil {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--text-invers-leise);
+}
+
+.konto__menue {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 310px;
+  background: var(--gruen-karte);
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: var(--radius-gross);
+  padding: 8px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.konto__ueberschrift {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-invers-leise);
+  padding: 6px 8px;
+}
+
+.konto__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.konto__eintrag {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: left;
+  color: var(--text-invers);
+  cursor: pointer;
+}
+
+.konto__eintrag:hover:enabled {
+  background: var(--gruen-kachel);
+}
+
+.konto__eintrag:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.konto__zeichen--klein {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+  background: var(--rost);
+}
+
+.konto__eintragtext {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.konto__eintragrolle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.konto__eintragname {
+  font-size: 12px;
+  color: var(--text-invers-leise);
+}
+
+.konto__haken {
+  margin-left: auto;
+  width: 14px;
+  height: 8px;
+  border-left: 2px solid var(--text-invers);
+  border-bottom: 2px solid var(--text-invers);
+  transform: rotate(-45deg);
+}
+
+.konto__eintrag--aktiv .konto__eintragrolle {
+  color: var(--weiss);
+}
+
+.konto__fussnote {
+  font-size: 12px;
+  color: var(--text-invers-leise);
+  padding: 8px;
+  border-top: 1px solid var(--rahmen-dunkel);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.konto__abmelden {
+  width: 100%;
+  padding: 9px;
+  background: transparent;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: var(--radius);
+  color: var(--text-invers);
+  font: inherit;
+  cursor: pointer;
+}
+
+.konto__abmelden:hover:enabled {
+  background: var(--gruen-kachel);
+}
+
+/* Inhalt */
+
+.intern__inhalt {
+  max-width: var(--spalte);
+  margin: 0 auto;
+  padding: 30px 20px 60px;
+  display: grid;
+  gap: 22px;
+}
+
+.seitenkopf h1 {
+  font-size: 27px;
+}
+
+.seitenkopf__beschreibung {
+  color: var(--text-leise);
+  margin-top: 5px;
+}
+
+.tafel {
+  background: var(--weiss);
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.tafel h2 {
+  font-size: 18px;
+}
+
+.tafel__leer {
+  color: var(--text-leise);
+  font-size: 15px;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.tabelle th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+  font-weight: 600;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.tabelle td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.tabelle tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .intern__kopfbahn {
+    gap: 14px;
+  }
+
+  .konto__rolle {
+    display: none;
+  }
+}
+
+/* Listenansichten des internen Bereichs */
+
+.tabelle__zahl {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tabelle__kennung {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-leise);
+}
+
+.tafel__zahl {
+  font-size: 13px;
+  color: var(--text-leise);
+  margin-top: -4px;
+}
+
+/* Breite Listen bekommen einen eigenen Rollbereich, damit die Tafel nicht
+   ueber die Spaltenbreite hinauswaechst. */
+.tafel__rollbereich {
+  overflow-x: auto;
+  margin: 0 -22px -22px;
+  padding: 0 22px 22px;
+}
+
+/* Werkzeugleiste, Auswahl und Dialoge der Listen */
+
+.werkzeuge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.werkzeuge .tafel__zahl {
+  margin: 0;
+}
+
+.werkzeuge__knoepfe {
+  display: flex;
+  gap: 8px;
+}
+
+.knopf--gefahr {
+  background: transparent;
+  color: #8f2d2d;
+  border: 1px solid #d7b4b4;
+}
+
+.knopf--gefahr:hover:enabled {
+  background: #8f2d2d;
+  border-color: #8f2d2d;
+  color: var(--weiss);
+}
+
+.knopf:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tabelle__wahl {
+  width: 36px;
+  padding-right: 0;
+}
+
+.tabelle__wahl input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--rost);
+  cursor: pointer;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.tabelle__zeile--gewaehlt td {
+  background: var(--sand);
+}
+
+.meldung {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.meldung--ok {
+  background: #e8f0ea;
+  color: #1d4430;
+}
+
+.meldung--fehler {
+  background: #f6e7e4;
+  color: #8f2d2d;
+}
+
+/* Dialoge */
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(21, 36, 30, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.dialog__karte {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--weiss);
+  border-radius: var(--radius-gross);
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.dialog__karte h2 {
+  font-size: 20px;
+}
+
+.dialog__text {
+  color: var(--text-leise);
+  font-size: 14px;
+}
+
+.dialog__liste {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-leise);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialog__felder {
+  display: grid;
+  gap: 12px;
+}
+
+.dialog__knoepfe {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.dialogfeld {
+  display: grid;
+  gap: 4px;
+}
+
+.dialogfeld__beschriftung {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dialogfeld .dialogfeld__eingabe {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  color: var(--text);
+}
+
+.dialogfeld .dialogfeld__eingabe:focus-visible {
+  outline: 2px solid var(--rost-hell);
+  outline-offset: 1px;
+}
+
+.dialogfeld__hinweis {
+  font-size: 12px;
+  color: var(--text-leise);
+}
+
+/* Suche und sortierbare Spaltenkoepfe */
+
+.suche {
+  position: relative;
+  display: block;
+}
+
+.suche__beschriftung {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.suche__feld {
+  width: 220px;
+  padding: 7px 11px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.suche__feld:focus-visible {
+  outline: 2px solid var(--rost-hell);
+  outline-offset: 1px;
+}
+
+.spalte {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.spalte:hover {
+  color: var(--rost);
+}
+
+.spalte--aktiv {
+  color: var(--rost);
+}
+
+.spalte__pfeil {
+  font-size: 11px;
+}
+
+.tabelle__zahl .spalte,
+.tabelle__kennung .spalte {
+  text-align: inherit;
+}
+
+/* Detailansicht eines Datensatzes */
+
+.zurueck {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.zurueck a {
+  color: var(--text-leise);
+  text-decoration: none;
+}
+
+.zurueck a:hover {
+  color: var(--rost);
+}
+
+.tafel__titel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+}
+
+.tafel__titelzahl {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.stammdaten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 24px;
+  margin: 0;
+}
+
+.stammdaten__paar {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.stammdaten__paar dt {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+}
+
+.stammdaten__paar dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stammdaten__paar dd.tabelle__zahl {
+  text-align: left;
+}
+
+.tabelle a {
+  color: var(--rost);
+  text-decoration: none;
+}
+
+.tabelle a:hover {
+  text-decoration: underline;
+}
+
+/* Bearbeiten in der Detailansicht */
+
+.seitenkopf--mit-aktionen {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.satzaktionen {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.dialogfeld__eingabe--lang {
+  resize: vertical;
+  min-height: 64px;
+  line-height: 1.5;
+}
+
+/* Seitenweises Blaettern */
+
+.blaettern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.blaettern__stand {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-leise);
+  font-variant-numeric: tabular-nums;
+}
+
+.blaettern__seiten {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.seite {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.seite:hover:enabled {
+  border-color: var(--rost);
+  color: var(--rost);
+}
+
+.seite--aktiv,
+.seite--aktiv:hover:enabled {
+  background: var(--rost);
+  border-color: var(--rost);
+  color: var(--weiss);
+}
+
+.seite:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.blaettern__luecke {
+  padding: 0 2px;
+  color: var(--text-leise);
+}
+
+.blaettern__groesse {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-leise);
+}
+
+.blaettern__groesse select {
+  width: auto;
+  padding: 5px 9px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
 }

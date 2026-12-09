@@ -54,6 +54,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
+| merged | nordbrew-crm | `feature/nordbrew-crm` | Claude | `website/app/admin/`, `website/app/login/`, `website/lib/`, `website/components/`, `website/package.json`, `website/package-lock.json`, `website/.env.example` | 2026-12-09 | Internes Webinterface: Login, Kontenmenue und CRM-Masken auf dem crm-Schema |
 | merged | testlauf-positionen | `feature/testlauf-positionen` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-12-07 | Durchlauf des Lead-Eingangs mit Positionen nachweisen |
 | merged | antwort-vor-dem-schreiben | `feature/antwort-vor-dem-schreiben` | Claude | `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md`, `docs/tasks.md` | 2026-12-07 | Antwort an die Website vom Schreiben trennen |
 | merged | workflow-runs-protokoll | `feature/workflow-runs-protokoll` | Claude | `backend/admin/db/06-workflow-runs.sql`, `backend/n8n/workflows/workflow-runs-*.json`, `docs/workflow-fehlermeldung.md`, `docs/tasks.md`, `docs/specs.md` | 2026-12-07 | Alle Workflow-Ausführungen protokollieren, Fehlschläge nach Discord #ci |
@@ -135,6 +136,8 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 | released | knowledge-owner-alias-config | `feature/knowledge-ask-opportunity-revise` | Codex | `docker-compose.yml`, `.env.example` | 2026-12-04 | Owner-/Techniker-Zuordnung für persönliche Wissens-Scopes an n8n durchgereicht in `7d12279` |
 | merged | rabatt-und-mwst-im-angebot | `feature/rabatt-und-mwst-im-angebot` | Claude | `backend/n8n/workflows/angebot-erstellen.json`, `docs/angebotserstellung.md`, `docs/specs.md` | 2026-12-08 | Rabattwert aus der Pipeline uebernehmen, Bohnen mit 7 Prozent versteuern |
 | merged | freigabestatus-und-revise-rabatt | `feature/freigabestatus-und-revise-rabatt` | Claude | `backend/n8n/workflows/angebot-erstellen.json`, `backend/n8n/workflows/angebot-revidieren.json`, `backend/discord/src/index.js`, `backend/discord/README.md`, `backend/n8n/contracts/company-chat.v1.schema.json`, `backend/n8n/contracts/company-chat.v1.examples.json`, `tests/test_company_chat_contract.py`, `.env.example`, `docker-compose.yml`, `docs/angebotserstellung.md`, `docs/angebotsfreigabe.md`, `docs/specs.md` | 2026-12-08 | Freigabestatus aus der Rabattmatrix und Discord-Routing in UC-04, nb-revise mit optionalem Rabattwert |
+| merged | vertraege-alt-entfernt | `feature/vertraege-alt-entfernt` | Claude | `docs/specs.md` | 2026-12-09 | Hinweis auf das geloeschte Blatt Vertraege_alt entfernen |
+| merged | vertragsdatenmodell | `feature/vertragsdatenmodell` | Claude | `docs/specs.md`, `docs/tasks.md` | 2026-12-09 | Struktur der Blaetter Vertraege und Vertragspositionen sowie die Vertragsvorlage nachtragen |
 | merged | nachweis-revision-acht | `feature/nachweis-revision-acht` | Claude | `docs/angebotserstellung.md`, `docs/tasks.md` | 2026-12-08 | Nachweis fuer Revision 8 und Stand von T-17 und T-18 nachtragen |
 ## Statuswerte
 
