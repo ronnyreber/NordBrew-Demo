@@ -18,7 +18,11 @@ assert "workflow_failures" in migration
 error_names = {node["name"] for node in error_workflow["nodes"]}
 assert {"Fehler empfangen", "Lauf protokollieren", "Dauerfehler prüfen", "Fehler nach ci melden"} <= error_names
 assert "failure_count" in json.dumps(error_workflow)
-assert "ESKALATION: Dauerfehler erkannt" in json.dumps(error_workflow)
+assert "ESKALATION: " in json.dumps(error_workflow)
+assert "Dauerfehler erkannt" in json.dumps(error_workflow)
+assert "schwerer Betriebsfehler" in json.dumps(error_workflow)
+assert "severePattern" in json.dumps(error_workflow)
+assert "ETIMEDOUT" in json.dumps(error_workflow)
 assert error_workflow["connections"]["Lauf protokollieren"]["main"][0][0]["node"] == "Dauerfehler prüfen"
 assert "governance.workflow_runs" in json.dumps(collector)
 
