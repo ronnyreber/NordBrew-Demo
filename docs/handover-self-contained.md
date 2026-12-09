@@ -3,7 +3,7 @@
 Stand: 2026-12-09  
 Branch: `feature/self-contained-local-stack`  
 Remote: `origin/feature/self-contained-local-stack`  
-Commits: `c20fa58`, `9e00b50`
+Commit: `01a4e89`
 
 ## Warum dieser Schritt?
 
@@ -27,7 +27,8 @@ ersetzbar gemacht.
 - Der Snapshot deckt zehn Quellarten ab: Produktkatalog, Kunden, Pipeline,
   Angebote, Verträge, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
 - Der Fixture-Import ist idempotent und schreibt seine Herkunft nach
-  `crm.import_runs`.
+  `crm.import_runs`. `scripts/import-google-snapshot.py` importiert zusätzlich
+  exportierte Sheet-Zeilen und bewahrt sie vollständig in `crm.source_rows`.
 - `local_knowledge_records` bleibt nur als kompatibler Fallback für ältere
   Volumes bestehen; der Provider liest zuerst aus dem normalisierten Modell.
 - `local-provider` beantwortet rollenabhängige Wissensfragen, rendert HTML/DOCX/PDF
@@ -85,7 +86,11 @@ Compose-Aufruf überschrieben werden.
   beantwortet; Quelle und Aktualisierungszeit erscheinen.
 - Chrome-MCP: Der Wechsel von `Demo Sales` zu `Demo Teamleitung Sales` wurde
   sichtbar getestet; die Antwort weist den ausgewählten Account aus.
-- Postgres enthält die zehn lokalen Quellarten.
+- Postgres enthält die zehn lokalen Quellarten. Im aktuellen Arbeitsvolume sind
+  1.295 importierte Sheet-Zeilen vorhanden: 168 Accounts, 127 Kunden, 300
+  Kontakte, 38 Opportunities, 11 Angebote, 56 Verträge, 12 Produkte, 214
+  Bestellungen und 2 Tickets; die übrigen Zeilen entfallen auf Positionen,
+  Einkauf, Bestand und Rabattregeln.
 - Mattermost-Adapter beantwortet synthetische `/nb-ask`-Requests.
 - Mailpit zeigt einen Draft.
 - Der Dokument-Service erzeugt HTML, DOCX und PDF.
@@ -114,9 +119,10 @@ Compose-Aufruf überschrieben werden.
 
 ## Bewusste Grenzen
 
-- Der lokale Snapshot ist synthetisch und kein Export der echten Google-Daten.
-- Das Schema für einen Export ist vorhanden; der Import der echten 500 Accounts
-  und laufenden Geschäftsdaten ist noch ein separater Connector-/Exportlauf.
+- Das Arbeitsvolume enthält den aktuellen Connector-Export, aber Git enthält
+  absichtlich weder diesen Datenstand noch Google-Zugangsdaten. Für einen neuen
+  Rechner braucht es entweder den separat bereitgestellten Export oder den
+  versionierten Fixture-Start.
 - Demo-Rollen ersetzen noch keine echte Authentifizierung oder SSO.
 - Mattermost-Konto, Team und Webhook werden bewusst nicht per Git provisioniert.
 - Ein lokaler RAG-Index für unstrukturierte Dokumente ist nicht Teil dieses
