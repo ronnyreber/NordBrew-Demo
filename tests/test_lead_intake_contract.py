@@ -6,6 +6,7 @@ verdrahtet ist, dass die Pflichtfelder von lead-intake.v2 abgelehnt werden,
 wenn sie fehlen, und dass die Dublettenregel so normalisiert wie bisher im
 Workflow. Das Schreiben selbst braucht Postgres und laeuft in der Abnahme.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -65,7 +66,42 @@ def main() -> None:
     assert app.lead_normalise("Testwerk AG") == app.lead_normalise("testwerk")
     assert app.lead_normalise("Nordwerk GmbH") != app.lead_normalise("Suedwerk GmbH")
 
+    # Der Standort-Endpunkt der Lead-Qualifizierung.
+    assert '"/v1/accounts/sites"' in quelle
+    assert hasattr(app, "handle_sites")
+
+    workflow_pruefen()
     print("lead intake contract: PASS")
+
+
+def workflow_pruefen() -> None:
+    """Der Workflow schreibt ueber den Provider, nicht mehr in Google Sheets."""
+    datei = ROOT / "backend/n8n/workflows/lead-intake.json"
+    roh = json.loads(datei.read_text(encoding="utf-8"))
+    workflow = roh[0] if isinstance(roh, list) else roh
+    knoten = {n["name"]: n for n in workflow["nodes"]}
+
+    assert not [n for n in workflow["nodes"] if "googleSheets" in n["type"]], (
+        "Der Lead-Eingang darf nicht mehr in Google Sheets schreiben.")
+
+    ziele = {n["name"]: n["parameters"].get("url", "")
+             for n in workflow["nodes"] if n["type"].endswith("httpRequest")}
+    assert ziele.get("Lead anlegen") == "http://local-provider:8090/v1/leads/intake"
+    assert ziele.get("Standorte anlegen") == "http://local-provider:8090/v1/accounts/sites"
+
+    # Die Antwort geht erst raus, wenn der Lead steht, und nennt die Kennungen.
+    weiche = workflow["connections"]["Vertrag erfüllt?"]["main"]
+    assert [z["node"] for z in weiche[0]] == ["Lead anlegen"]
+    assert [z["node"] for z in weiche[1]] == ["Antwort 422"]
+    antwort = knoten["Antwort 200"]["parameters"]["responseBody"]
+    for feld in ("account_id", "kunde_id", "kontakt_id", "opportunity_id"):
+        assert feld in antwort, feld
+
+    # Kein Knoten darf auf einen entfernten Knoten zeigen.
+    text = json.dumps(workflow, ensure_ascii=False)
+    for entfallen in ("Opportunity vorbereiten", "Abgleich", "Accounts lesen",
+                      "Positionszeilen", "Standortzeilen", "Standort anlegen"):
+        assert "$('" + entfallen + "')" not in text, entfallen
 
 
 if __name__ == "__main__":
