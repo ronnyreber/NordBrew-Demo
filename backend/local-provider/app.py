@@ -139,9 +139,12 @@ NORMALIZED_QUERIES = {
                discount_rule, document_link, pdf_link
         FROM crm.offers ORDER BY offer_id, revision
     """,
+    # Kunde = Hauptstandort. Die fruehere Tabelle crm.customers trug
+    # dieselben Angaben ein zweites Mal.
     "customers": """
         SELECT customer_id, company, status, owner, notes
-        FROM crm.customers ORDER BY customer_id
+        FROM crm.accounts WHERE parent_account_id = account_id
+        ORDER BY customer_id
     """,
     "purchasing": """
         SELECT supplier_id, name AS supplier, status, lead_time_days
@@ -261,20 +264,9 @@ def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dic
                  row.get("unit")),
             )
 
-        for row in records.get("customers", []):
-            customer_id = row.get("customer_id")
-            if not customer_id:
-                continue
-            cursor.execute(
-                """
-                INSERT INTO crm.customers (customer_id, company, status, owner)
-                VALUES (%s, %s, %s, %s)
-                ON CONFLICT (customer_id) DO UPDATE SET
-                    company = EXCLUDED.company, status = EXCLUDED.status,
-                    owner = EXCLUDED.owner, updated_at = now()
-                """,
-                (customer_id, row.get("company") or customer_id, row.get("status") or "aktiv", row.get("owner")),
-            )
+        # Kunden werden nicht mehr eigens angelegt: der Hauptstandort in
+        # crm.accounts ist der Kunde. Die Fixture-Eintraege bleiben ueber
+        # local_knowledge_records erreichbar.
 
         for row in records.get("suppliers", records.get("purchasing", [])):
             supplier_id = row.get("supplier_id")
@@ -651,10 +643,14 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 customer_id = str(offer.get("customer_id") or body.get("customer_id") or "").strip()
                 if not customer_id:
                     return 422, {"status": "invalid", "reason": "Die freigegebene Angebotsrevision hat keine customer_id."}
-                cursor.execute("SELECT customer_id, company FROM crm.customers WHERE customer_id = %s", (customer_id,))
+                cursor.execute(
+                    "SELECT customer_id, company FROM crm.accounts"
+                    " WHERE customer_id = %s AND parent_account_id = account_id",
+                    (customer_id,),
+                )
                 customer = cursor.fetchone()
                 if not customer:
-                    return 422, {"status": "invalid", "reason": "customer_id ist im lokalen Kundenmodell nicht vorhanden."}
+                    return 422, {"status": "invalid", "reason": "Zur customer_id gibt es keinen Hauptstandort."}
 
                 cursor.execute("SELECT contract_id FROM crm.contracts WHERE contract_id ~ '^VT-[0-9]+$'")
                 numbers = []
@@ -894,6 +890,23 @@ def lead_next_id(cursor: Any, table: str, column: str, prefix: str) -> str:
     return f"{prefix}-{hoechste + 1:04d}"
 
 
+def lead_next_customer_id(cursor: Any) -> str:
+    """Naechste freie Kundennummer.
+
+    Sie steht seit dem Wegfall von crm.customers nur noch auf den Standorten;
+    gezaehlt wird deshalb ueber alle Standorte, nicht ueber die Hauptstandorte
+    allein - sonst koennte eine bereits vergebene Nummer erneut herauskommen.
+    """
+    cursor.execute("SELECT customer_id AS wert FROM crm.accounts WHERE customer_id ~ '^KD-[0-9]+$'")
+    hoechste = 0
+    for row in cursor.fetchall():
+        try:
+            hoechste = max(hoechste, int(str(row["wert"])[3:]))
+        except (TypeError, ValueError):
+            continue
+    return f"KD-{hoechste + 1:04d}"
+
+
 def lead_validate(request: dict[str, Any]) -> str | None:
     """Serverseitige Pruefung. Die Website prueft schon, aber der Endpunkt
     ist auch ohne sie erreichbar."""
@@ -1049,21 +1062,20 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         (heute, account_id),
                     )
                 else:
-                    customer_id = lead_next_id(cursor, "customers", "customer_id", "KD")
+                    customer_id = lead_next_customer_id(cursor)
                     account_id = lead_next_id(cursor, "accounts", "account_id", "AC")
-                    cursor.execute(
-                        "INSERT INTO crm.customers (customer_id, company, status, owner) VALUES (%s, %s, 'aktiv', %s)",
-                        (customer_id, str(request["firma"]), owner),
-                    )
+                    # Eine Anfrage ueber das Formular nennt genau eine
+                    # Anschrift, der neue Standort ist also der Hauptstandort
+                    # und damit sein eigener Parent.
                     cursor.execute(
                         """
                         INSERT INTO crm.accounts
-                            (account_id, customer_id, company, status, owner, employees, website,
-                             street, postal_code, city, country, source,
+                            (account_id, parent_account_id, customer_id, company, status, owner,
+                             employees, website, street, postal_code, city, country, source,
                              first_contact_date, last_activity_date, compliance_status, notes)
-                        VALUES (%s, %s, %s, 'Lead', %s, %s, %s, %s, %s, %s, 'DE', %s, %s, %s, 'offen', %s)
+                        VALUES (%s, %s, %s, %s, 'Lead', %s, %s, %s, %s, %s, %s, 'DE', %s, %s, %s, 'offen', %s)
                         """,
-                        (account_id, customer_id, str(request["firma"]), owner, kopfzahl,
+                        (account_id, account_id, customer_id, str(request["firma"]), owner, kopfzahl,
                          str(request.get("webseite") or "") or None,
                          f"{request['strasse']} {request['hausnummer']}", plz, str(request["ort"]),
                          quelle, heute, heute,
