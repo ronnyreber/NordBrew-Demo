@@ -5,12 +5,12 @@ export const runtime = "nodejs";
 
 type DemoUser = (typeof demoUsers)[number];
 
-function findUser(accountKey: string, legacyRoleKey: string): DemoUser | undefined {
-  return demoUsers.find((user) => user.fixture_key === accountKey) ?? demoUsers.find((user) => user.role_key === legacyRoleKey);
+function findUser(accountKey: string): DemoUser | undefined {
+  return demoUsers.find((user) => user.fixture_key === accountKey);
 }
 
 export async function POST(request: Request) {
-  let data: { question?: unknown; account_key?: unknown; role_key?: unknown };
+  let data: { question?: unknown; account_key?: unknown };
   try {
     data = await request.json();
   } catch {
@@ -18,8 +18,7 @@ export async function POST(request: Request) {
   }
   const question = typeof data.question === "string" ? data.question.trim() : "";
   const accountKey = typeof data.account_key === "string" ? data.account_key : "";
-  const legacyRoleKey = typeof data.role_key === "string" ? data.role_key : "";
-  const user = findUser(accountKey, legacyRoleKey);
+  const user = findUser(accountKey);
   if (question.length < 2 || question.length > 1000) return NextResponse.json({ ok: false, error: "Bitte stelle eine Frage mit 2 bis 1000 Zeichen." }, { status: 422 });
   if (!user) return NextResponse.json({ ok: false, error: "Bitte wähle ein freigegebenes Demo-Testkonto." }, { status: 401 });
 
@@ -29,7 +28,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        version: "1", source: "website", principal: { provider: "website", external_user_id: user.fixture_key, fixture_user: user.fixture_key, display_name: user.display_name, role_key: user.role_key },
+        version: "1", source: "website", principal: { provider: "website", external_user_id: user.fixture_key, role_key: user.role_key },
         conversation: { conversation_id: `website-${user.fixture_key}`, message_id: crypto.randomUUID() },
         request: { intent: "ask", text: question, query_type: "auto" },
       }),

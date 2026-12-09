@@ -26,6 +26,14 @@ def main() -> None:
     assert fixture["status"] == "answered" and fixture["source_evidence"]["source_id"] == "contracts_and_documents"
     mismatch = app.query({"question": "Welche Verträge sind aktiv?", "principal": {"fixture_user": "sales-01", "role_key": "ceo"}})
     assert mismatch["status"] == "denied"
+    website_route = (ROOT / "website/app/api/chat/route.ts").read_text()
+    gateway_schema = json.loads((ROOT / "backend/n8n/contracts/website-chat-gateway.v1.schema.json").read_text())
+    assert "legacyRoleKey" not in website_route
+    assert "typeof data.role_key" not in website_route
+    assert "external_user_id: user.fixture_key, role_key: user.role_key" in website_route
+    assert gateway_schema["properties"]["source"]["const"] == "website"
+    assert set(gateway_schema["properties"]["principal"]["required"]) == {"provider", "external_user_id", "role_key"}
+    assert gateway_schema["properties"]["principal"]["additionalProperties"] is False
     public = app.query({"source": "website-public", "question": "Welche Angebote sind offen?", "source_ids": ["product_catalog"]})
     assert public["status"] == "denied"
     print("self-contained stack contract: PASS")
