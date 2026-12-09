@@ -1,0 +1,26 @@
+[
+  {
+    "fixture_key": "sales-01",
+    "display_name": "Demo Sales",
+    "email": "demo.sales@nordbrew.local",
+    "role_key": "sales",
+    "role_label": "Sales",
+    "department": "Sales"
+  },
+  {
+    "fixture_key": "sales-lead-01",
+    "display_name": "Demo Teamleitung Sales",
+    "email": "demo.saleslead@nordbrew.local",
+    "role_key": "teamlead_sales",
+    "role_label": "Teamleitung Sales",
+    "department": "Sales"
+  },
+  {
+    "fixture_key": "ceo-01",
+    "display_name": "Demo Geschäftsführung",
+    "email": "demo.ceo@nordbrew.local",
+    "role_key": "ceo",
+    "role_label": "Geschäftsführung",
+    "department": "Management"
+  }
+]

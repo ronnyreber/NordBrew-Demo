@@ -1,0 +1,25 @@
+{
+  "source": "NordBrew – Produktkatalog, lokaler Snapshot",
+  "asOf": "2026-12-09",
+  "currency": "EUR",
+  "prices": "net",
+  "rentalTermMonths": 36,
+  "serviceContract": {"productId": "PR-020", "name": "Wartungsvertrag", "pricePerMachineAndMonth": 39.0, "termMonths": 36, "scope": "Quartalsweise Wartung mit Reinigung und Kalibrierung sowie eine kostenfreie Reparatur je Vertragsjahr."},
+  "machines": [
+    {"productId": "PR-001", "name": "NB Compact 20", "summary": "Vollautomat für Büros mit bis zu 25 Mitarbeitenden.", "peopleFrom": 1, "peopleTo": 25, "purchasePrice": 2490.0, "rentPerMonth": 89.0},
+    {"productId": "PR-002", "name": "NB Office 50", "summary": "Vollautomat für 26 bis 60 Mitarbeitende.", "peopleFrom": 26, "peopleTo": 60, "purchasePrice": 4990.0, "rentPerMonth": 169.0},
+    {"productId": "PR-003", "name": "NB Pro 100", "summary": "Vollautomat für größere Standorte ab 61 Mitarbeitenden.", "peopleFrom": 61, "peopleTo": 120, "purchasePrice": 8900.0, "rentPerMonth": 299.0}
+  ],
+  "beans": [
+    {"productId": "PR-010", "name": "NordBrew Espresso Blend", "taste": "kräftig", "pricePerPack": 21.9, "unit": "Packung (1 kg)"},
+    {"productId": "PR-011", "name": "NordBrew Crema Mild", "taste": "mild", "pricePerPack": 19.9, "unit": "Packung (1 kg)"},
+    {"productId": "PR-012", "name": "NordBrew Bio Fair", "taste": "Bio und Fairtrade", "pricePerPack": 26.5, "unit": "Packung (1 kg)"}
+  ],
+  "accessories": [
+    {"productId": "PR-030", "name": "Filterpatrone", "price": 34.5, "unit": "Stück"},
+    {"productId": "PR-031", "name": "Reinigungstabletten", "price": 28.9, "unit": "Dose (100 Stück)"},
+    {"productId": "PR-032", "name": "Milchsystem-Reiniger", "price": 16.4, "unit": "Flasche (1 l)"},
+    {"productId": "PR-033", "name": "Untergestell NB", "price": 289.0, "unit": "Stück"},
+    {"productId": "PR-034", "name": "Festwasseranschluss-Set", "price": 149.0, "unit": "Set"}
+  ]
+}

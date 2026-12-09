@@ -54,6 +54,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
+| merged | nordbrew-crm | `feature/nordbrew-crm` | Claude | `website/app/admin/`, `website/app/login/`, `website/lib/`, `website/components/`, `website/package.json`, `website/package-lock.json`, `website/.env.example` | 2026-12-09 | Internes Webinterface: Login, Kontenmenue und CRM-Masken auf dem crm-Schema |
 | merged | testlauf-positionen | `feature/testlauf-positionen` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-12-07 | Durchlauf des Lead-Eingangs mit Positionen nachweisen |
 | merged | antwort-vor-dem-schreiben | `feature/antwort-vor-dem-schreiben` | Claude | `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md`, `docs/tasks.md` | 2026-12-07 | Antwort an die Website vom Schreiben trennen |
 | merged | workflow-runs-protokoll | `feature/workflow-runs-protokoll` | Claude | `backend/admin/db/06-workflow-runs.sql`, `backend/n8n/workflows/workflow-runs-*.json`, `docs/workflow-fehlermeldung.md`, `docs/tasks.md`, `docs/specs.md` | 2026-12-07 | Alle Workflow-Ausführungen protokollieren, Fehlschläge nach Discord #ci |

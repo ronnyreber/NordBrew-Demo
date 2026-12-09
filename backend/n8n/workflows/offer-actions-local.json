@@ -1,0 +1,55 @@
+{
+  "id": "nordbrew-offer-actions-local-v1",
+  "name": "NordBrew · Local Offer Actions v1",
+  "active": false,
+  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none"},
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "nordbrew/offers-local", "responseMode": "responseNode", "options": {}},
+      "id": "local-offer-webhook",
+      "name": "Local Offer Actions Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-520, 0],
+      "webhookId": "nordbrew-offer-actions-local"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nreturn [{ json: { ...body, principal: { fixture_user: principal.fixture_user ?? principal.external_user_id ?? null, role_key: principal.role_key ?? null } } }];"
+      },
+      "id": "normalize-local-offer",
+      "name": "Normalize Local Offer Action",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-280, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NORDBREW_LOCAL_OFFER_URL || 'http://local-provider:8090/v1/offers/action' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {"timeout": 15000, "response": {"response": {"neverError": true}}}
+      },
+      "id": "call-local-offer-provider",
+      "name": "Call Local Offer Provider",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}},
+      "id": "respond-local-offer",
+      "name": "Return Local Offer Action",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [260, 0]
+    }
+  ],
+  "connections": {
+    "Local Offer Actions Webhook": {"main": [[{"node": "Normalize Local Offer Action", "type": "main", "index": 0}]]},
+    "Normalize Local Offer Action": {"main": [[{"node": "Call Local Offer Provider", "type": "main", "index": 0}]]},
+    "Call Local Offer Provider": {"main": [[{"node": "Return Local Offer Action", "type": "main", "index": 0}]]}
+  }
+}

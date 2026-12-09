@@ -1,21 +1,23 @@
-# Angebotsfreigabe und Vertragsentwurf (Planung)
+# Angebotsfreigabe und Vertragsentwurf
 
-**Stand vom 8. Dezember 2026: Zwei Teile des Plans sind gebaut, der Rest ist weiter Planung.**
+**Stand vom 9. Dezember 2026: UC-04 ist im Repo umgesetzt; UC-05 bleibt der letzte große fachliche Workflow.**
 
 Gebaut ist der Freigabestatus in UC-04 und die Revision mit Rabattwert:
 
 - **UC-04 bewertet die Rabattmatrix selbst** und schreibt `rabatt_regel`, `max_rabatt`, `freigabe_rolle` und `freigabe_status` in das Blatt `Angebote`. Unter 5,0 Prozent bleibt es bei `nicht erforderlich`, darüber steht `ausstehend`. Über `max_rabatt` der Staffel und ohne passende Staffel entscheidet immer die Geschäftsführung. Die Meldung geht nach `#sales` oder `#management`, nennt die zuständige Rolle im Text und verzichtet auf die `@`-Mention. Ein eigener Offer Policy Validator ist dafür nicht entstanden — die Bewertung steckt im Knoten `Angebot vorbereiten`. Details in [angebotserstellung.md](angebotserstellung.md).
 - **`/nb-revise` hat den optionalen Parameter `discount`** und löst die Revision wirklich aus: Der Workflow `NordBrew · Angebot revidieren v1` ([angebot-revidieren.json](../backend/n8n/workflows/angebot-revidieren.json), Webhook `nordbrew/offer-revise`) prüft Rolle und Policy wie die Torwache, prüft dass die genannte Revision die höchste ist, schreibt den neuen Rabattwert in die Pipeline-Spalte `rabatt_prozent` und setzt die Phase auf `Angebot angefordert`. Die neue Revision samt Dokument, PDF und Freigabestatus entsteht danach durch UC-04. Ohne `discount` bleibt der Rabatt stehen, die Revision läuft trotzdem — für den Fall, dass der Betrachter einen inhaltlichen Fehler gefunden hat.
+- **`/nb-approve` und `/nb-reject` wirken inzwischen auf das Angebot.** Der Workflow `offer-approval.json` prüft Rolle, Policy, Eigentümer, Revision und Rabattfreigabe, schreibt `freigabe_status`, `freigegeben_von`, `freigegeben_am`, `freigabe_hinweis` und `status` in `Angebote` und aktualisiert die freigegebene Drive-Datei. Der Ablehnungspfad setzt den Status auf `abgelehnt` und protokolliert die Begründung.
+- **Die lokale self-contained Variante hat zusätzlich ein normalisiertes `crm`-Modell.** Sie ersetzt den bisherigen JSON-KV-Snapshot für lokale Wissensabfragen, ohne den Google-Connector-Pfad zu verändern.
 
-Noch nicht gebaut sind die Freigabe selbst (`/nb-approve` wirkt nicht auf das Blatt), die Ablehnung, der Vertragsentwurf und der eigenständige Policy Validator.
+Noch offen sind die echte Connector-Abnahme mit den lokalen Google-Credentials, der Vertragsentwurf UC-05 sowie der vollständige Discord/Drive/Gmail-End-to-End-Nachweis.
 
-**Der ursprüngliche Plan vom 7. Dezember 2026 steht unverändert darunter.** Er beschreibt an einigen Stellen Dinge, die inzwischen anders gelöst sind. Das Dokument hält fest, was heute schon existiert, was Ronny entschieden hat und welche Fragen vor dem Bau noch offen sind. Der gebaute Teil der Angebotserstellung steht in [angebotserstellung.md](angebotserstellung.md).
+**Der ursprüngliche Plan vom 7. Dezember 2026 steht als fachliche Referenz darunter.** Einzelne Tabellen und Aussagen markieren bewusst den damaligen Stand und sind nicht als aktueller Implementierungsnachweis zu lesen. Der aktuelle Angebotsworkflow steht in [angebotserstellung.md](angebotserstellung.md); die aktuelle Freigabeimplementierung in [offer-approval-implementation.md](offer-approval-implementation.md).
 
 ## Was heute schon da ist
 
 **Die Discord-Befehle.** `/nb-revise kind reference revision changes` und `/nb-approve kind reference revision` stehen in [index.js](../backend/discord/src/index.js). Sie sind reine Adapter: Sie packen die Eingabe in den Umschlag `company-chat.v1` und posten ihn an den Webhook `nordbrew/sales-process`. Rollen reisen ausschließlich als verifizierte Discord-Rollen-IDs mit, nie als Text.
 
-**Der Workflow dahinter.** `NordBrew · Sales Draft and Approval v1` ([sales-process.json](../backend/n8n/workflows/sales-process.json)) hat sechs Knoten und ist eine Torwache ohne Wirkung: Umschlag prüfen, Rolle über `governance.external_role_mappings` auflösen, Policy laden, Audit schreiben, antworten. Er fasst weder Dokument noch Tabelle an. Welche Policy er lädt, hängt am Intent — `revise` fragt `workflow_drafts/update`, `approve` fragt `approvals/approve`.
+**Die Workflows dahinter.** `NordBrew · Angebot revidieren v1` und `NordBrew · Offer Approval Gate v1` sind die wirksamen UC-04-Workflows. `sales-process.json` bleibt die kanalneutrale Torwache für den Folgeweg und den Gmail-Draft; sie ist nicht mehr der Ort, an dem `/nb-approve` den Tabellenstatus schreibt.
 
 Zwei Eigenschaften davon tragen den ganzen Plan:
 
