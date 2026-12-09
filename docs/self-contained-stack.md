@@ -35,6 +35,9 @@ Für den lokalen UC-05-Test wird nach dem Import zusätzlich der Workflow
 `/webhook/nordbrew/contracts-local` erzeugt aus einer freigegebenen
 Angebotsrevision einen lokalen Vertragsentwurf, legt Doc/PDF im lokalen
 Dokumentenbereich ab und schreibt Vertrag sowie Vertragspositionen in `crm.*`.
+Der vorgelagerte Workflow `NordBrew · Local Offer Actions v1` stellt unter
+`/webhook/nordbrew/offers-local` die lokalen Aktionen `revise`, `approve` und
+`reject` mit Owner- und Rollenprüfung bereit.
 
 ## Mattermost und Mailpit
 
