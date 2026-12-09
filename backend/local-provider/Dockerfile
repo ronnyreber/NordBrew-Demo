@@ -1,8 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY app.py /app/app.py
-COPY data /app/fixtures
-COPY requirements.txt /app/requirements.txt
+COPY backend/local-provider/app.py /app/app.py
+COPY backend/local-provider/data /app/fixtures
+COPY backend/local-provider/requirements.txt /app/requirements.txt
+COPY scripts/import-google-snapshot.py /app/import-google-snapshot.py
 RUN pip install --no-cache-dir -r /app/requirements.txt
 EXPOSE 8090
 CMD ["python", "/app/app.py"]
