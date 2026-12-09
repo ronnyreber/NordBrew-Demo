@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RecordDialog } from "./RecordDialog";
 import type { Entity } from "@/lib/entities";
@@ -22,6 +22,13 @@ type Props = {
   entity: Entity;
   columns: Column[];
   rows: Row[];
+  /** Rows matching the search before the limit. */
+  total: number;
+  /** Column keys the database can order by. */
+  sortable: string[];
+  search: string;
+  sort: string;
+  dir: "asc" | "desc";
 };
 
 function cell(value: unknown, kind: ColumnKind | undefined) {
@@ -47,8 +54,20 @@ function cellClass(kind: ColumnKind | undefined) {
   return undefined;
 }
 
-export function ListTable({ entityKey, entity, columns, rows }: Props) {
+export function ListTable({
+  entityKey,
+  entity,
+  columns,
+  rows,
+  total,
+  sortable,
+  search,
+  sort,
+  dir,
+}: Props) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [term, setTerm] = useState(search);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<"create" | "edit" | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -74,9 +93,35 @@ export function ListTable({ entityKey, entity, columns, rows }: Props) {
     });
   }, [ids]);
 
+  /** Writes search and order into the URL, so a view can be shared. */
+  function go(next: { q?: string; sort?: string; dir?: string }) {
+    const params = new URLSearchParams();
+    const q = next.q ?? search;
+    const key = next.sort ?? sort;
+    const direction = next.dir ?? dir;
+    if (q.trim() !== "") params.set("q", q.trim());
+    params.set("sort", key);
+    params.set("dir", direction);
+    router.replace(`${pathname}?${params}`, { scroll: false });
+  }
+
+  /** Reorders by a column; clicking the active one turns the order around. */
+  function reorder(key: string) {
+    go({ sort: key, dir: sort === key && dir === "asc" ? "desc" : "asc" });
+  }
+
   function toggleAll() {
     setSelected(allSelected ? new Set() : new Set(ids));
   }
+
+  // Without the delay every keystroke would hit the database.
+  useEffect(() => {
+    if (term === search) return;
+    const timer = setTimeout(() => go({ q: term }), 300);
+    return () => clearTimeout(timer);
+    // go reads search, sort and dir from the props; term is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term, search]);
 
   function toggle(id: string) {
     setSelected((current) => {
@@ -122,10 +167,22 @@ export function ListTable({ entityKey, entity, columns, rows }: Props) {
     <>
       <div className="werkzeuge">
         <p className="tafel__zahl">
-          {rows.length} {rows.length === 1 ? "Eintrag" : "Einträge"}
+          {total} {total === 1 ? "Eintrag" : "Einträge"}
+          {search.trim() !== "" ? ` für „${search.trim()}“` : ""}
+          {rows.length < total ? ` · die ersten ${rows.length} angezeigt` : ""}
           {selected.size > 0 ? ` · ${selected.size} ausgewählt` : ""}
         </p>
         <div className="werkzeuge__knoepfe">
+          <label className="suche">
+            <span className="suche__beschriftung">Liste durchsuchen</span>
+            <input
+              type="search"
+              className="suche__feld"
+              placeholder="Liste durchsuchen …"
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+            />
+          </label>
           <button
             type="button"
             className="knopf knopf--klein"
@@ -173,11 +230,33 @@ export function ListTable({ entityKey, entity, columns, rows }: Props) {
                   aria-label="Alle Einträge auswählen"
                 />
               </th>
-              {columns.map((column) => (
-                <th key={column.key} className={cellClass(column.kind)}>
-                  {column.label}
-                </th>
-              ))}
+              {columns.map((column) => {
+                const canSort = sortable.includes(column.key);
+                const active = sort === column.key;
+                return (
+                  <th
+                    key={column.key}
+                    className={cellClass(column.kind)}
+                    aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : undefined}
+                  >
+                    {canSort ? (
+                      <button
+                        type="button"
+                        className={active ? "spalte spalte--aktiv" : "spalte"}
+                        onClick={() => reorder(column.key)}
+                        title={`Nach ${column.label} sortieren`}
+                      >
+                        {column.label}
+                        <span aria-hidden="true" className="spalte__pfeil">
+                          {active ? (dir === "asc" ? "↑" : "↓") : ""}
+                        </span>
+                      </button>
+                    ) : (
+                      column.label
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

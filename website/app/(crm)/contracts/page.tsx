@@ -1,6 +1,6 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
-import { listContracts, type ContractRow } from "@/lib/crm";
+import { listContracts, type Direction, type ContractRow } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +16,26 @@ const columns: Column[] = [
   { key: "owner", label: "Zuständig" },
 ];
 
-export default async function ContractsPage() {
+type Props = {
+  searchParams: Promise<{ q?: string; sort?: string; dir?: string }>;
+};
+
+export default async function ContractsPage({ searchParams }: Props) {
+  const { q = "", sort, dir } = await searchParams;
+
   let rows: ContractRow[] | null = null;
+  let total: number | null = null;
+  let order = sort ?? "";
+  let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    rows = await listContracts();
+    const result = await listContracts({ q, sort, dir: direction });
+    rows = result.rows;
+    total = result.total;
+    order = result.sort;
+    direction = result.dir;
   } catch {
     rows = null;
+    total = null;
   }
 
   return (
@@ -31,6 +45,10 @@ export default async function ContractsPage() {
       description="Kauf-, Miet- und Mischverträge mit ihren Laufzeiten. Die Positionen eines Vertrags stehen in crm.contract_positions."
       columns={columns}
       rows={rows}
+      total={total}
+      search={q}
+      sort={order}
+      dir={direction}
     />
   );
 }
