@@ -485,7 +485,7 @@ def query(body: dict[str, Any]) -> dict[str, Any]:
     requested_sources = body.get("source_ids") or body.get("query", {}).get("source_ids")
     source_ids = requested_sources or []
     role = principal_role(body)
-    public = body.get("source") in {"website-public", "mattermost-public"} or body.get("public") is True
+    public = body.get("source") == "website-public" or body.get("public") is True
     if not question:
         return {"status": "denied", "answer": "Bitte stelle eine konkrete Frage.", "source_evidence": {"read_at": now()}}
     if public and (SENSITIVE.search(question) or source_ids != ["product_catalog"]):

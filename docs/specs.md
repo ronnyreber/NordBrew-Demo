@@ -6,6 +6,16 @@ Konzeptentwurf für ein lokales, modular erweiterbares KI-Automatisierungsportfo
 
 Es gelten die [Projektgrundsätze](constitutions.md). [tasks.md](tasks.md) enthält Phasen, Abnahmekriterien, offene Entscheidungen und nächste Aufgaben. [agent-instructions.md](agent-instructions.md) beschreibt die Arbeitsregeln für KI-Agenten.
 
+## Aktuelles Ausführungsprofil
+
+Für die Portfolio-Vorführung ist `feature/self-contained-local-stack` das
+maßgebliche lokale Profil: PostgreSQL/`crm.*` und die versionierten synthetischen
+Snapshots sind die führende strukturierte Demoquelle; lokale Dokumente und
+Mailpit ersetzen Drive/Gmail. Die Google-/Discord-Connectoranforderungen in
+dieser Spezifikation bleiben als optionaler Integrationspfad und fachlicher
+Zielrahmen erhalten. Die konkrete Abweichung ist im
+[`decision-log-local-demo.md`](decision-log-local-demo.md) dokumentiert.
+
 ## 1. Executive Summary
 
 Ziel ist eine Demonstrationsplattform für KI-gestützte Geschäftsprozesse eines deutschen B2B-Unternehmens, betrieben mit lokaler Modellinferenz und datenschutzkonformen Cloud-Diensten. Sie verbindet Lead-to-Contract-Automatisierung, einen internen Wissensassistenten, rollenbasierte Zugriffe, Datenschutzmechanismen und messbare Prozessqualität. Das Portfolio soll sowohl Sales-/Revenue-Operations- als auch AI-Operations-Kompetenzen sichtbar machen.
