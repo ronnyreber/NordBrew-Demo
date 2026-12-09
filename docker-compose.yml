@@ -51,22 +51,13 @@ services:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run ./scripts/bootstrap-local-demo.sh first}
       N8N_MCP_MANAGED_BY_ENV: ${N8N_MCP_MANAGED_BY_ENV:-true}
       N8N_MCP_ACCESS_ENABLED: ${N8N_MCP_ACCESS_ENABLED:-false}
-      # Ollama laeuft auf dem Host, nicht im Container (docs/ollama-setup.md).
       # Beide Werte liest der Triage-Workflow aus der Umgebung, damit der
       # Modellname auf einem anderen Rechner ohne Eingriff am Workflow
       # geaendert werden kann.
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e4b}
       # Workflows im lokalen Demo-Pfad verwenden keine Geheimnisse aus $env.
       # Das verhindert, dass ein importierter Code-/Expressions-Knoten alle
       # Container-Umgebungsvariablen lesen kann.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
-      N8N_OFFER_APPROVAL_REQUIRED_URL: ${N8N_OFFER_APPROVAL_REQUIRED_URL:-http://n8n:5678/webhook/nordbrew/offer-approval-required}
-      NORDBREW_OWNER_ALIAS_MAP: "${NORDBREW_OWNER_ALIAS_MAP:-{}}"
-      NORDBREW_APPROVAL_ROLE_IDS: "${NORDBREW_APPROVAL_ROLE_IDS:-{}}"
-      NORDBREW_APPROVAL_CHANNEL_IDS: "${NORDBREW_APPROVAL_CHANNEL_IDS:-{}}"
-      NORDBREW_FAILURE_ESCALATION_ROLE_ID: ${NORDBREW_FAILURE_ESCALATION_ROLE_ID:-}
-      NORDBREW_WORKFLOW_RUN_RETENTION_DAYS: ${NORDBREW_WORKFLOW_RUN_RETENTION_DAYS:-90}
       NORDBREW_SALES_MAILBOX: ${NORDBREW_SALES_MAILBOX:-vertrieb@nordbrew.example}
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
