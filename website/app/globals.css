@@ -33,7 +33,7 @@ body {
 body {
   background: var(--weiss);
   color: var(--text);
-  font-family: var(--font), "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -167,6 +167,67 @@ a {
 
 .navigation a:hover {
   color: var(--rost);
+}
+
+.chatseite {
+  min-height: 100vh;
+  background: var(--sand);
+  padding: 72px 0;
+}
+
+.zurueck {
+  color: var(--text-leise);
+  text-decoration: none;
+}
+
+.chatseite__titel {
+  margin-top: 20px;
+  font-size: 46px;
+}
+
+.chatseite__intro {
+  max-width: 700px;
+  margin-top: 16px;
+  color: var(--text-leise);
+}
+
+.chatkarte,
+.chatantwort {
+  max-width: 760px;
+  margin-top: 30px;
+  padding: 26px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  background: var(--weiss);
+}
+
+.chatkarte label {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+
+.chatkarte select,
+.chatkarte textarea {
+  width: 100%;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  padding: 12px;
+  color: var(--text);
+  background: var(--weiss);
+  font: inherit;
+}
+
+.chatantwort p {
+  white-space: pre-line;
+  margin-top: 14px;
+}
+
+.chatantwort small {
+  display: block;
+  margin-top: 20px;
+  color: var(--text-leise);
 }
 
 /* Hero */

@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Small deterministic local provider for the self-contained NordBrew demo.
+
+It deliberately has no framework dependency. n8n remains the API/workflow
+boundary; this service owns only local demo data, documents and drafts.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import smtplib
+import uuid
+import zipfile
+from datetime import datetime, timezone
+from email.message import EmailMessage
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("NORDBREW_DATA_DIR", ROOT / "data"))
+DOC_DIR = Path(os.environ.get("NORDBREW_DOCUMENT_DIR", DATA_DIR / "documents"))
+MAIL_DIR = Path(os.environ.get("NORDBREW_MAIL_DIR", DATA_DIR / "mail"))
+FIXTURE_DIR = ROOT / "fixtures" if (ROOT / "fixtures").exists() else ROOT / "data"
+CATALOG_PATH = Path(os.environ.get("NORDBREW_CATALOG_PATH", FIXTURE_DIR / "catalog.json"))
+PORT = int(os.environ.get("PORT", "8090"))
+DB_HOST = os.environ.get("POSTGRES_HOST", "postgres")
+DB_PORT = int(os.environ.get("POSTGRES_PORT", "5432"))
+DB_NAME = os.environ.get("POSTGRES_DB", "nordbrew")
+DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
+DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "REDACTED_LOCAL_PASSWORD")
+
+ROLES = {"sales", "teamlead_sales", "ceo"}
+ROLE_LABELS = {"sales": "Sales", "teamlead_sales": "Team Lead Sales", "ceo": "Geschäftsführung"}
+SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def read_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def catalog_rows_from_file() -> list[dict[str, Any]]:
+    catalog = read_json(CATALOG_PATH, {})
+    rows: list[dict[str, Any]] = []
+    for row in catalog.get("machines", []):
+        rows.append({
+            "product_id": row.get("productId"), "name": row.get("name"), "category": "Vollautomat",
+            "summary": row.get("summary"), "people_from": row.get("peopleFrom"), "people_to": row.get("peopleTo"),
+            "purchase_price": row.get("purchasePrice"), "rental_price": row.get("rentPerMonth"),
+            "availability": "auf Anfrage",
+        })
+    for row in catalog.get("beans", []):
+        rows.append({"product_id": row.get("productId"), "name": row.get("name"), "category": "Bohnen",
+                     "summary": row.get("taste"), "purchase_price": row.get("pricePerPack"),
+                     "unit": row.get("unit"), "availability": "auf Anfrage"})
+    for row in catalog.get("accessories", []):
+        rows.append({"product_id": row.get("productId"), "name": row.get("name"), "category": "Zubehör",
+                     "summary": row.get("unit"), "purchase_price": row.get("price"),
+                     "unit": row.get("unit"), "availability": "auf Anfrage"})
+    service = catalog.get("serviceContract")
+    if service:
+        rows.append({"product_id": service.get("productId"), "name": service.get("name"), "category": "Service",
+                     "summary": service.get("scope"), "rental_price": service.get("pricePerMachineAndMonth"),
+                     "unit": "pro Maschine und Monat", "availability": "auf Anfrage"})
+    return rows
+
+
+def db_rows(kind: str) -> list[dict[str, Any]]:
+    try:
+        import psycopg
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, password=DB_PASSWORD, connect_timeout=2) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT payload FROM local_knowledge_records WHERE kind = %s ORDER BY record_key", (kind,))
+                return [row[0] for row in cursor.fetchall()]
+    except Exception:
+        return []
+
+
+def catalog_rows() -> list[dict[str, Any]]:
+    return db_rows("product_catalog") or catalog_rows_from_file()
+
+
+def fixture_records() -> dict[str, list[dict[str, Any]]]:
+    local = read_json(FIXTURE_DIR / "records.json", {})
+    for kind in local:
+        local[kind] = db_rows(kind) or local.get(kind, [])
+    return local
+
+
+def principal_role(body: dict[str, Any]) -> str | None:
+    principal = body.get("principal") or {}
+    role = principal.get("role_key") or body.get("role_key")
+    return role if role in ROLES else None
+
+
+def format_price(value: Any) -> str:
+    if value is None or value == "":
+        return "nicht angegeben"
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def answer_catalog(question: str) -> tuple[str, list[dict[str, Any]]]:
+    rows = catalog_rows()
+    match = re.search(r"(?:für|fuer|mit)\s+([0-9]+)(?:\s*(?:bis|[-–])\s*([0-9]+))?", question, re.I)
+    if match:
+        start, end = int(match.group(1)), int(match.group(2) or match.group(1))
+        rows = [r for r in rows if r.get("people_from") is not None and r.get("people_to") is not None
+                and r["people_from"] <= end and r["people_to"] >= start]
+        label = f" für {start} bis {end} Personen" if start != end else f" für {start} Personen"
+    else:
+        label = ""
+    if not rows:
+        return f"Im Produktkatalog wurden{label} keine passenden Produkte gefunden.", []
+    lines = []
+    for row in rows:
+        people = ""
+        if row.get("people_from") is not None and row.get("people_to") is not None:
+            people = f"{row['people_from']}–{row['people_to']} Personen; "
+        lines.append(f"{row.get('name')} ({row.get('product_id')}) – {people}Kauf {format_price(row.get('purchase_price'))}; Miete {format_price(row.get('rental_price'))}; Verfügbarkeit {format_price(row.get('availability'))}")
+    return f"Im Produktkatalog{label} gefunden:\n" + "\n".join(lines), rows
+
+
+def query(body: dict[str, Any]) -> dict[str, Any]:
+    question = str(body.get("question") or body.get("query", {}).get("text") or body.get("request", {}).get("text") or "").strip()
+    requested_sources = body.get("source_ids") or body.get("query", {}).get("source_ids")
+    source_ids = requested_sources or []
+    role = principal_role(body)
+    public = body.get("source") in {"website-public", "mattermost-public"} or body.get("public") is True
+    if not question:
+        return {"status": "denied", "answer": "Bitte stelle eine konkrete Frage.", "source_evidence": {"read_at": now()}}
+    if public and (SENSITIVE.search(question) or source_ids != ["product_catalog"]):
+        return {"status": "denied", "answer": "Im öffentlichen Chat sind nur generische Fragen zum Produktkatalog erlaubt.", "source_evidence": {"read_at": now()}}
+    if not public and role is None:
+        return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
+    if not source_ids:
+        source_ids = ["customer_database_sales"] if re.search(r"opportunit|pipeline|offen|angebot|vertr|pdf", question, re.I) else ["product_catalog"]
+    if source_ids == ["product_catalog"] or "produkt" in question.lower() or "katalog" in question.lower():
+        answer, rows = answer_catalog(question)
+        return {"status": "answered", "answer": answer, "records": rows, "role_key": role or "public",
+                "source_evidence": {"source_id": "product_catalog", "display_name": "Lokaler Produktkatalog",
+                                    "version": "snapshot-2026-12-09", "read_at": now()}}
+    records = fixture_records()
+    lowered = question.lower()
+    kind, source_id, label = None, None, None
+    if re.search(r"opportunit|pipeline|offen", lowered):
+        kind, source_id, label = "opportunities", "customer_database_sales", "Opportunity(s)"
+    elif re.search(r"angebot|pdf", lowered):
+        kind, source_id, label = "offers", "offers_and_documents", "Angebot/Angebote"
+    elif re.search(r"vertr|wartung", lowered):
+        kind, source_id, label = "contracts", "contracts_and_documents", "Vertrag/Verträge"
+    elif re.search(r"ticket|störung|stoerung", lowered):
+        kind, source_id, label = "tickets", "tickets", "Ticket(s)"
+    elif re.search(r"lager|bestand", lowered):
+        kind, source_id, label = "inventory", "inventory", "Bestandsdatensatz/-daten"
+    elif re.search(r"lieferant|einkauf|bestellung", lowered):
+        kind, source_id, label = "purchasing", "purchasing", "Einkaufsdatensatz/-daten"
+    if kind:
+        all_rows = records.get(kind, [])
+        visible = all_rows if role in {"teamlead_sales", "ceo"} else [r for r in all_rows if not r.get("owner") or r.get("owner") == "sales-01"]
+        return {"status": "answered", "answer": f"{len(visible)} {label} sind im lokalen Snapshot für deine Rolle sichtbar.", "records": visible,
+                "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "read_at": now()}}
+    return {"status": "answered", "answer": "Die lokale Wissensquelle kennt dazu im Demo-Snapshot noch keinen strukturierten Datensatz.",
+            "role_key": role, "source_evidence": {"source_id": "local_snapshot", "display_name": "Lokaler NordBrew Snapshot", "read_at": now()}}
+
+
+def write_docx(path: Path, title: str, text: str) -> None:
+    content = "<w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:body>"
+    for paragraph in [title, *text.splitlines()]:
+        escaped = (paragraph.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+        content += f"<w:p><w:r><w:t>{escaped}</w:t></w:r></w:p>"
+    content += "</w:body></w:document>"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>")
+        archive.writestr("word/document.xml", content)
+
+
+def handle_document(body: dict[str, Any]) -> dict[str, Any]:
+    reference = str(body.get("reference") or f"DEMO-{uuid.uuid4().hex[:8].upper()}")
+    title = str(body.get("title") or reference)
+    text = str(body.get("text") or "NordBrew Demo-Dokument")
+    DOC_DIR.mkdir(parents=True, exist_ok=True)
+    stem = DOC_DIR / reference
+    html = stem.with_suffix(".html")
+    docx = stem.with_suffix(".docx")
+    html.write_text(f"<html><body><h1>{title}</h1><p>{text.replace(chr(10), '<br>')}</p></body></html>", encoding="utf-8")
+    write_docx(docx, title, text)
+    pdf = stem.with_suffix(".pdf")
+    converter = shutil.which("libreoffice")
+    if converter:
+        os.system(f"{converter} --headless --convert-to pdf --outdir {DOC_DIR} {docx} >/dev/null 2>&1")
+    return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
+
+
+def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
+    MAIL_DIR.mkdir(parents=True, exist_ok=True)
+    draft_id = str(body.get("draft_id") or f"DRAFT-{uuid.uuid4().hex[:8].upper()}")
+    message = EmailMessage()
+    message["From"] = body.get("from", "sales@nordbrew.local")
+    message["To"] = body.get("to", "customer@example.invalid")
+    message["Subject"] = body.get("subject", "NordBrew Demo")
+    message.set_content(body.get("text", "NordBrew Demo-Entwurf"))
+    path = MAIL_DIR / f"{draft_id}.eml"
+    path.write_bytes(bytes(message))
+    smtp_host = os.environ.get("MAILPIT_HOST")
+    if smtp_host:
+        try:
+            with smtplib.SMTP(smtp_host, int(os.environ.get("MAILPIT_PORT", "1025")), timeout=3) as smtp:
+                smtp.send_message(message)
+        except OSError:
+            pass
+    return {"status": "drafted", "draft_id": draft_id, "path": str(path.name), "updated_at": now()}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt: str, *args: Any) -> None:
+        print(f"local-provider: {fmt % args}", flush=True)
+
+    def send_json(self, status: int, payload: Any) -> None:
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("content-type", "application/json; charset=utf-8")
+        self.send_header("content-length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:
+        if self.path == "/health":
+            self.send_json(200, {"ok": True, "service": "local-provider", "mode": "deterministic"})
+        elif self.path == "/v1/catalog":
+            self.send_json(200, {"ok": True, "records": catalog_rows(), "updated_at": now()})
+        elif self.path == "/v1/mail/drafts":
+            MAIL_DIR.mkdir(parents=True, exist_ok=True)
+            self.send_json(200, {"ok": True, "drafts": sorted(p.name for p in MAIL_DIR.glob("*.eml"))})
+        else:
+            self.send_json(404, {"error": "not_found"})
+
+    def do_POST(self) -> None:
+        try:
+            length = int(self.headers.get("content-length", "0"))
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, json.JSONDecodeError):
+            self.send_json(400, {"error": "invalid_json"})
+            return
+        if self.path == "/v1/knowledge/query":
+            self.send_json(200, query(body))
+        elif self.path == "/v1/documents/render":
+            self.send_json(200, handle_document(body))
+        elif self.path == "/v1/mail/drafts":
+            self.send_json(201, handle_draft(body))
+        else:
+            self.send_json(404, {"error": "not_found"})
+
+
+if __name__ == "__main__":
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        import psycopg
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, password=DB_PASSWORD, connect_timeout=3) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
+                catalog = catalog_rows_from_file()
+                records = fixture_records()
+                for row in catalog:
+                    cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES ('product_catalog', %s, %s) ON CONFLICT DO NOTHING", (row.get("product_id") or row.get("name"), json.dumps(row)))
+                for kind in records:
+                    key_names = {"opportunities": "opportunity_id", "offers": "reference", "customers": "customer_id", "purchasing": "supplier_id", "inventory": "product_id", "orders": "order_id", "tickets": "ticket_id", "contracts": "reference", "templates": "template_id"}
+                    key_name = key_names.get(kind)
+                    if not key_name:
+                        continue
+                    for row in records.get(kind, []):
+                        cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (kind, row.get(key_name), json.dumps(row)))
+            connection.commit()
+        print("local-provider: Postgres structured snapshot ready", flush=True)
+    except Exception as error:
+        print(f"local-provider: Postgres unavailable, fixture fallback active: {error}", flush=True)
+    print(f"local-provider listening on :{PORT}", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

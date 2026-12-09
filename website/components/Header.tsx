@@ -14,6 +14,7 @@ export function Header() {
           <a href="#angebot">Bohnen</a>
           <a href="#angebot">Zubehör</a>
           <a href="#angebot">Service</a>
+          <a href="/chat">Wissenschat</a>
         </nav>
         <a className="knopf knopf--klein" href="#anfrage">
           Anfrage stellen

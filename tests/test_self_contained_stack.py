@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend" / "local-provider"))
+import app  # noqa: E402
+
+
+def main() -> None:
+    compose = (ROOT / "docker-compose.yml").read_text()
+    for service in ("local-provider:", "mailpit:", "website:", "mattermost:", "mattermost-adapter:"):
+        assert service in compose, service
+    workflow = json.loads((ROOT / "backend/n8n/workflows/company-chat-local.json").read_text())
+    assert any(node["type"] == "n8n-nodes-base.webhook" and node["parameters"]["path"] == "nordbrew/company-chat-local" for node in workflow["nodes"])
+    answer = app.query({"question": "Welche Maschine passt für 25 bis 60 Personen?", "principal": {"role_key": "sales"}, "source_ids": ["product_catalog"]})
+    assert answer["status"] == "answered"
+    assert "NB Office 50" in answer["answer"]
+    denied = app.query({"question": "Welche Opportunities sind offen?", "principal": {"role_key": "sales"}, "source_ids": ["customer_database_sales"]})
+    assert denied["status"] == "answered" and len(denied["records"]) == 2
+    inferred = app.query({"question": "Welche Opportunities sind offen?", "principal": {"role_key": "sales"}})
+    assert inferred["status"] == "answered" and inferred["source_evidence"]["source_id"] == "customer_database_sales"
+    public = app.query({"source": "website-public", "question": "Welche Angebote sind offen?", "source_ids": ["product_catalog"]})
+    assert public["status"] == "denied"
+    print("self-contained stack contract: PASS")
+
+
+if __name__ == "__main__":
+    main()

@@ -8,6 +8,12 @@
 /secrets/*
 !/secrets/README.md
 
+# Generated local-provider artifacts; source fixtures remain versioned.
+/backend/local-provider/data/documents/*
+/backend/local-provider/data/mail/*
+__pycache__/
+*.py[cod]
+
 # Schluesseldateien von Dienstkonten, egal wo sie im Projekt landen.
 *service-account*.json
 *-serviceaccount*.json
