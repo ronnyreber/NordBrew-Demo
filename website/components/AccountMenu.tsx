@@ -50,7 +50,7 @@ export function AccountMenu({ account, accounts }: { account: Account; accounts:
   async function signOut() {
     setBusy(true);
     await fetch("/api/session", { method: "DELETE" }).catch(() => null);
-    router.push("/login");
+    router.push("/");
     router.refresh();
   }
 

@@ -1,23 +1,23 @@
 import { redirect } from "next/navigation";
 import { AccountMenu } from "@/components/AccountMenu";
-import { AdminNav } from "@/components/AdminNav";
+import { CrmNav } from "@/components/CrmNav";
 import { currentAccount, listAccounts } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const account = await currentAccount().catch(() => null);
-  if (!account) redirect("/login");
+  if (!account) redirect("/");
   const accounts = await listAccounts().catch(() => [account]);
 
   return (
     <div className="intern">
       <header className="intern__kopf">
         <div className="intern__kopfbahn">
-          <a className="intern__marke" href="/admin">
+          <a className="intern__marke" href="/home">
             NordBrew <span>intern</span>
           </a>
-          <AdminNav />
+          <CrmNav />
           <AccountMenu account={account} accounts={accounts} />
         </div>
       </header>
