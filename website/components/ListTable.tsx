@@ -211,7 +211,10 @@ export function ListTable({
         </div>
       </div>
 
-      {message ? (
+      {/* While a dialog is open it shows the failure itself, because it
+          covers this spot. Deleting has no such dialog afterwards, so its
+          failure has to land here. */}
+      {message && !dialog ? (
         <p className={message.kind === "ok" ? "meldung meldung--ok" : "meldung meldung--fehler"}>
           {message.text}
         </p>
@@ -300,6 +303,7 @@ export function ListTable({
           submitLabel="Anlegen"
           mode="create"
           busy={busy}
+          error={message?.kind === "fehler" ? message.text : null}
           onClose={() => setDialog(null)}
           onSubmit={async (values) => {
             if (await send("POST", { values })) setDialog(null);
@@ -315,6 +319,7 @@ export function ListTable({
           submitLabel="Übernehmen"
           mode="edit"
           busy={busy}
+          error={message?.kind === "fehler" ? message.text : null}
           onClose={() => setDialog(null)}
           onSubmit={async (values) => {
             if (Object.keys(values).length === 0) return;

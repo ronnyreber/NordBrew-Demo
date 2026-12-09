@@ -22,6 +22,10 @@ export type Related = {
 
 export type Record_ = {
   id: string;
+  /** Which list this belongs to, so the edit button knows its endpoint. */
+  entityKey: "accounts" | "pipeline" | "contracts" | "products";
+  /** The row as it stands, to prefill the edit form. */
+  values: Fields;
   heading: string;
   subheading: string;
   fields: { label: string; value: unknown; kind?: string }[];
@@ -72,6 +76,8 @@ export async function accountRecord(id: string): Promise<Record_ | null> {
 
   return {
     id,
+    entityKey: "accounts",
+    values: row,
     heading: String(row.company),
     subheading: `Standort ${id} · Kunde ${row.customer_id}`,
     fields: [
@@ -180,6 +186,8 @@ export async function opportunityRecord(id: string): Promise<Record_ | null> {
 
   return {
     id,
+    entityKey: "pipeline",
+    values: row,
     heading: String(row.title),
     subheading: `Vorgang ${id}${row.company ? ` · ${row.company}` : ""}`,
     fields: [
@@ -261,6 +269,8 @@ export async function contractRecord(id: string): Promise<Record_ | null> {
 
   return {
     id,
+    entityKey: "contracts",
+    values: row,
     heading: `Vertrag ${id}`,
     subheading: row.company ? String(row.company) : `Kunde ${row.customer_id}`,
     fields: [
@@ -354,6 +364,8 @@ export async function productRecord(id: string): Promise<Record_ | null> {
 
   return {
     id,
+    entityKey: "products",
+    values: row,
     heading: String(row.name),
     subheading: `${row.category} · ${id}`,
     fields: [

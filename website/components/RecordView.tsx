@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RecordActions } from "./RecordActions";
 import type { Record_ } from "@/lib/record";
 import { count, day, money, percent, text } from "@/lib/format";
 
@@ -39,9 +40,12 @@ export function RecordView({ record, backHref, backLabel }: Props) {
         <Link href={backHref}>← {backLabel}</Link>
       </nav>
 
-      <header className="seitenkopf">
-        <h1>{record.heading}</h1>
-        <p className="seitenkopf__beschreibung">{record.subheading}</p>
+      <header className="seitenkopf seitenkopf--mit-aktionen">
+        <div>
+          <h1>{record.heading}</h1>
+          <p className="seitenkopf__beschreibung">{record.subheading}</p>
+        </div>
+        <RecordActions entityKey={record.entityKey} id={record.id} values={record.values} />
       </header>
 
       <section className="tafel">
