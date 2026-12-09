@@ -1,20 +1,23 @@
 # Self-contained Demo-Stack
 
 Dieser Branch ist die lokale Zielarchitektur für die NordBrew-Portfolio-Demo.
-Das Repository enthält keine Google-Secrets und keinen exportierten Kundendatenstand.
-Die lokale Datenbank kann aber einen separat exportierten Sheet-Stand aufnehmen;
-der aktuelle Arbeits-Stack enthält einen solchen lokalen Import vom 9. Dezember 2026.
+Das Repository enthält keine Google-Secrets und keinen produktiven Kundendatenstand.
+Für die Demo sind drei versionierte, synthetische Sheet-Snapshots enthalten. Ein
+frischer Start benötigt deshalb weder einen Google-Download noch ein manuelles
+Python-Importskript.
 
 ## Start
 
 ```bash
 cp .env.example .env
 docker compose up -d --build postgres n8n local-provider mailpit
-./scripts/import-local-workflow.sh
 ```
 
-`scripts/import-local-workflow.sh` importiert und aktiviert die drei lokalen
-Workflows. Im n8n-UI unter `http://localhost:4269` lässt sich der Status prüfen.
+Beim Start importiert `backend/n8n/start-local.sh` die drei lokalen Workflows in
+die n8n-Datenbank und veröffentlicht sie vor dem ersten Serverstart. Im n8n-UI
+unter `http://localhost:4269` lässt sich der Status prüfen. Das Skript
+`scripts/import-local-workflow.sh` bleibt für spätere Aktualisierungen eines
+bereits laufenden Stacks verfügbar, ist für den ersten Start aber nicht nötig.
 Danach ist der lokale API-Pfad verfügbar:
 
 ```text
@@ -78,12 +81,12 @@ normalisierte Schema `crm` in PostgreSQL. Es enthält Kunden, Accounts,
 Kontakte, Produkte, Rabattregeln, Opportunities, Angebots- und
 Vertragspositionen, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
 Fremdschlüssel und fachliche `CHECK`-Constraints verhindern verwaiste
-Positionen und ungültige Revisionen. Die Repo-Fixtures werden bei einem frischen
-Volume idempotent in dieses Schema importiert. Ein Connector-Export wird über
-`scripts/import-google-snapshot.py` eingespielt; `crm.import_runs` und
-`crm.source_rows` halten Herkunft und alle importierten Originalzeilen fest.
-Nach einem Connector-Import überspringt der Provider das Fixture-Seeding bei
-Neustarts.
+Positionen und ungültige Revisionen. Die versionierten Repo-Snapshots werden bei
+einem frischen Volume automatisch und idempotent in dieses Schema importiert.
+`crm.import_runs` und `crm.source_rows` halten Herkunft und alle importierten
+Originalzeilen fest. Nach dem Import überspringt der Provider das Fixture-Seeding
+bei Neustarts. `scripts/import-google-snapshot.py` bleibt als Werkzeug für
+spätere Connector-Exporte erhalten, ist aber kein Bestandteil des Day-One-Starts.
 
 `local_knowledge_records` bleibt vorübergehend als kompatibler Import-/Fallback-
 Envelope erhalten. Der Provider liest zuerst aus `crm.*` und nutzt den JSON-KV-
@@ -93,10 +96,11 @@ eine destruktive Datenlöschung zu verlangen.
 
 ## Grenzen des Branches
 
-- Ein frischer Clone startet reproduzierbar mit den versionierten Fixtures.
-  Der aktuelle Arbeitsstand enthält zusätzlich 1.295 importierte Originalzeilen
-  aus den verbundenen Sheets im lokalen Postgres-Volume; diese Daten werden
-  bewusst nicht in Git committed.
+- Ein frischer Clone startet reproduzierbar mit den drei versionierten,
+  synthetischen Snapshots: 1.295 Originalzeilen, 168 Accounts, 127 Kunden,
+  300 Kontakte, 38 Opportunities, 11 Angebote, 56 Verträge, 12 Produkte,
+  214 Bestellungen und 2 Tickets. Diese Demo-Daten liegen im Repository; es
+  werden keine externen Daten heruntergeladen.
 - Die normalisierten Tabellen sind die Abfrage- und Workflow-Schnittstelle.
   `crm.source_rows` bewahrt jede Originalspalte als JSONB-Rohzeile, damit beim
   Mapping keine Sheet-Information verloren geht.

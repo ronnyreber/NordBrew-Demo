@@ -12,6 +12,9 @@ import os
 import re
 import shutil
 import smtplib
+import subprocess
+import sys
+import time
 import uuid
 import zipfile
 from datetime import datetime, timezone
@@ -29,6 +32,11 @@ DOC_DIR = Path(os.environ.get("NORDBREW_DOCUMENT_DIR", DATA_DIR / "documents"))
 MAIL_DIR = Path(os.environ.get("NORDBREW_MAIL_DIR", DATA_DIR / "mail"))
 FIXTURE_DIR = ROOT / "fixtures" if (ROOT / "fixtures").exists() else ROOT / "data"
 CATALOG_PATH = Path(os.environ.get("NORDBREW_CATALOG_PATH", FIXTURE_DIR / "catalog.json"))
+SNAPSHOT_FILES = [
+    FIXTURE_DIR / "google-snapshot-sales.json",
+    FIXTURE_DIR / "google-snapshot-contracts.json",
+    FIXTURE_DIR / "google-snapshot-operations.json",
+]
 PORT = int(os.environ.get("PORT", "8090"))
 DB_HOST = os.environ.get("POSTGRES_HOST", "postgres")
 DB_PORT = int(os.environ.get("POSTGRES_PORT", "5432"))
@@ -48,6 +56,33 @@ SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|p
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect_normalized_database():
+    """Wait for the initialized Postgres schema before seeding the local demo."""
+    import psycopg
+
+    last_error: Exception | None = None
+    for _ in range(60):
+        try:
+            connection = psycopg.connect(
+                host=DB_HOST,
+                port=DB_PORT,
+                dbname=DB_NAME,
+                user=DB_USER,
+                password=DB_PASSWORD,
+                connect_timeout=2,
+            )
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT to_regclass('crm.accounts'), to_regclass('crm.import_runs')")
+                accounts_table, import_runs_table = cursor.fetchone()
+            if accounts_table and import_runs_table:
+                return connection
+            connection.close()
+        except Exception as error:
+            last_error = error
+        time.sleep(1)
+    raise RuntimeError(f"Postgres normalized schema did not become ready: {last_error}")
 
 
 def read_json(path: Path, default: Any) -> Any:
@@ -873,13 +908,41 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "not_found"})
 
 
+def connector_snapshot_exists(connection: Any) -> bool:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT EXISTS (SELECT 1 FROM crm.import_runs WHERE mode = 'connector_export')")
+        return bool(cursor.fetchone()[0])
+
+
+def bootstrap_repo_snapshot(connection: Any) -> None:
+    """Load the versioned demo snapshot automatically on a fresh local volume."""
+    if not all(path.exists() for path in SNAPSHOT_FILES) or connector_snapshot_exists(connection):
+        return
+    command = [
+        sys.executable,
+        str(ROOT / "import-google-snapshot.py"),
+        *map(str, SNAPSHOT_FILES),
+        "--replace",
+        "--host", DB_HOST,
+        "--port", str(DB_PORT),
+        "--database", DB_NAME,
+        "--user", DB_USER,
+        "--password", DB_PASSWORD,
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "unbekannter Snapshot-Fehler").strip()
+        raise RuntimeError(f"Versionierter lokaler Snapshot konnte nicht geladen werden: {detail[-2000:]}")
+    print(f"local-provider: versioned repo snapshot loaded: {result.stdout.strip()}", flush=True)
+
+
 if __name__ == "__main__":
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
-        import psycopg
-        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, password=DB_PASSWORD, connect_timeout=3) as connection:
+        with connect_normalized_database() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
+                bootstrap_repo_snapshot(connection)
                 catalog = catalog_rows_from_file()
                 records = fixture_records()
                 for row in catalog:
