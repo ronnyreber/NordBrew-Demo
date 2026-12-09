@@ -26,9 +26,13 @@ def main() -> None:
     assert "pg_advisory_xact_lock" in quelle
 
     # Geschrieben wird nach crm.*, nicht mehr in Google Sheets.
-    for tabelle in ("crm.customers", "crm.accounts", "crm.contacts",
+    for tabelle in ("crm.accounts", "crm.contacts",
                     "crm.opportunities", "crm.opportunity_positions"):
         assert tabelle in quelle, tabelle
+
+    # Ein neuer Standort aus dem Formular ist sein eigener Hauptstandort.
+    assert "parent_account_id" in quelle
+    assert hasattr(app, "lead_next_customer_id")
 
     # Die vier Interessen des Formulars haben eigene Spalten.
     for spalte in ("purchase_interest", "rental_interest", "beans_interest",
