@@ -1,8 +1,18 @@
 import { ListShell } from "@/components/ListShell";
+import type { Column } from "@/components/ListTable";
 import { listAccounts, type AccountRow } from "@/lib/crm";
-import { count, text } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+const columns: Column[] = [
+  { key: "account_id", label: "Standort", kind: "id" },
+  { key: "customer_id", label: "Kundennummer", kind: "id" },
+  { key: "company", label: "Firma" },
+  { key: "city", label: "Ort" },
+  { key: "employees", label: "Mitarbeitende", kind: "number" },
+  { key: "status", label: "Status" },
+  { key: "owner", label: "Zuständig" },
+];
 
 export default async function AccountsPage() {
   let rows: AccountRow[] | null = null;
@@ -14,36 +24,11 @@ export default async function AccountsPage() {
 
   return (
     <ListShell
+      entityKey="accounts"
       title="Kunden"
       description="Standortzeilen der Kundenkonten. Mehrere Standorte eines Kunden teilen sich dieselbe Kundennummer."
-      shown={rows === null ? null : rows.length}
-    >
-      <table className="tabelle">
-        <thead>
-          <tr>
-            <th>Standort</th>
-            <th>Kundennummer</th>
-            <th>Firma</th>
-            <th>Ort</th>
-            <th className="tabelle__zahl">Mitarbeitende</th>
-            <th>Status</th>
-            <th>Zuständig</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(rows ?? []).map((row) => (
-            <tr key={row.account_id}>
-              <td className="tabelle__kennung">{row.account_id}</td>
-              <td className="tabelle__kennung">{text(row.customer_id)}</td>
-              <td>{row.company}</td>
-              <td>{text(row.city)}</td>
-              <td className="tabelle__zahl">{count(row.employees)}</td>
-              <td>{text(row.status)}</td>
-              <td>{text(row.owner)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ListShell>
+      columns={columns}
+      rows={rows}
+    />
   );
 }

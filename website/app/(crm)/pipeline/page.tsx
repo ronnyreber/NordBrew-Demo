@@ -1,8 +1,19 @@
 import { ListShell } from "@/components/ListShell";
+import type { Column } from "@/components/ListTable";
 import { listOpportunities, type OpportunityRow } from "@/lib/crm";
-import { day, money, percent, text } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+const columns: Column[] = [
+  { key: "opportunity_id", label: "Vorgang", kind: "id" },
+  { key: "title", label: "Titel" },
+  { key: "company", label: "Firma" },
+  { key: "phase", label: "Phase" },
+  { key: "expected_value", label: "Wert netto", kind: "money" },
+  { key: "probability_percent", label: "Chance", kind: "percent" },
+  { key: "expected_close", label: "Abschluss erwartet", kind: "date" },
+  { key: "owner", label: "Zuständig" },
+];
 
 export default async function PipelinePage() {
   let rows: OpportunityRow[] | null = null;
@@ -14,38 +25,11 @@ export default async function PipelinePage() {
 
   return (
     <ListShell
+      entityKey="pipeline"
       title="Pipeline"
       description="Laufende Vorgänge von der Qualifizierung bis zum Abschluss. Ein Vorgang gehört zu einem Standort."
-      shown={rows === null ? null : rows.length}
-    >
-      <table className="tabelle">
-        <thead>
-          <tr>
-            <th>Vorgang</th>
-            <th>Titel</th>
-            <th>Firma</th>
-            <th>Phase</th>
-            <th className="tabelle__zahl">Wert netto</th>
-            <th className="tabelle__zahl">Chance</th>
-            <th>Abschluss erwartet</th>
-            <th>Zuständig</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(rows ?? []).map((row) => (
-            <tr key={row.opportunity_id}>
-              <td className="tabelle__kennung">{row.opportunity_id}</td>
-              <td>{row.title}</td>
-              <td>{text(row.company)}</td>
-              <td>{text(row.phase)}</td>
-              <td className="tabelle__zahl">{money(row.expected_value)}</td>
-              <td className="tabelle__zahl">{percent(row.probability_percent)}</td>
-              <td>{day(row.expected_close)}</td>
-              <td>{text(row.owner)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ListShell>
+      columns={columns}
+      rows={rows}
+    />
   );
 }
