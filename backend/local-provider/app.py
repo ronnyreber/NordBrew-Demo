@@ -186,6 +186,38 @@ def write_docx(path: Path, title: str, text: str) -> None:
         archive.writestr("word/document.xml", content)
 
 
+def write_pdf(path: Path, title: str, text: str) -> None:
+    """Write a tiny dependency-free one-page PDF fallback."""
+    def pdf_text(value: str) -> bytes:
+        return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("latin-1", "replace")
+
+    lines = [title, *text.splitlines()]
+    commands = [b"BT", b"/F1 14 Tf", b"50 780 Td"]
+    for index, line in enumerate(lines[:35]):
+        if index:
+            commands.append(b"0 -20 Td")
+        commands.append(b"(" + pdf_text(line) + b") Tj")
+    commands.append(b"ET")
+    stream = b"\n".join(commands)
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+    ]
+    document = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(document))
+        document.extend(f"{number} 0 obj\n".encode() + obj + b"\nendobj\n")
+    xref = len(document)
+    document.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
+    document.extend(b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets[1:]))
+    document.extend(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    path.write_bytes(document)
+
+
 def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     reference = str(body.get("reference") or f"DEMO-{uuid.uuid4().hex[:8].upper()}")
     title = str(body.get("title") or reference)
@@ -200,6 +232,8 @@ def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     converter = shutil.which("libreoffice")
     if converter:
         os.system(f"{converter} --headless --convert-to pdf --outdir {DOC_DIR} {docx} >/dev/null 2>&1")
+    if not pdf.exists():
+        write_pdf(pdf, title, text)
     return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
 
 
