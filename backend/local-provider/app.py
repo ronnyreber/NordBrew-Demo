@@ -199,6 +199,9 @@ def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dic
         cursor.execute("SELECT to_regclass('crm.products')")
         if cursor.fetchone()[0] is None:
             return False
+        cursor.execute("SELECT EXISTS (SELECT 1 FROM crm.import_runs WHERE mode = 'connector_export')")
+        if cursor.fetchone()[0]:
+            return True
 
         for row in catalog:
             product_id = row.get("product_id")
