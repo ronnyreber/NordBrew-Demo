@@ -1,6 +1,6 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
-import { listProducts, type ProductRow } from "@/lib/crm";
+import { listProducts, type Direction, type ProductRow } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +15,26 @@ const columns: Column[] = [
   { key: "active", label: "Aktiv", kind: "boolean" },
 ];
 
-export default async function ProductsPage() {
+type Props = {
+  searchParams: Promise<{ q?: string; sort?: string; dir?: string }>;
+};
+
+export default async function ProductsPage({ searchParams }: Props) {
+  const { q = "", sort, dir } = await searchParams;
+
   let rows: ProductRow[] | null = null;
+  let total: number | null = null;
+  let order = sort ?? "";
+  let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    rows = await listProducts();
+    const result = await listProducts({ q, sort, dir: direction });
+    rows = result.rows;
+    total = result.total;
+    order = result.sort;
+    direction = result.dir;
   } catch {
     rows = null;
+    total = null;
   }
 
   return (
@@ -30,6 +44,10 @@ export default async function ProductsPage() {
       description="Geräte, Bohnen, Zubehör und Serviceleistungen mit den gültigen Nettopreisen."
       columns={columns}
       rows={rows}
+      total={total}
+      search={q}
+      sort={order}
+      dir={direction}
     />
   );
 }

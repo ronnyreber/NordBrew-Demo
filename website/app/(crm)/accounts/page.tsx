@@ -1,6 +1,6 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
-import { listAccounts, type AccountRow } from "@/lib/crm";
+import { listAccounts, type Direction, type AccountRow } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +14,26 @@ const columns: Column[] = [
   { key: "owner", label: "Zuständig" },
 ];
 
-export default async function AccountsPage() {
+type Props = {
+  searchParams: Promise<{ q?: string; sort?: string; dir?: string }>;
+};
+
+export default async function AccountsPage({ searchParams }: Props) {
+  const { q = "", sort, dir } = await searchParams;
+
   let rows: AccountRow[] | null = null;
+  let total: number | null = null;
+  let order = sort ?? "";
+  let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    rows = await listAccounts();
+    const result = await listAccounts({ q, sort, dir: direction });
+    rows = result.rows;
+    total = result.total;
+    order = result.sort;
+    direction = result.dir;
   } catch {
     rows = null;
+    total = null;
   }
 
   return (
@@ -29,6 +43,10 @@ export default async function AccountsPage() {
       description="Standortzeilen der Kundenkonten. Mehrere Standorte eines Kunden teilen sich dieselbe Kundennummer."
       columns={columns}
       rows={rows}
+      total={total}
+      search={q}
+      sort={order}
+      dir={direction}
     />
   );
 }
