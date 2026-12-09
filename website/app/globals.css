@@ -1247,3 +1247,157 @@ a:focus-visible {
   margin: 0 -22px -22px;
   padding: 0 22px 22px;
 }
+
+/* Werkzeugleiste, Auswahl und Dialoge der Listen */
+
+.werkzeuge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.werkzeuge .tafel__zahl {
+  margin: 0;
+}
+
+.werkzeuge__knoepfe {
+  display: flex;
+  gap: 8px;
+}
+
+.knopf--gefahr {
+  background: transparent;
+  color: #8f2d2d;
+  border: 1px solid #d7b4b4;
+}
+
+.knopf--gefahr:hover:enabled {
+  background: #8f2d2d;
+  border-color: #8f2d2d;
+  color: var(--weiss);
+}
+
+.knopf:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tabelle__wahl {
+  width: 36px;
+  padding-right: 0;
+}
+
+.tabelle__wahl input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--rost);
+  cursor: pointer;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.tabelle__zeile--gewaehlt td {
+  background: var(--sand);
+}
+
+.meldung {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.meldung--ok {
+  background: #e8f0ea;
+  color: #1d4430;
+}
+
+.meldung--fehler {
+  background: #f6e7e4;
+  color: #8f2d2d;
+}
+
+/* Dialoge */
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(21, 36, 30, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.dialog__karte {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--weiss);
+  border-radius: var(--radius-gross);
+  padding: 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.dialog__karte h2 {
+  font-size: 20px;
+}
+
+.dialog__text {
+  color: var(--text-leise);
+  font-size: 14px;
+}
+
+.dialog__liste {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-leise);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialog__felder {
+  display: grid;
+  gap: 12px;
+}
+
+.dialog__knoepfe {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.feld {
+  display: grid;
+  gap: 4px;
+}
+
+.feld__beschriftung {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.feld__eingabe {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  color: var(--text);
+}
+
+.feld__eingabe:focus-visible {
+  outline: 2px solid var(--rost-hell);
+  outline-offset: 1px;
+}
+
+.feld__hinweis {
+  font-size: 12px;
+  color: var(--text-leise);
+}
