@@ -18,6 +18,7 @@ services:
       - ./backend/admin/db/05-knowledge-sales.sql:/docker-entrypoint-initdb.d/06-knowledge-sales.sql:ro
       - ./backend/admin/db/06-workflow-runs.sql:/docker-entrypoint-initdb.d/07-workflow-runs.sql:ro
       - ./backend/admin/db/07-offer-approval-notifications.sql:/docker-entrypoint-initdb.d/07-offer-approval-notifications.sql:ro
+      - ./backend/admin/db/08-local-self-contained.sql:/docker-entrypoint-initdb.d/08-local-self-contained.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -72,11 +73,102 @@ services:
       NORDBREW_SALES_MAILBOX: ${NORDBREW_SALES_MAILBOX:-nordbrewvertrieb@gmail.com}
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
+      NORDBREW_LOCAL_PROVIDER_URL: ${NORDBREW_LOCAL_PROVIDER_URL:-http://local-provider:8090/v1/knowledge/query}
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:
       - nordbrew-n8n:/home/node/.n8n
       - ./backend/n8n/workflows:/workflows:ro
+
+  local-provider:
+    build:
+      context: ./backend/local-provider
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      PORT: 8090
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
+      POSTGRES_USER: ${POSTGRES_USER:-nordbrew}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nordbrew_dev_only}
+      MAILPIT_HOST: mailpit
+      MAILPIT_PORT: 1025
+    ports:
+      - "127.0.0.1:${LOCAL_PROVIDER_PORT:-8090}:8090"
+    volumes:
+      - nordbrew-local-data:/app/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+
+  website:
+    profiles: ["self-contained"]
+    build:
+      context: ./website
+    restart: unless-stopped
+    depends_on:
+      - n8n
+      - local-provider
+    environment:
+      NORDBREW_CHAT_URL: ${NORDBREW_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat-local/}
+      NORDBREW_PUBLIC_KNOWLEDGE_URL: ${NORDBREW_PUBLIC_KNOWLEDGE_URL:-http://local-provider:8090/v1/knowledge/query}
+    ports:
+      - "127.0.0.1:${WEBSITE_PORT:-3000}:3000"
+
+  mattermost-db:
+    profiles: ["mattermost"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mattermost
+      POSTGRES_USER: mmuser
+      POSTGRES_PASSWORD: ${MATTERMOST_DB_PASSWORD:-mm_local_demo}
+    volumes:
+      - mattermost-postgres:/var/lib/postgresql/data
+
+  mattermost:
+    profiles: ["mattermost"]
+    image: mattermost/mattermost-team-edition:latest
+    restart: unless-stopped
+    depends_on:
+      - mattermost-db
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: postgres://mmuser:${MATTERMOST_DB_PASSWORD:-mm_local_demo}@mattermost-db:5432/mattermost?sslmode=disable&connect_timeout=10
+      MM_SERVICESETTINGS_SITEURL: http://localhost:${MATTERMOST_PORT:-8065}
+    ports:
+      - "127.0.0.1:${MATTERMOST_PORT:-8065}:8065"
+    volumes:
+      - mattermost-config:/mattermost/config
+      - mattermost-data:/mattermost/data
+      - mattermost-logs:/mattermost/logs
+      - mattermost-plugins:/mattermost/plugins
+      - mattermost-client-plugins:/mattermost/client/plugins
+
+  mattermost-adapter:
+    profiles: ["mattermost"]
+    build:
+      context: ./backend/mattermost
+    restart: unless-stopped
+    depends_on:
+      - n8n
+      - mattermost
+    environment:
+      PORT: 8091
+      N8N_CHAT_URL: ${MATTERMOST_N8N_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat-local/}
+      N8N_ADAPTER_SHARED_SECRET: ${N8N_ADAPTER_SHARED_SECRET:-nordbrew_adapter_dev_only}
+      MATTERMOST_ROLE_MAP: ${MATTERMOST_ROLE_MAP:-sales=sales,teamlead_sales=teamlead_sales,ceo=ceo}
+    ports:
+      - "127.0.0.1:${MATTERMOST_ADAPTER_PORT:-8091}:8091"
 
   discord-adapter:
     profiles: ["discord"]
@@ -104,3 +196,10 @@ services:
 volumes:
   nordbrew-postgres:
   nordbrew-n8n:
+  nordbrew-local-data:
+  mattermost-postgres:
+  mattermost-config:
+  mattermost-data:
+  mattermost-logs:
+  mattermost-plugins:
+  mattermost-client-plugins:

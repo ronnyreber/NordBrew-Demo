@@ -4,6 +4,18 @@ Eine Demonstrationsplattform für KI-gestützte Geschäftsprozesse bei der fikti
 
 Das Projekt verbindet Vertrieb und operative Abläufe: von der Kundenanfrage über Lead-Qualifizierung, Angebot und Rabattfreigabe bis zu Vertragsentwürfen und Follow-ups. Ein interner Wissensassistent soll aktuelle Produktinformationen und dokumentierte Unternehmensregeln zugänglich machen.
 
+## Projektstand (Self-contained Branch 2026-12-09)
+
+Dieser Branch ergänzt den bisherigen Google-/Discord-Stand um einen
+credential-freien lokalen Demo-Modus. Postgres ist die führende strukturierte
+Snapshot-Quelle; lokale Dateien sind für Dokumente und Mail-Drafts zuständig.
+n8n bleibt die zentrale Workflow-/API-Grenze. Google Sheets, Drive, Gmail und
+Discord bleiben als optionale Integrationen erhalten und werden nicht durch
+diesen Branch überschrieben.
+
+Die Start- und Testanleitung steht in
+[docs/self-contained-stack.md](docs/self-contained-stack.md).
+
 ## Projektstand (Readback 2026-12-05)
 
 Die gemeinsame Phase-1-Governance-Basis und die Discord-first Companychat-Verträge
@@ -46,9 +58,9 @@ Vertragsdaten der Demo sind synthetisch.
 | [docs/Agent Claims.md](docs/Agent%20Claims.md)           | Gemeinsames Ledger für Datei-Claims und Branch-Koordination                                |
 | [website/](website/README.md)                  | Lokale Website mit Anfrage- und Bestellformular als Eingangsquelle der Demo              |
 
-## Geplante technische Grundlage
+## Technische Grundlage
 
-Docker Desktop / Compose für die selbst betriebenen Dienste, n8n für Workflows und Ollama für lokale Sprachmodelle. Strukturierte Geschäftsdaten werden in Google Spreadsheets geführt, weil sie im Alltag ohne eigene Oberfläche bearbeitbar sind. Ein ausschließlich lokaler Betrieb ist keine Vorgabe; maßgeblich sind Datenschutzkonformität und geringe laufende Kosten. Eine Web-/Chat-Oberfläche soll Fragen, Aufgaben und Freigaben bündeln.
+Docker Compose startet die selbst betriebenen Dienste, n8n bleibt Workflow-/API-Kern und der lokale Provider liefert deterministische Antworten ohne Modell- oder Connector-Secret. Ollama kann später für Formulierungen konfiguriert werden, ist aber für den Smoke-Test nicht erforderlich. Der lokale Snapshot umfasst Katalog, synthetische Opportunities/Angebote, Dokument-Rendering und Draft-Mail. Eine Web-/Chat-Oberfläche sowie Mattermost nutzen denselben n8n-Vertrag.
 
 Discord ist derzeit der erste interaktive Adapter. Die Befehle `/nb-ask`,
 `/nb-revise` und `/nb-approve` übertragen verifizierte Discord-Rollen an n8n;

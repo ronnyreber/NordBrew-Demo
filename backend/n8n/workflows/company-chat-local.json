@@ -1,0 +1,55 @@
+{
+  "id": "nordbrew-company-chat-local-v1",
+  "name": "NordBrew · Company Chat Local Provider v1",
+  "active": false,
+  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none"},
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "nordbrew/company-chat-local", "responseMode": "responseNode", "options": {}},
+      "id": "local-chat-webhook",
+      "name": "Local Company Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-520, 0],
+      "webhookId": "nordbrew-company-chat-local"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? body.query ?? {};\nconst text = String(request.text ?? body.question ?? '').trim();\nreturn [{ json: { question: text, source_ids: request.source_ids ?? body.source_ids ?? [], principal: { role_key: principal.role_key ?? body.role_key ?? null }, source: body.source ?? 'n8n-local' } }];"
+      },
+      "id": "normalize-local-chat",
+      "name": "Normalize Local Chat Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-280, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NORDBREW_LOCAL_PROVIDER_URL || 'http://local-provider:8090/v1/knowledge/query' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {"timeout": 10000}
+      },
+      "id": "call-local-provider",
+      "name": "Call Local Knowledge Provider",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}},
+      "id": "respond-local-chat",
+      "name": "Return Local Chat Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [260, 0]
+    }
+  ],
+  "connections": {
+    "Local Company Chat Webhook": {"main": [[{"node": "Normalize Local Chat Request", "type": "main", "index": 0}]]},
+    "Normalize Local Chat Request": {"main": [[{"node": "Call Local Knowledge Provider", "type": "main", "index": 0}]]},
+    "Call Local Knowledge Provider": {"main": [[{"node": "Return Local Chat Answer", "type": "main", "index": 0}]]}
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "opportunities": [
+    {"opportunity_id": "OP-1001", "title": "Büroversorgung Berlin Mitte", "phase": "Angebot angefordert", "owner": "sales-01", "status": "offen"},
+    {"opportunity_id": "OP-1002", "title": "Standort Potsdam", "phase": "Qualifizierung", "owner": "sales-01", "status": "offen"},
+    {"opportunity_id": "OP-1003", "title": "Kaffeebar Tempelhof", "phase": "Angebot angefordert", "owner": "sales-02", "status": "offen"}
+  ],
+  "offers": [
+    {"reference": "AN-1001", "opportunity_id": "OP-1001", "title": "Büroversorgung Berlin Mitte", "status": "Entwurf", "revision": 1, "owner": "sales-01", "pdf_link": "/documents/AN-1001.pdf"},
+    {"reference": "AN-1002", "opportunity_id": "OP-1003", "title": "Kaffeebar Tempelhof", "status": "Freigabe ausstehend", "revision": 2, "owner": "sales-02", "pdf_link": "/documents/AN-1002.pdf"}
+  ],
+  "customers": [
+    {"customer_id": "KD-1001", "company": "Beispiel Büro GmbH", "status": "aktiv", "owner": "sales-01"}
+  ],
+  "purchasing": [
+    {"supplier_id": "LF-001", "supplier": "NordBean Rösterei", "status": "aktiv", "lead_time_days": 5}
+  ],
+  "inventory": [
+    {"product_id": "PR-030", "name": "Filterpatrone", "stock": 42, "reorder_level": 20}
+  ],
+  "orders": [
+    {"order_id": "BE-1001", "customer_id": "KD-1001", "status": "in Bearbeitung", "owner": "sales-01"}
+  ],
+  "tickets": [
+    {"ticket_id": "TK-1001", "customer_id": "KD-1001", "title": "Wartungstermin abstimmen", "status": "offen", "priority": "normal"}
+  ],
+  "contracts": [
+    {"reference": "VT-1001", "customer_id": "KD-1001", "status": "aktiv", "maintenance_next": "2027-03-15", "owner": "sales-01", "pdf_link": "/documents/VT-1001.pdf"}
+  ],
+  "templates": [
+    {"template_id": "TPL-001", "kind": "offer", "name": "NordBrew Angebotsvorlage", "format": "docx+pdf", "status": "lokal verfügbar"},
+    {"template_id": "TPL-002", "kind": "contract", "name": "NordBrew Vertragsvorlage", "format": "docx+pdf", "status": "lokal verfügbar"}
+  ]
+}
