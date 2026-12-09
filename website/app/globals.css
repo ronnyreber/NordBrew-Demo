@@ -909,3 +909,401 @@ a:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Interner Bereich: Anmeldung, Kopfzeile mit Kontenmenue und Inhaltsflaechen.
+   --------------------------------------------------------------------------- */
+
+.anmeldung {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--dunkelgruen);
+}
+
+.anmeldung__karte {
+  width: 100%;
+  max-width: 460px;
+  background: var(--weiss);
+  border-radius: var(--radius-gross);
+  padding: 32px;
+  display: grid;
+  gap: 14px;
+}
+
+.anmeldung__marke {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rost);
+  font-weight: 600;
+}
+
+.anmeldung__karte h1 {
+  font-size: 28px;
+}
+
+.anmeldung__hinweis {
+  color: var(--text-leise);
+  font-size: 15px;
+}
+
+.anmeldung__hinweis--fehler {
+  color: var(--rost);
+}
+
+.kontenliste {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.kontenliste__eintrag {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  background: var(--sand);
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.kontenliste__eintrag:hover:enabled {
+  border-color: var(--rost);
+  background: var(--weiss);
+}
+
+.kontenliste__eintrag:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.kontenliste__zeichen,
+.konto__zeichen {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gruen-karte);
+  color: var(--text-invers);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.kontenliste__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.kontenliste__rolle {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.kontenliste__beschreibung {
+  font-size: 13px;
+  color: var(--text-leise);
+  line-height: 1.4;
+}
+
+.kontenliste__status {
+  margin-left: auto;
+  color: var(--text-leise);
+}
+
+/* Kopfzeile */
+
+.intern {
+  min-height: 100vh;
+  background: var(--sand);
+}
+
+.intern__kopf {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.intern__kopfbahn {
+  max-width: var(--spalte);
+  margin: 0 auto;
+  padding: 0 20px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.intern__marke {
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  flex: none;
+}
+
+.intern__marke span {
+  color: var(--text-invers-leise);
+  font-weight: 500;
+}
+
+.intern__navigation {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  overflow-x: auto;
+}
+
+.intern__link {
+  padding: 7px 11px;
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-size: 15px;
+  color: var(--text-invers-leise);
+  white-space: nowrap;
+}
+
+.intern__link:hover {
+  color: var(--text-invers);
+  background: var(--rahmen-dunkel);
+}
+
+.intern__link--aktiv {
+  color: var(--text-invers);
+  background: var(--gruen-kachel);
+}
+
+/* Kontenmenue */
+
+.konto {
+  position: relative;
+  flex: none;
+}
+
+.konto__knopf {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px 5px 5px;
+  background: transparent;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: 999px;
+  color: var(--text-invers);
+  font: inherit;
+  cursor: pointer;
+}
+
+.konto__knopf:hover {
+  background: var(--gruen-kachel);
+}
+
+.konto__rolle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.konto__pfeil {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--text-invers-leise);
+}
+
+.konto__menue {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 310px;
+  background: var(--gruen-karte);
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: var(--radius-gross);
+  padding: 8px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.konto__ueberschrift {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-invers-leise);
+  padding: 6px 8px;
+}
+
+.konto__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.konto__eintrag {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: left;
+  color: var(--text-invers);
+  cursor: pointer;
+}
+
+.konto__eintrag:hover:enabled {
+  background: var(--gruen-kachel);
+}
+
+.konto__eintrag:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.konto__zeichen--klein {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+  background: var(--rost);
+}
+
+.konto__eintragtext {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.konto__eintragrolle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.konto__eintragname {
+  font-size: 12px;
+  color: var(--text-invers-leise);
+}
+
+.konto__haken {
+  margin-left: auto;
+  width: 14px;
+  height: 8px;
+  border-left: 2px solid var(--text-invers);
+  border-bottom: 2px solid var(--text-invers);
+  transform: rotate(-45deg);
+}
+
+.konto__eintrag--aktiv .konto__eintragrolle {
+  color: var(--weiss);
+}
+
+.konto__fussnote {
+  font-size: 12px;
+  color: var(--text-invers-leise);
+  padding: 8px;
+  border-top: 1px solid var(--rahmen-dunkel);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.konto__abmelden {
+  width: 100%;
+  padding: 9px;
+  background: transparent;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: var(--radius);
+  color: var(--text-invers);
+  font: inherit;
+  cursor: pointer;
+}
+
+.konto__abmelden:hover:enabled {
+  background: var(--gruen-kachel);
+}
+
+/* Inhalt */
+
+.intern__inhalt {
+  max-width: var(--spalte);
+  margin: 0 auto;
+  padding: 30px 20px 60px;
+  display: grid;
+  gap: 22px;
+}
+
+.seitenkopf h1 {
+  font-size: 27px;
+}
+
+.seitenkopf__beschreibung {
+  color: var(--text-leise);
+  margin-top: 5px;
+}
+
+.tafel {
+  background: var(--weiss);
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.tafel h2 {
+  font-size: 18px;
+}
+
+.tafel__leer {
+  color: var(--text-leise);
+  font-size: 15px;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.tabelle th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+  font-weight: 600;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.tabelle td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.tabelle tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .intern__kopfbahn {
+    gap: 14px;
+  }
+
+  .konto__rolle {
+    display: none;
+  }
+}
