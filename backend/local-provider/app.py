@@ -36,6 +36,11 @@ DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "REDACTED_LOCAL_PASSWORD")
 
 ROLES = {"sales", "teamlead_sales", "ceo"}
 ROLE_LABELS = {"sales": "Sales", "teamlead_sales": "Team Lead Sales", "ceo": "Geschäftsführung"}
+DEMO_USERS = {
+    "sales-01": {"fixture_key": "sales-01", "display_name": "Demo Sales", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
+    "sales-lead-01": {"fixture_key": "sales-lead-01", "display_name": "Demo Teamleitung Sales", "role_key": "teamlead_sales", "role_label": "Teamleitung Sales", "department": "Sales"},
+    "ceo-01": {"fixture_key": "ceo-01", "display_name": "Demo Geschäftsführung", "role_key": "ceo", "role_label": "Geschäftsführung", "department": "Management"},
+}
 SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
 
 
@@ -100,7 +105,12 @@ def fixture_records() -> dict[str, list[dict[str, Any]]]:
 
 def principal_role(body: dict[str, Any]) -> str | None:
     principal = body.get("principal") or {}
-    role = principal.get("role_key") or body.get("role_key")
+    account_key = principal.get("fixture_user") or principal.get("external_user_id")
+    account = DEMO_USERS.get(str(account_key))
+    supplied_role = principal.get("role_key") or body.get("role_key")
+    if account and supplied_role and supplied_role != account["role_key"]:
+        return None
+    role = account["role_key"] if account else supplied_role
     return role if role in ROLES else None
 
 
@@ -274,6 +284,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "service": "local-provider", "mode": "deterministic"})
         elif self.path == "/v1/catalog":
             self.send_json(200, {"ok": True, "records": catalog_rows(), "updated_at": now()})
+        elif self.path == "/v1/demo/users":
+            self.send_json(200, {"ok": True, "users": list(DEMO_USERS.values())})
         elif self.path == "/v1/mail/drafts":
             MAIL_DIR.mkdir(parents=True, exist_ok=True)
             self.send_json(200, {"ok": True, "drafts": sorted(p.name for p in MAIL_DIR.glob("*.eml"))})

@@ -191,6 +191,143 @@ a {
   color: var(--text-leise);
 }
 
+.chatkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.konto-menu {
+  position: relative;
+}
+
+.konto-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 250px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--weiss);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.konto-trigger:hover,
+.konto-option:hover,
+.konto-option--aktiv {
+  background: #f0ede6;
+}
+
+.konto-avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dunkelgruen);
+  color: var(--weiss);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.konto-avatar--klein {
+  width: 30px;
+  height: 30px;
+}
+
+.konto-trigger__text,
+.konto-option__text,
+.aktive-identitaet > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.konto-trigger__text small,
+.konto-option__text small,
+.aktive-identitaet small {
+  overflow: hidden;
+  color: var(--text-leise);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.burger-icon {
+  display: grid;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.burger-icon i {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--dunkelgruen);
+}
+
+.konto-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(360px, calc(100vw - 48px));
+  padding: 12px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius-gross);
+  background: var(--weiss);
+  box-shadow: 0 16px 40px rgb(21 36 30 / 18%);
+}
+
+.konto-panel__title {
+  padding: 6px 10px 0;
+  font-weight: 700;
+}
+
+.konto-panel__hint {
+  padding: 2px 10px 10px;
+  color: var(--text-leise);
+  font-size: 12px;
+}
+
+.konto-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 10px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.konto-check {
+  margin-left: auto;
+  color: var(--rost);
+  font-weight: 700;
+}
+
+.aktive-identitaet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rahmen);
+}
+
 .chatkarte,
 .chatantwort {
   max-width: 760px;
@@ -228,6 +365,23 @@ a {
   display: block;
   margin-top: 20px;
   color: var(--text-leise);
+}
+
+.chatantwort__actor {
+  margin-top: 14px !important;
+  color: var(--rost) !important;
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .chatkopf {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+  }
+
+  .konto-trigger {
+    width: min(360px, calc(100vw - 48px));
+  }
 }
 
 /* Hero */

@@ -22,6 +22,10 @@ def main() -> None:
     assert denied["status"] == "answered" and len(denied["records"]) == 2
     inferred = app.query({"question": "Welche Opportunities sind offen?", "principal": {"role_key": "sales"}})
     assert inferred["status"] == "answered" and inferred["source_evidence"]["source_id"] == "customer_database_sales"
+    fixture = app.query({"question": "Welche Verträge sind aktiv?", "principal": {"fixture_user": "sales-01", "external_user_id": "sales-01", "role_key": "sales"}})
+    assert fixture["status"] == "answered" and fixture["source_evidence"]["source_id"] == "contracts_and_documents"
+    mismatch = app.query({"question": "Welche Verträge sind aktiv?", "principal": {"fixture_user": "sales-01", "role_key": "ceo"}})
+    assert mismatch["status"] == "denied"
     public = app.query({"source": "website-public", "question": "Welche Angebote sind offen?", "source_ids": ["product_catalog"]})
     assert public["status"] == "denied"
     print("self-contained stack contract: PASS")

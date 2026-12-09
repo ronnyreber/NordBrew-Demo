@@ -26,6 +26,9 @@ ersetzbar gemacht.
 - `company-chat-local.json` verbindet Website und Mattermost über n8n mit dem
   lokalen Provider.
 - Die Website hat `/chat` mit Demo-Rollen `sales`, `teamlead_sales` und `ceo`.
+- Die Website bietet ein Burger-Menü für die drei Governance-Fixture-User.
+  Der ausgewählte Account bleibt lokal gespeichert und wird als `fixture_user`
+  plus Rolle an n8n übergeben.
 - Der Mattermost-Adapter nimmt `/hooks/nb-ask` entgegen.
 - Mailpit stellt lokale Drafts sichtbar unter Port 8025 bereit.
 - Der öffentliche Pfad verweigert sensible Fragen.
@@ -65,6 +68,8 @@ Compose-Aufruf überschrieben werden.
 - Website-Produktionsbuild und neue Container bauen erfolgreich.
 - Chrome-MCP: Produktfrage, Opportunity-Frage und Angebotsfrage wurden sichtbar
   beantwortet; Quelle und Aktualisierungszeit erscheinen.
+- Chrome-MCP: Der Wechsel von `Demo Sales` zu `Demo Teamleitung Sales` wurde
+  sichtbar getestet; die Antwort weist den ausgewählten Account aus.
 - Postgres enthält die zehn lokalen Quellarten.
 - Mattermost-Adapter beantwortet synthetische `/nb-ask`-Requests.
 - Mailpit zeigt einen Draft.
