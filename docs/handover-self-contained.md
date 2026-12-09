@@ -43,6 +43,8 @@ ersetzbar gemacht.
   `/v1/contracts/create` erzeugen aus einer freigegebenen Angebotsrevision
   idempotent `VT-xxxx` samt lokalem Doc/PDF, Vertragspositionen und
   Opportunity-Abschluss.
+- `offer-actions-local.json` und `/v1/offers/action` bilden den lokalen UC-04-
+  Vorlauf für Revision, Rabattfreigabe und Ablehnung ab.
 - Mailpit stellt lokale Drafts sichtbar unter Port 8025 bereit.
 - Der öffentliche Pfad verweigert sensible Fragen.
 - Die bestehenden Google-/Discord-Workflows bleiben unverändert.

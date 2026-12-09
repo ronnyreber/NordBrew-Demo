@@ -689,6 +689,106 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
+def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Apply local revise/approve/reject actions with deterministic role checks."""
+    principal = body.get("principal") or {}
+    role = principal_role(body)
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "")
+    operation = str(body.get("operation") or body.get("intent") or "").strip().lower()
+    offer_id = str(body.get("offer_id") or body.get("reference") or "").strip()
+    try:
+        revision = int(body.get("revision") or 0)
+    except (TypeError, ValueError):
+        revision = 0
+    if role not in {"sales", "teamlead_sales", "ceo"}:
+        return 403, {"status": "denied", "reason": "Keine freigegebene Sales-Rolle erkannt."}
+    if operation not in {"revise", "approve", "reject"} or not offer_id or revision < 1:
+        return 422, {"status": "invalid", "reason": "operation, offer_id/reference und revision sind erforderlich."}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT * FROM crm.offers WHERE offer_id=%s AND revision=%s", (offer_id, revision))
+                offer = cursor.fetchone()
+                if not offer:
+                    return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
+                if role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                    return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote bearbeiten."}
+
+                approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
+                discount = body.get("discount")
+                if discount is None:
+                    discount = offer.get("discount_percent") or 0
+                try:
+                    discount = float(discount)
+                except (TypeError, ValueError):
+                    return 422, {"status": "invalid", "reason": "discount muss eine Zahl sein."}
+                if discount < 0 or discount > 100:
+                    return 422, {"status": "invalid", "reason": "discount muss zwischen 0 und 100 liegen."}
+
+                if operation == "revise":
+                    cursor.execute("SELECT COALESCE(MAX(revision), 0) AS max_revision FROM crm.offers WHERE offer_id=%s", (offer_id,))
+                    next_revision = int(cursor.fetchone()["max_revision"]) + 1
+                    needs_approval = discount >= 5
+                    status = "Freigabe ausstehend" if needs_approval else "Entwurf"
+                    approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
+                    cursor.execute(
+                        """
+                        INSERT INTO crm.offers
+                            (offer_id, revision, opportunity_id, customer_id, account_id, title,
+                             status, approval_status, owner, discount_percent, document_link, pdf_link)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (offer_id, next_revision, offer.get("opportunity_id"), offer.get("customer_id"),
+                         offer.get("account_id"), offer.get("title"), status, approval_status,
+                         offer.get("owner") or fixture_user, discount,
+                         f"/v1/documents/{offer_id}-r{next_revision}.docx",
+                         f"/v1/documents/{offer_id}-r{next_revision}.pdf"),
+                    )
+                    rendered = handle_document({
+                        "reference": f"{offer_id}-r{next_revision}",
+                        "title": f"{offer_id} Revision {next_revision}",
+                        "text": f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
+                    })
+                    connection.commit()
+                    return 201, {"status": "revised", "offer_id": offer_id, "revision": next_revision,
+                                  "approval_status": approval_status, "discount_percent": discount,
+                                  "files": rendered["files"], "updated_at": now()}
+
+                if operation in {"approve", "reject"}:
+                    pending = approval in {"ausstehend", "freigabe_ausstehend", "pending"}
+                    if pending and role not in {"teamlead_sales", "ceo"}:
+                        return 403, {"status": "denied", "reason": "Rabattfreigaben dürfen nur Teamleitung Sales oder Geschäftsführung entscheiden."}
+                    if not pending and role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                        return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote freigeben."}
+                    approved = operation == "approve"
+                    next_status = "Freigegeben" if approved else "Abgelehnt"
+                    next_approval = "freigegeben" if approved else "abgelehnt"
+                    cursor.execute(
+                        """
+                        UPDATE crm.offers
+                        SET status=%s, approval_status=%s, approved_by=%s,
+                            approved_at=CASE WHEN %s THEN now() ELSE NULL END,
+                            approval_note=%s, updated_at=now()
+                        WHERE offer_id=%s AND revision=%s
+                        """,
+                        (next_status, next_approval, fixture_user, approved,
+                         None if approved else str(body.get("reason") or "Keine Begründung angegeben."),
+                         offer_id, revision),
+                    )
+                    connection.commit()
+                    return 200, {"status": "approved" if approved else "rejected", "offer_id": offer_id,
+                                  "revision": revision, "approval_status": next_approval,
+                                  "decided_by": fixture_user, "updated_at": now()}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
 def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
     MAIL_DIR.mkdir(parents=True, exist_ok=True)
     draft_id = str(body.get("draft_id") or f"DRAFT-{uuid.uuid4().hex[:8].upper()}")
@@ -756,6 +856,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/v1/knowledge/query":
             self.send_json(200, query(body))
+        elif self.path == "/v1/offers/action":
+            status, result = handle_offer_action(body)
+            self.send_json(status, result)
         elif self.path == "/v1/contracts/create":
             status, result = handle_contract(body)
             self.send_json(status, result)
