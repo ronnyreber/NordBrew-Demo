@@ -58,7 +58,9 @@ docker compose up -d --build postgres n8n local-provider mailpit
 ./scripts/import-local-workflow.sh
 ```
 
-Danach im n8n-UI `NordBrew · Company Chat Local Provider v1` aktivieren.
+`scripts/import-local-workflow.sh` importiert und aktiviert die lokalen
+Company-Chat-, Offer-Action- und Contract-Workflows. Im n8n-UI lässt sich der
+Aktivierungsstatus danach prüfen.
 Die Website kann zusätzlich gestartet werden:
 
 ```bash
@@ -109,10 +111,11 @@ Compose-Aufruf überschrieben werden.
 
 ### Danach
 
-1. Lokale Varianten von `/nb-revise`, `/nb-approve` und `/nb-reject` ergänzen,
-   ohne die produktiven Google-Workflows zu ersetzen.
-2. Lokale Angebots-/Vertragsvorlagen aus dem Dokument-Service verwenden.
-3. Freigabestatus, Revisionen und Draft-E-Mails end-to-end testen.
+1. Die echte Google-Connector-Abnahme von `/nb-revise`, `/nb-approve` und
+   `/nb-reject` durchführen; die lokalen Varianten sind bereits vorhanden.
+2. Lokale Angebots-/Vertragsvorlagen aus dem Dokument-Service weiter gegen die
+   echten Drive-Vorlagen spiegeln.
+3. Freigabestatus, Revisionen und Draft-E-Mails im Google-Pfad end-to-end testen.
 4. Optional Ollama als Formulierungsprovider zuschalten; der deterministische
    Provider bleibt der Zero-Config-Fallback.
 5. Erst danach Review und Merge nach `dev` vorbereiten.

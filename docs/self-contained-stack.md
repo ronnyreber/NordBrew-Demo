@@ -13,9 +13,9 @@ docker compose up -d --build postgres n8n local-provider mailpit
 ./scripts/import-local-workflow.sh
 ```
 
-Im n8n-UI unter `http://localhost:4269` den Workflow
-`NordBrew · Company Chat Local Provider v1` einmal aktivieren. Danach ist der
-lokale API-Pfad verfügbar:
+`scripts/import-local-workflow.sh` importiert und aktiviert die drei lokalen
+Workflows. Im n8n-UI unter `http://localhost:4269` lässt sich der Status prüfen.
+Danach ist der lokale API-Pfad verfügbar:
 
 ```text
 POST http://localhost:4269/webhook/nordbrew/company-chat-local/

@@ -30,7 +30,7 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {"timeout": 15000}
+        "options": {"timeout": 15000, "response": {"response": {"neverError": true}}}
       },
       "id": "call-local-offer-provider",
       "name": "Call Local Offer Provider",
