@@ -2,6 +2,10 @@
 
 Landingpage von NordBrew Coffee mit Anfrageformular (Aufgabe T-03 in [tasks.md](../docs/tasks.md)). Next.js mit App Router und TypeScript, ohne weitere Laufzeitabhängigkeiten.
 
+Für die vollständige lokale Demo ist der Root-Einstieg
+[`../scripts/start-local-demo.sh`](../scripts/start-local-demo.sh) maßgeblich;
+dieses Dokument beschreibt nur den isolierten Website-Entwicklungsserver.
+
 Zweck in der Demo: Eine abgeschickte Anfrage ist der Einstiegspunkt in die Lead-Verarbeitung (UC-01 und UC-02). In den synthetischen Kundendaten ist `Website-Formular` bereits als Lead-Quelle hinterlegt.
 
 ## Starten
