@@ -6,7 +6,7 @@ Sichtbarkeit und technische Nachvollziehbarkeit.
 ## Zuständigkeit der Komponenten
 
 - PostgreSQL speichert Rollen, synthetische Fixture-Nutzer, Policies und Audit-Ereignisse.
-- Im Branch `feature/self-contained-local-stack` liegt zusätzlich das normalisierte lokale Geschäftsdatenmodell unter `crm.*`. Es wird aus den lokalen Fixtures idempotent befüllt; `local_knowledge_records` bleibt nur als Übergangs-Fallback für ältere Volumes.
+- Im Branch `feature/self-contained-local-stack` liegt zusätzlich das normalisierte lokale Geschäftsdatenmodell unter `crm.*`. Es wird aus Fixtures oder über `scripts/import-google-snapshot.py` aus einem separaten Sheet-Export befüllt; `crm.source_rows` bewahrt die Originalzeilen, `local_knowledge_records` bleibt nur als Übergangs-Fallback für ältere Volumes.
 - n8n führt den Governance-Check aus und ist die gemeinsame Brücke für spätere Website- und Workflow-Aufrufe.
 - Google Sheets bleiben die fachliche Arbeitsoberfläche für Geschäftsdaten.
 - Ollama ist in dieser Prüfung nicht beteiligt. Berechtigungen werden deterministisch geprüft.

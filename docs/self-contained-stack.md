@@ -1,8 +1,9 @@
 # Self-contained Demo-Stack
 
 Dieser Branch ist die lokale Zielarchitektur für die NordBrew-Portfolio-Demo.
-Er enthält ausschließlich synthetische Daten. Es werden keine Google-Secrets,
-Discord-Tokens oder Gmail-Zugangsdaten benötigt.
+Das Repository enthält keine Google-Secrets und keinen exportierten Kundendatenstand.
+Die lokale Datenbank kann aber einen separat exportierten Sheet-Stand aufnehmen;
+der aktuelle Arbeits-Stack enthält einen solchen lokalen Import vom 9. Dezember 2026.
 
 ## Start
 
@@ -77,9 +78,12 @@ normalisierte Schema `crm` in PostgreSQL. Es enthält Kunden, Accounts,
 Kontakte, Produkte, Rabattregeln, Opportunities, Angebots- und
 Vertragspositionen, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
 Fremdschlüssel und fachliche `CHECK`-Constraints verhindern verwaiste
-Positionen und ungültige Revisionen. Die aktuelle synthetische Fixture wird
-beim Start idempotent in dieses Schema importiert; `crm.import_runs` hält die
-Herkunft fest.
+Positionen und ungültige Revisionen. Die Repo-Fixtures werden bei einem frischen
+Volume idempotent in dieses Schema importiert. Ein Connector-Export wird über
+`scripts/import-google-snapshot.py` eingespielt; `crm.import_runs` und
+`crm.source_rows` halten Herkunft und alle importierten Originalzeilen fest.
+Nach einem Connector-Import überspringt der Provider das Fixture-Seeding bei
+Neustarts.
 
 `local_knowledge_records` bleibt vorübergehend als kompatibler Import-/Fallback-
 Envelope erhalten. Der Provider liest zuerst aus `crm.*` und nutzt den JSON-KV-
@@ -89,12 +93,15 @@ eine destruktive Datenlöschung zu verlangen.
 
 ## Grenzen des Branches
 
-- Der Snapshot ist absichtlich synthetisch und klein, deckt aber die
-  strukturierten Quellen aus dem Zielbild ab: Katalog, Kunden, Pipeline,
-  Angebote, Verträge, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
-  Die Daten sind kein automatischer Export der aktuellen Google-Tabellen;
-  für den Produktivimport müssen die entsprechenden Tabellenzeilen noch
-  connectorseitig in `crm.*` geschrieben werden.
+- Ein frischer Clone startet reproduzierbar mit den versionierten Fixtures.
+  Der aktuelle Arbeitsstand enthält zusätzlich 1.295 importierte Originalzeilen
+  aus den verbundenen Sheets im lokalen Postgres-Volume; diese Daten werden
+  bewusst nicht in Git committed.
+- Die normalisierten Tabellen sind die Abfrage- und Workflow-Schnittstelle.
+  `crm.source_rows` bewahrt jede Originalspalte als JSONB-Rohzeile, damit beim
+  Mapping keine Sheet-Information verloren geht.
+- Zwei historische Angebotsreferenzen ohne Pipelinezeile werden als minimale
+  Opportunity-Platzhalter angelegt, damit die Fremdschlüssel intakt bleiben.
 - Vertrags-/Angebotsvorlagen werden über den lokalen Dokument-Service erzeugt;
   die produktive UC-04/UC-05-Geschäftslogik bleibt im bestehenden Google-
   Connector-Workflow.
