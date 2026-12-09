@@ -17,7 +17,6 @@ export default async function ContractsPage() {
       title="Verträge"
       description="Kauf-, Miet- und Mischverträge mit ihren Laufzeiten. Die Positionen eines Vertrags stehen in crm.contract_positions."
       shown={rows === null ? null : rows.length}
-      source="crm.contracts"
     >
       <table className="tabelle">
         <thead>

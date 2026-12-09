@@ -17,7 +17,6 @@ export default async function ProductsPage() {
       title="Katalog"
       description="Geräte, Bohnen, Zubehör und Serviceleistungen mit den gültigen Nettopreisen."
       shown={rows === null ? null : rows.length}
-      source="crm.products"
     >
       <table className="tabelle">
         <thead>

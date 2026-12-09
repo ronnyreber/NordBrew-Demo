@@ -17,7 +17,6 @@ export default async function AccountsPage() {
       title="Kunden"
       description="Standortzeilen der Kundenkonten. Mehrere Standorte eines Kunden teilen sich dieselbe Kundennummer."
       shown={rows === null ? null : rows.length}
-      source="crm.accounts"
     >
       <table className="tabelle">
         <thead>
