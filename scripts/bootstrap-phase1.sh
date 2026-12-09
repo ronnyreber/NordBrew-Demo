@@ -34,6 +34,10 @@ echo "[phase1] Wende Knowledge-/Sales-Migration an ..."
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v ON_ERROR_STOP=1 -f - < backend/admin/db/05-knowledge-sales.sql
 
+echo "[phase1] Wende Workflow-Run-Migration an ..."
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -v ON_ERROR_STOP=1 -f - < backend/admin/db/06-workflow-runs.sql
+
 echo "[phase1] Wende Angebotsfreigabe-Policy und Benachrichtigungs-Migration an ..."
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v ON_ERROR_STOP=1 -f - < backend/admin/db/06-offer-approval-policy.sql
@@ -110,6 +114,9 @@ else
   echo "[phase1] Discord-Adapter-Credential bereits vorhanden."
 fi
 
+echo "[phase1] Starte n8n nach dem Credential-Import neu ..."
+docker compose restart n8n >/dev/null
+
 workflow_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2';")"
 if [ "${workflow_count//[[:space:]]/}" = "0" ]; then
   echo "[phase1] Governance-Workflow wird importiert."
@@ -133,14 +140,29 @@ MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/offer-approval.json
 MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
   --input=/workflows/offer-revise.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/workflow-fehler.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/ausfuehrungen-erfassen.json
+MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow \
+  --input=/workflows/workflow-runs-cleanup.json
+
+sheets_trigger_credential_count="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM n8n.credentials_entity WHERE type = 'googleSheetsTriggerOAuth2Api';")"
+if [ "${sheets_trigger_credential_count//[[:space:]]/}" = "0" ]; then
+  echo "[phase1] Google-Sheets-Trigger-Credential fehlt; Angebotserstellung bleibt deaktiviert, bis Google Vertrieb Drive Account angelegt ist."
+else
+  echo "[phase1] Google-Sheets-Trigger-Credential vorhanden; Angebotserstellung wird veröffentlicht."
+fi
 
 for workflow_name in \
   "NordBrew · Knowledge Query v1" \
   "NordBrew · Sales Draft and Approval v1" \
-  "NordBrew · Angebot erstellen v1" \
   "NordBrew · Offer Approval Required Notification v1" \
   "NordBrew · Offer Approval Gate v1" \
-  "NordBrew · Offer Revision v1"; do
+  "NordBrew · Offer Revision v1" \
+  "NordBrew · Workflow-Fehler melden v1" \
+  "NordBrew · Ausführungen erfassen v1" \
+  "NordBrew · Workflow-Läufe aufräumen v1"; do
   workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = '$workflow_name' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
   workflow_id="${workflow_id//[[:space:]]/}"
   if [ -z "$workflow_id" ]; then
@@ -149,6 +171,16 @@ for workflow_name in \
   fi
   MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n publish:workflow --id="$workflow_id"
 done
+
+angebot_workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Angebot erstellen v1' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
+angebot_workflow_id="${angebot_workflow_id//[[:space:]]/}"
+if [ -n "$angebot_workflow_id" ]; then
+  if [ "${sheets_trigger_credential_count//[[:space:]]/}" = "0" ]; then
+    MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n unpublish:workflow --id="$angebot_workflow_id"
+  else
+    MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n publish:workflow --id="$angebot_workflow_id"
+  fi
+fi
 
 echo "[phase1] Deaktiviere veraltete doppelte Angebotsworkflows ..."
 for workflow_id in $(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name IN ('NordBrew · Offer Approval Gate v1', 'NordBrew · Offer Approval Required Notification v1') AND id NOT IN ('nordbrew-offer-approval-v1', 'nordbrew-offer-approval-required-v1');"); do

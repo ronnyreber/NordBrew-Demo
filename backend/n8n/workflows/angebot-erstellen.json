@@ -19,7 +19,7 @@
             }
           ]
         },
-        "authentication": "serviceAccount",
+        "authentication": "triggerOAuth2",
         "documentId": {
           "__rl": true,
           "mode": "id",
@@ -48,9 +48,9 @@
         -96
       ],
       "credentials": {
-        "googleApi": {
-          "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "name": "Google Vertrieb Drive Account"
         }
       }
     },
@@ -122,7 +122,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -164,7 +164,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -204,7 +204,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -237,7 +237,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -748,7 +748,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -797,7 +797,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -996,7 +996,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -1087,7 +1087,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -1118,7 +1118,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       },
       "retryOnFail": true,
@@ -1162,7 +1162,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       }
     },
@@ -1200,7 +1200,7 @@
       "credentials": {
         "googleApi": {
           "id": "demo-googleApi",
-          "name": "NordBrew Vertrieb Service Account"
+          "name": "Google Service Account NordBrew Vertrieb"
         }
       },
       "retryOnFail": true,

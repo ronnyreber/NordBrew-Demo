@@ -12,7 +12,10 @@
       "name": "Fehler empfangen",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {
@@ -26,33 +29,108 @@
       "name": "Lauf protokollieren",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
-      "position": [224, 0],
+      "position": [
+        224,
+        0
+      ],
       "onError": "continueRegularOutput",
       "credentials": {
-        "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" }
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*)::integer AS failure_count FROM governance.workflow_runs WHERE workflow_name = $1 AND failed_node = $2 AND status = 'failed' AND started_at > now() - INTERVAL '1 hour';",
+        "options": {
+          "queryReplacement": "={{ [$('Fehler empfangen').first().json.workflow?.name ?? '', $('Fehler empfangen').first().json.execution?.error?.node?.name ?? $('Fehler empfangen').first().json.execution?.lastNodeExecuted ?? 'unbekannt'] }}"
+        }
+      },
+      "id": "check-recurring-failure",
+      "name": "Dauerfehler prüfen",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        160
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
       }
     },
     {
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "guildId": { "__rl": true, "value": "demo-discord-1e1d06bd", "mode": "id" },
-        "channelId": { "__rl": true, "value": "demo-discord-a68dd680", "mode": "id" },
-        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + (t.execution?.error?.message ?? 'keine Meldung').slice(0, 1000)]; if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
+        "guildId": {
+          "__rl": true,
+          "value": "demo-discord-1e1d06bd",
+          "mode": "id"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "demo-discord-a68dd680",
+          "mode": "id"
+        },
+        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const count = Number($('Dauerfehler prüfen').first().json.failure_count ?? 0); const role = String($env.NORDBREW_FAILURE_ESCALATION_ROLE_ID ?? '').trim(); const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + (t.execution?.error?.message ?? 'keine Meldung').slice(0, 1000), 'Fehleranzahl im letzten Zeitraum: ' + count]; if (count >= 3) zeilen.push((role ? '<@&' + role + '> ' : '') + '**ESKALATION: Dauerfehler erkannt**'); if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
         "options": {}
       },
       "id": "c32fdd5e-6c87-47bf-a097-145c963e6462",
       "name": "Fehler nach ci melden",
       "type": "n8n-nodes-base.discord",
       "typeVersion": 2,
-      "position": [448, 0],
+      "position": [
+        672,
+        0
+      ],
       "credentials": {
-        "discordBotApi": { "id": "demo-discordBotApi", "name": "NordBrew Lead Bot" }
+        "discordBotApi": {
+          "id": "demo-discordBotApi",
+          "name": "NordBrew Lead Bot"
+        }
       }
     }
   ],
   "connections": {
-    "Fehler empfangen": { "main": [[{ "node": "Lauf protokollieren", "type": "main", "index": 0 }]] },
-    "Lauf protokollieren": { "main": [[{ "node": "Fehler nach ci melden", "type": "main", "index": 0 }]] }
+    "Fehler empfangen": {
+      "main": [
+        [
+          {
+            "node": "Lauf protokollieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lauf protokollieren": {
+      "main": [
+        [
+          {
+            "node": "Dauerfehler prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dauerfehler prüfen": {
+      "main": [
+        [
+          {
+            "node": "Fehler nach ci melden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   }
 }
