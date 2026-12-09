@@ -29,6 +29,7 @@ services:
   n8n:
     image: ${N8N_IMAGE:-n8nio/n8n:latest}
     restart: unless-stopped
+    entrypoint: ["tini", "--", "/repo-n8n/start-local.sh"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -82,10 +83,12 @@ services:
     volumes:
       - nordbrew-n8n:/home/node/.n8n
       - ./backend/n8n/workflows:/workflows:ro
+      - ./backend/n8n:/repo-n8n:ro
 
   local-provider:
     build:
-      context: ./backend/local-provider
+      context: .
+      dockerfile: backend/local-provider/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:

@@ -3,7 +3,7 @@
 Stand: 2026-12-09  
 Branch: `feature/self-contained-local-stack`  
 Remote: `origin/feature/self-contained-local-stack`  
-Commit: `5afb705`
+Commit: wird nach der Fresh-Volume-Abnahme ergänzt
 
 ## Warum dieser Schritt?
 
@@ -26,9 +26,13 @@ ersetzbar gemacht.
   Fremdschlüssel und Constraints verbunden.
 - Der Snapshot deckt zehn Quellarten ab: Produktkatalog, Kunden, Pipeline,
   Angebote, Verträge, Einkauf, Bestand, Bestellungen, Tickets und Vorlagen.
-- Der Fixture-Import ist idempotent und schreibt seine Herkunft nach
-  `crm.import_runs`. `scripts/import-google-snapshot.py` importiert zusätzlich
-  exportierte Sheet-Zeilen und bewahrt sie vollständig in `crm.source_rows`.
+- Drei versionierte, synthetische Sheet-Snapshots liegen unter
+  `backend/local-provider/data/google-snapshot-*.json`. Der Import ist
+  idempotent und schreibt seine Herkunft nach `crm.import_runs`; alle
+  Originalzeilen bleiben in `crm.source_rows` erhalten.
+- `local-provider` lädt diese Snapshots beim ersten Start automatisch in ein
+  frisches Postgres-Volume. Es ist kein manueller Python-Aufruf und kein
+  externer Google-Download erforderlich.
 - `local_knowledge_records` bleibt nur als kompatibler Fallback für ältere
   Volumes bestehen; der Provider liest zuerst aus dem normalisierten Modell.
 - `local-provider` beantwortet rollenabhängige Wissensfragen, rendert HTML/DOCX/PDF
@@ -55,10 +59,12 @@ ersetzbar gemacht.
 ```bash
 cp .env.example .env
 docker compose up -d --build postgres n8n local-provider mailpit
-./scripts/import-local-workflow.sh
 ```
 
-Danach im n8n-UI `NordBrew · Company Chat Local Provider v1` aktivieren.
+Der n8n-Startpfad importiert und veröffentlicht die lokalen Company-Chat-,
+Offer-Action- und Contract-Workflows automatisch, bevor Webhooks registriert
+werden. `scripts/import-local-workflow.sh` ist nur noch für Updates in einem
+bereits laufenden Bestand gedacht.
 Die Website kann zusätzlich gestartet werden:
 
 ```bash
@@ -86,11 +92,13 @@ Compose-Aufruf überschrieben werden.
   beantwortet; Quelle und Aktualisierungszeit erscheinen.
 - Chrome-MCP: Der Wechsel von `Demo Sales` zu `Demo Teamleitung Sales` wurde
   sichtbar getestet; die Antwort weist den ausgewählten Account aus.
-- Postgres enthält die zehn lokalen Quellarten. Im aktuellen Arbeitsvolume sind
-  1.295 importierte Sheet-Zeilen vorhanden: 168 Accounts, 127 Kunden, 300
+- Postgres enthält die zehn lokalen Quellarten. Ein komplett leeres Fresh
+  Volume lädt 1.295 importierte Sheet-Zeilen: 168 Accounts, 127 Kunden, 300
   Kontakte, 38 Opportunities, 11 Angebote, 56 Verträge, 12 Produkte, 214
   Bestellungen und 2 Tickets; die übrigen Zeilen entfallen auf Positionen,
   Einkauf, Bestand und Rabattregeln.
+- Der echte lokale n8n-Webhook `/webhook/nordbrew/company-chat-local/` liefert
+  nach dem Fresh-Start eine Produktkatalogantwort für den Demo-Account `sales-01`.
 - Mattermost-Adapter beantwortet synthetische `/nb-ask`-Requests.
 - Mailpit zeigt einen Draft.
 - Der Dokument-Service erzeugt HTML, DOCX und PDF.
@@ -105,24 +113,25 @@ Compose-Aufruf überschrieben werden.
    `http://mattermost-adapter:8091/hooks/nb-ask` konfigurieren.
 4. Die tatsächliche Mattermost-Gruppen-/Rollenabbildung gegen `sales`,
    `teamlead_sales` und `ceo` testen.
-5. Den frischen Start mit einem neuen Datenvolume wiederholen.
+5. Danach die Website und Mattermost-Oberfläche mit denselben lokalen Quellen
+   gegen die drei Demo-Rollen abnehmen.
 
 ### Danach
 
-1. Lokale Varianten von `/nb-revise`, `/nb-approve` und `/nb-reject` ergänzen,
-   ohne die produktiven Google-Workflows zu ersetzen.
-2. Lokale Angebots-/Vertragsvorlagen aus dem Dokument-Service verwenden.
-3. Freigabestatus, Revisionen und Draft-E-Mails end-to-end testen.
+1. Die echte Google-Connector-Abnahme von `/nb-revise`, `/nb-approve` und
+   `/nb-reject` durchführen; die lokalen Varianten sind bereits vorhanden.
+2. Lokale Angebots-/Vertragsvorlagen aus dem Dokument-Service weiter gegen die
+   echten Drive-Vorlagen spiegeln.
+3. Freigabestatus, Revisionen und Draft-E-Mails im Google-Pfad end-to-end testen.
 4. Optional Ollama als Formulierungsprovider zuschalten; der deterministische
    Provider bleibt der Zero-Config-Fallback.
 5. Erst danach Review und Merge nach `dev` vorbereiten.
 
 ## Bewusste Grenzen
 
-- Das Arbeitsvolume enthält den aktuellen Connector-Export, aber Git enthält
-  absichtlich weder diesen Datenstand noch Google-Zugangsdaten. Für einen neuen
-  Rechner braucht es entweder den separat bereitgestellten Export oder den
-  versionierten Fixture-Start.
+- Git enthält den synthetischen Demo-Snapshot, aber keine Google-Zugangsdaten
+  und keinen produktiven Kundendatenstand. Ein neuer Rechner braucht für den
+  lokalen Demo-Stack keinen separat bereitgestellten Export.
 - Demo-Rollen ersetzen noch keine echte Authentifizierung oder SSO.
 - Mattermost-Konto, Team und Webhook werden bewusst nicht per Git provisioniert.
 - Ein lokaler RAG-Index für unstrukturierte Dokumente ist nicht Teil dieses
