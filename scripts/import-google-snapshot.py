@@ -98,7 +98,7 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
     counts: dict[str, int] = {}
     with connection.cursor() as cur:
         if replace:
-            cur.execute("TRUNCATE TABLE crm.source_rows, crm.contract_positions, crm.offer_positions, crm.opportunity_positions, crm.order_positions, crm.tickets, crm.devices, crm.contracts, crm.offers, crm.opportunities, crm.orders, crm.inventory, crm.purchase_prices, crm.suppliers, crm.discount_rules, crm.contacts, crm.accounts, crm.customers, crm.products, crm.templates RESTART IDENTITY CASCADE")
+            cur.execute("TRUNCATE TABLE crm.source_rows, crm.contract_positions, crm.offer_positions, crm.opportunity_positions, crm.order_positions, crm.tickets, crm.devices, crm.contracts, crm.offers, crm.opportunities, crm.orders, crm.inventory, crm.purchase_prices, crm.suppliers, crm.discount_rules, crm.contacts, crm.accounts, crm.products, crm.templates RESTART IDENTITY CASCADE")
 
         source_row_count = 0
         for key, (source_id, sheet_name, key_fields) in SOURCE_SHEETS.items():
@@ -116,25 +116,18 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
         counts["source_rows"] = source_row_count
 
         account_by_id: dict[str, dict[str, Any]] = {}
-        customer_by_id: dict[str, dict[str, Any]] = {}
+        # Hauptstandort je Kunde: die kleinste account_id. Bewusst nicht die
+        # erste Zeile des Snapshots, damit die Reihenfolge der Quelle egal ist.
+        haupt_by_customer: dict[str, str] = {}
         for row in rows(data, "accounts"):
             customer_id = text(row.get("customer_id"))
             account_id = text(row.get("account_id"))
             if not customer_id or not account_id:
                 continue
             account_by_id[account_id] = row
-            customer_by_id.setdefault(customer_id, row)
-            customer = customer_by_id[customer_id]
-            cur.execute(
-                """
-                INSERT INTO crm.customers (customer_id, company, status, owner, notes)
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (customer_id) DO UPDATE SET company=EXCLUDED.company,
-                    status=EXCLUDED.status, owner=EXCLUDED.owner, notes=EXCLUDED.notes, updated_at=now()
-                """,
-                (customer_id, text(customer.get("firma")) or customer_id, text(customer.get("status")) or "aktiv",
-                 text(customer.get("owner")), text(customer.get("notiz"))),
-            )
+            vorhanden = haupt_by_customer.get(customer_id)
+            if vorhanden is None or account_id < vorhanden:
+                haupt_by_customer[customer_id] = account_id
             cur.execute(
                 """
                 INSERT INTO crm.accounts
@@ -157,8 +150,13 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
                  text(row.get("branche")), text(row.get("quelle")), date_value(row.get("erstkontakt")),
                  date_value(row.get("letzte_aktivitaet")), text(row.get("compliance_status")), text(row.get("notiz"))),
             )
+        for customer_id, haupt_id in haupt_by_customer.items():
+            cur.execute(
+                "UPDATE crm.accounts SET parent_account_id=%s WHERE customer_id=%s",
+                (haupt_id, customer_id),
+            )
         counts["accounts"] = len(account_by_id)
-        counts["customers"] = len(customer_by_id)
+        counts["hauptstandorte"] = len(haupt_by_customer)
 
         for row in rows(data, "contacts"):
             contact_id = text(row.get("kontakt_id"))

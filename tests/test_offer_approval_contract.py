@@ -46,8 +46,8 @@ queries = "\n".join(
     if node["type"] == "n8n-nodes-base.postgres"
 )
 for required in (
-    "NORDBREW_APPROVAL_ROLE_IDS",
-    "NORDBREW_APPROVAL_CHANNEL_IDS",
+    "roleIds",
+    "channelIds",
     "allowed_role_ids",
     "freigabe_ausstehend",
     "notification_role_keys",
@@ -64,6 +64,7 @@ assert "governance.policies" in queries
 assert "governance.audit_events" in queries
 assert "$7::jsonb" in queries
 assert "reason, metadata" in queries
+assert "$env" not in json.dumps(workflow)
 assert "@everyone" not in code
 assert "@here" not in code
 

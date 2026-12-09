@@ -7,21 +7,15 @@
 
 CREATE SCHEMA IF NOT EXISTS crm;
 
-CREATE TABLE IF NOT EXISTS crm.customers (
-    customer_id TEXT PRIMARY KEY,
-    company TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'aktiv',
-    owner TEXT,
-    notes TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (btrim(customer_id) <> ''),
-    CHECK (btrim(company) <> '')
-);
-
 CREATE TABLE IF NOT EXISTS crm.accounts (
     account_id TEXT PRIMARY KEY,
-    customer_id TEXT NOT NULL REFERENCES crm.customers(customer_id),
+    -- Der Hauptstandort des Kunden. Beim Hauptstandort selbst zeigt die
+    -- Spalte auf die eigene account_id, damit jeder Standort einen Parent
+    -- hat und ein Join nie ins Leere laeuft.
+    parent_account_id TEXT REFERENCES crm.accounts(account_id),
+    -- Fachliche Kundennummer. Bewusst ohne Fremdschluessel: crm.orders und
+    -- crm.tickets haengen nur an ihr und kennen keinen Standort.
+    customer_id TEXT NOT NULL,
     company TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'aktiv',
     owner TEXT,
@@ -43,12 +37,13 @@ CREATE TABLE IF NOT EXISTS crm.accounts (
     CHECK (btrim(company) <> '')
 );
 
+CREATE INDEX IF NOT EXISTS accounts_parent_idx ON crm.accounts (parent_account_id);
 CREATE INDEX IF NOT EXISTS accounts_customer_idx ON crm.accounts(customer_id);
 CREATE INDEX IF NOT EXISTS accounts_owner_idx ON crm.accounts(owner);
 
 CREATE TABLE IF NOT EXISTS crm.contacts (
     contact_id TEXT PRIMARY KEY,
-    customer_id TEXT NOT NULL REFERENCES crm.customers(customer_id),
+    customer_id TEXT NOT NULL,
     account_id TEXT REFERENCES crm.accounts(account_id),
     first_name TEXT,
     last_name TEXT,
@@ -101,7 +96,7 @@ CREATE TABLE IF NOT EXISTS crm.discount_rules (
 
 CREATE TABLE IF NOT EXISTS crm.opportunities (
     opportunity_id TEXT PRIMARY KEY,
-    customer_id TEXT REFERENCES crm.customers(customer_id),
+    customer_id TEXT,
     account_id TEXT REFERENCES crm.accounts(account_id),
     title TEXT NOT NULL,
     phase TEXT NOT NULL,
@@ -151,7 +146,7 @@ CREATE TABLE IF NOT EXISTS crm.offers (
     offer_id TEXT NOT NULL,
     revision INTEGER NOT NULL CHECK (revision > 0),
     opportunity_id TEXT REFERENCES crm.opportunities(opportunity_id),
-    customer_id TEXT REFERENCES crm.customers(customer_id),
+    customer_id TEXT,
     account_id TEXT REFERENCES crm.accounts(account_id),
     status TEXT NOT NULL DEFAULT 'Entwurf',
     approval_status TEXT,
@@ -204,7 +199,7 @@ CREATE TABLE IF NOT EXISTS crm.contracts (
     revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
     offer_id TEXT,
     offer_revision INTEGER,
-    customer_id TEXT NOT NULL REFERENCES crm.customers(customer_id),
+    customer_id TEXT NOT NULL,
     account_id TEXT REFERENCES crm.accounts(account_id),
     contact_id TEXT REFERENCES crm.contacts(contact_id),
     contract_type TEXT,
@@ -283,7 +278,7 @@ CREATE TABLE IF NOT EXISTS crm.inventory (
 
 CREATE TABLE IF NOT EXISTS crm.orders (
     order_id TEXT PRIMARY KEY,
-    customer_id TEXT REFERENCES crm.customers(customer_id),
+    customer_id TEXT,
     account_id TEXT REFERENCES crm.accounts(account_id),
     contract_id TEXT REFERENCES crm.contracts(contract_id),
     order_date DATE,
@@ -312,7 +307,7 @@ CREATE TABLE IF NOT EXISTS crm.order_positions (
 
 CREATE TABLE IF NOT EXISTS crm.tickets (
     ticket_id TEXT PRIMARY KEY,
-    customer_id TEXT REFERENCES crm.customers(customer_id),
+    customer_id TEXT,
     account_id TEXT REFERENCES crm.accounts(account_id),
     contact_id TEXT REFERENCES crm.contacts(contact_id),
     contract_id TEXT REFERENCES crm.contracts(contract_id),

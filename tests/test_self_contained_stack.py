@@ -11,8 +11,13 @@ import app  # noqa: E402
 
 def main() -> None:
     compose = (ROOT / "docker-compose.yml").read_text()
-    for service in ("local-provider:", "mailpit:", "website:", "mattermost:", "mattermost-adapter:"):
+    for service in ("local-provider:", "mailpit:", "website:", "discord-adapter:"):
         assert service in compose, service
+    assert "mattermost" not in compose.lower()
+    assert not (ROOT / "backend/mattermost").exists()
+    assert not (ROOT / "tests/test_mattermost_contract.py").exists()
+    assert "n8nio/n8n:latest" not in compose
+    assert "axllent/mailpit:latest" not in compose
     assert "/repo-n8n/start-local.sh" in compose
     start_script = ROOT / "backend/n8n/start-local.sh"
     assert start_script.stat().st_mode & 0o111
@@ -38,10 +43,18 @@ def main() -> None:
     assert any(node["type"] == "n8n-nodes-base.webhook" and node["parameters"]["path"] == "nordbrew/contracts-local" for node in contract_workflow["nodes"])
     offer_workflow = json.loads((ROOT / "backend/n8n/workflows/offer-actions-local.json").read_text())
     assert any(node["type"] == "n8n-nodes-base.webhook" and node["parameters"]["path"] == "nordbrew/offers-local" for node in offer_workflow["nodes"])
-    assert "NORDBREW_LOCAL_CONTRACT_URL" in compose and "NORDBREW_LOCAL_OFFER_URL" in compose
+    assert "POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first" in compose
+    assert "N8N_ENCRYPTION_KEY:?Run ./scripts/bootstrap-local-demo.sh first" in compose
+    assert 'N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"' in compose
+    env_example = (ROOT / ".env.example").read_text()
+    assert "MATTERMOST" not in env_example
+    assert "N8N_MCP_ACCESS_ENABLED=false" in env_example
     for local_workflow in (workflow, contract_workflow, offer_workflow):
         http_nodes = [node for node in local_workflow["nodes"] if node["type"] == "n8n-nodes-base.httpRequest"]
         assert http_nodes and http_nodes[0]["parameters"]["options"]["response"]["response"]["neverError"] is True
+    assert "http://local-provider:8090/v1/knowledge/query" == next(
+        node for node in workflow["nodes"] if node["type"] == "n8n-nodes-base.httpRequest"
+    )["parameters"]["url"]
     importer = (ROOT / "scripts/import-google-snapshot.py").read_text()
     assert "crm.source_rows" in importer
     assert "connector_export" in importer

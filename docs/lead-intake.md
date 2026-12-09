@@ -9,17 +9,18 @@ Website-Formular
   → /api/lead (Next.js, serverseitige Prüfung)
   → POST /webhook/nordbrew/lead/anfrage (n8n)
   → intake.lead_requests (PostgreSQL, Eingangsprotokoll)
-  → Antwort an die Website (Empfangsbestätigung)
-  → Produktkatalog (Blatt Produkte, nur lesend)
-  → Kundendatenbank (Accounts, Kontakte, Pipeline, Pipelinepositionen)
+  → POST /v1/leads/intake (lokaler Provider, eine Transaktion)
+      Abgleich, Nummern, Standort, Kontakt, Vorgang, Positionen in crm.*
+  → Antwort an die Website (mit den vergebenen Kennungen)
   → governance.audit_events (PostgreSQL)
   → intake.lead_requests auf „verarbeitet“ setzen
-  → Lead-Qualifizierung (optional, nur bei neuem Account mit Website)
+  → Lead-Qualifizierung (optional, nur bei neuem Standort mit Website)
+      → POST /v1/accounts/sites für die gefundenen Standorte
 ```
 
 ## Eingangsprotokoll
 
-Vor der Verarbeitung schreibt der Workflow die vollständige Anfrage nach `intake.lead_requests` (`backend/admin/db/03-intake.sql`). Scheitert ein späterer Schritt — Google nicht erreichbar, Tabelle gesperrt, Fehler im Abgleich — steht die Anfrage trotzdem in der Datenbank und kann erneut verarbeitet werden. Auch abgewiesene Anfragen werden festgehalten, mit `status = 'abgewiesen'` und der Liste der beanstandeten Felder.
+Vor der Verarbeitung schreibt der Workflow die vollständige Anfrage nach `intake.lead_requests` (`backend/admin/db/03-intake.sql`). Scheitert ein späterer Schritt — Provider nicht erreichbar, Datenbank gesperrt, Fehler im Abgleich — steht die Anfrage trotzdem in der Datenbank und kann erneut verarbeitet werden. Auch abgewiesene Anfragen werden festgehalten, mit `status = 'abgewiesen'` und der Liste der beanstandeten Felder.
 
 Nach erfolgreicher Anlage wird derselbe Eintrag auf `verarbeitet` gesetzt und erhält die vergebenen Kennungen. Offene Fälle findet man so:
 
@@ -156,6 +157,54 @@ Der vierte Fall wurde am selben Tag nachgeschoben: „Prenzlberg Studios UG" mit
 3. Den Abgleich zweistufig führen: Kontakt nur innerhalb desselben Accounts über die E-Mail-Adresse suchen, firmenübergreifend lediglich einen Hinweis setzen.
 
 Variante 2 passt am besten zum Demo-Gedanken „Mensch entscheidet, Workflow bereitet vor", setzt aber das Aufgabenmanagement aus UC-08 voraus. Die Entscheidung steht aus.
+
+## Umstellung auf den lokalen Provider (9. Dezember 2026)
+
+Der Workflow schreibt nicht mehr in Google Sheets. Sechzehn Sheets- und
+Rechenknoten sind zwei HTTP-Aufrufen gewichen: `POST /v1/leads/intake` legt
+Standort, Kontakt, Vorgang und Positionen an, `POST /v1/accounts/sites` die
+in der Qualifizierung gefundenen Standorte. Aus 35 Knoten wurden 23.
+
+Nötig war das, weil das CRM der Website aus PostgreSQL liest: ein über die
+Tabellen angelegter Lead war dort nicht zu sehen, bis jemand den Snapshot neu
+exportierte.
+
+Die fachlichen Regeln sind unverändert übernommen; die vier Dublettenfälle
+oben gelten weiter. Drei Dinge sind anders:
+
+- **Eine Transaktion.** Dublettenprüfung, Nummernvergabe und alle Inserts
+  laufen gemeinsam, abgesichert über `pg_advisory_xact_lock`. Über die
+  Tabellen konnten zwei gleichzeitige Anfragen dieselbe Nummer bekommen.
+- **Interessen als Spalten.** `purchase_interest`, `rental_interest`,
+  `beans_interest` und `service_contract_interest` werden gesetzt, statt die
+  Angabe nur in Titel und Notiz zu schreiben.
+- **Nummern für Qualifizierungsstandorte** vergibt der Provider. Der Workflow
+  hatte sie aus der Nummer des Hauptstandorts hochgezählt und hätte eine
+  fremde Nummer treffen können.
+
+### Die Antwort nennt die Kennungen wieder
+
+Am 7. Dezember war `Antwort 200` vor das Schreiben gezogen worden, weil der
+Weg über Google Sheets 19,4 Sekunden brauchte. Der Provider braucht gemessene
+**25 bis 43 Millisekunden**. Damit ist der Grund entfallen, und die Antwort
+liegt wieder hinter dem Anlegen — sie nennt `account_id`, `kunde_id`,
+`kontakt_id` und `opportunity_id`, zusätzlich zur `request_id`.
+
+Gemessen über den Produktiv-Webhook: **0,19 Sekunden** für einen neuen
+Standort, **0,10 Sekunden** für eine Dublette. Vorher: 19,4 Sekunden bis zur
+Antwort und 24,8 Sekunden für den ganzen Lauf. Der Abschnitt „Antwort vor dem
+Schreiben“ oben beschreibt den überholten Zwischenstand.
+
+### Geprüft am 9. Dezember 2026
+
+Über den Produktiv-Webhook: neuer Standort `AC-0169` mit `KD-0128`, Kontakt
+`KT-0301`, Vorgang `OP-0037`, Positionen `OP-0037-01` (Kauf, NB Office 50)
+und `OP-0037-02` (Service, Wartungsvertrag), Eingangsprotokoll auf
+`verarbeitet`, Audit geschrieben. Dieselbe Firma in anderer Schreibweise
+landete am bestehenden Standort mit neuem Kontakt und neuem Vorgang. Eine
+vierstellige PLZ ergab 422 ohne jeden Schreibvorgang. Die Testdatensätze sind
+anschließend entfernt worden, der Bestand steht wieder bei 168 Standorten,
+127 Kunden, 300 Kontakten und 38 Vorgängen.
 
 ## Offene Punkte
 
