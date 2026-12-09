@@ -1,0 +1,31 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+const entries = [
+  { href: "/home", label: "Start" },
+  { href: "/accounts", label: "Kunden" },
+  { href: "/pipeline", label: "Pipeline" },
+  { href: "/contracts", label: "Verträge" },
+  { href: "/products", label: "Katalog" },
+];
+
+export function CrmNav() {
+  const path = usePathname();
+  return (
+    <nav className="intern__navigation">
+      {entries.map((entry) => {
+        const active = path === entry.href || path.startsWith(`${entry.href}/`);
+        return (
+          <a
+            key={entry.href}
+            href={entry.href}
+            className={active ? "intern__link intern__link--aktiv" : "intern__link"}
+          >
+            {entry.label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}

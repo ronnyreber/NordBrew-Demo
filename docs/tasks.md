@@ -1,6 +1,6 @@
 # Aufgaben und Umsetzungsplan
 
-Stand: 7. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Jeder Eintrag ist ein Stichpunkt; Einzelheiten stehen als Unterpunkte darunter, mit `Erledigt` und `Offen` ausgewiesen. Sortiert nach Kennung. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+Stand: 9. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Jeder Eintrag ist ein Stichpunkt; Einzelheiten stehen als Unterpunkte darunter, mit `Erledigt` und `Offen` ausgewiesen. Sortiert nach Kennung. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
 
 **Aktuelles lokales Ausführungsprofil (9. Dezember 2026):** Für die
 Portfolio-Demo sind Website, n8n, PostgreSQL, lokaler Provider und Mailpit der
@@ -56,6 +56,8 @@ Voraussetzung für den lokalen Demo-Start behauptet. Siehe
   - Offen: Drive-Ordner und Vorlagen, Lagerbestand sowie Mailbox-Routing. Lokal fehlt weiterhin das OAuth-Credential `Google Vertrieb Drive Account`; der Sheets-Trigger ist deshalb korrekt auf `googleSheetsTriggerOAuth2Api` vorbereitet, aber bis zur Credential-Anlage deaktiviert.
 - [ ] T-14: Vertragsentwurf gegen synthetische Drive-Daten abnehmen. @Basti @Ronny
   - Google-Docs-Platzhaltervertrag, PDF-Export, Gmail-Draft-Anhang und idempotente Angebots- und Vertragsrevisionen.
+  - Erledigt am 9. Dezember 2026 als Vorarbeit: Die Vertragsvorlage liegt als Google Doc in `Sales/Verträge`, und das Datenmodell ist in `Verträge` (21 Spalten) und das neue Blatt `Vertragspositionen` (zwölf Spalten) getrennt, Bestand übernommen. Struktur und Platzhalter stehen in specs.md UC-05. Offen bleibt der Workflow selbst mit PDF-Export und Gmail-Anhang.
+  - Offen daraus: Der Zweig `service_entitlement` von `knowledge-query.json` liest `produkt` noch aus dem Blatt `Verträge`; die Spalte steht jetzt in den Positionen, deshalb bleibt das Feld `product` leer. @Basti
   - Self-contained Gegenstück ergänzt am 9. Dezember 2026: `contract-create-local.json` und `/v1/contracts/create` erzeugen aus einer freigegebenen lokalen Angebotsrevision idempotent `VT-xxxx`, lokale Doc/PDF-Dateien und `crm.contract_positions`. Die echte Drive-Abnahme bleibt separat offen.
 - [ ] T-15: Discord-, Drive- und Gmail-Abnahme von Anfang bis Ende durchführen. @Basti @Ronny
   - Sichtbare Chat-Benachrichtigung, richtige Mailbox, richtiger PDF-Anhang, Rollen-Denials, Freigabe und Folgeaufgaben.
