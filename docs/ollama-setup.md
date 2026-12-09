@@ -32,7 +32,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version'
 ollama pull gemma4:e4b
 ```
 
-Ein Modell genügt: `gemma4:e4b`, die kleinste Variante der Reihe, rund 6 GB. Es steht in der `.env` als `OLLAMA_MODEL` und ist seit dem 27. November 2026 der Standard. Dass es die kleinste ist, ist kein Zugeständnis, sondern das Ergebnis des Vergleichs unten.
+Ein Modell genügt: `gemma4:e4b`, die kleinste Variante der Reihe, rund 6 GB. Es steht seit dem 9. Dezember 2026 fest in den Workflows `lead-intake` und `sales-triage` und ist seit dem 27. November 2026 der Standard. Dass es die kleinste ist, ist kein Zugeständnis, sondern das Ergebnis des Vergleichs unten.
 
 ## Vergleich vom 27. November 2026
 
@@ -53,14 +53,14 @@ Zwei Befunde mit Folgen für den Workflow:
 - **Der Denkmodus ist standardmäßig an.** Ohne `think: false` erzeugten die Modelle 691 bis 1457 Token statt rund 80, und ein Durchlauf dauerte 73 bis 146 Sekunden statt einer Sekunde. Der Denktext erscheint dabei nicht in `response`, kostet aber die gesamte Zeit. Der Aufruf muss den Denkmodus also ausdrücklich abschalten.
 - **Warm oder kalt entscheidet mehr als die Modellgröße.** Im warmen Zustand liegen alle drei bei 0,6 bis 0,7 Sekunden, der Unterschied zwischen ihnen ist belanglos. Entscheidend ist das Laden: Ollama entlädt ein Modell standardmäßig nach fünf Minuten Leerlauf, die Triage läuft aber nur alle zehn Minuten. Ohne Gegenmaßnahme wäre das Modell also bei jedem Lauf kalt, deshalb setzt der Aufruf `keep_alive` auf 30 Minuten — oder die 11 bis 21 Sekunden sind als gelegentlicher Aufschlag einzuplanen.
 
-Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits vollständig. Es ist deshalb der Standard — die Demo läuft so auch auf einem Rechner ohne starke Grafikkarte, und das ist für eine Vorführung mehr wert als eine Reserve, die hier niemand braucht. Sollte UC-07 mit echten Fakten mehr Urteilsvermögen verlangen, wird eine größere Variante gezogen und über `OLLAMA_MODEL` zugeschaltet, ohne den Workflow zu ändern.
+Damit ist die Modellgröße für diesen Anwendungsfall **nicht** der begrenzende Faktor: `gemma4:e4b` erfüllt die Aufgabe bereits vollständig. Es ist deshalb der Standard — die Demo läuft so auch auf einem Rechner ohne starke Grafikkarte, und das ist für eine Vorführung mehr wert als eine Reserve, die hier niemand braucht. Sollte UC-07 mit echten Fakten mehr Urteilsvermögen verlangen, wird eine größere Variante gezogen und der Modellname in den beiden Workflows geändert. Über eine Umgebungsvariable geht das nicht mehr: n8n blockiert den Zugriff auf `$env` in Ausdrücken.
 
 ## Zugriff aus n8n
 
-Der Container erreicht den Host unter `host.docker.internal`. Die Basis-URL steht als `OLLAMA_BASE_URL` in der `.env`:
+Der Container erreicht den Host unter `host.docker.internal`. Die Basis-URL steht fest in den beiden Workflows:
 
 ```
-OLLAMA_BASE_URL=http://host.docker.internal:11434
+http://host.docker.internal:11434/api/generate
 ```
 
 Prüfen lässt sich das von innen:
@@ -71,9 +71,18 @@ docker exec nordbrew-demo-n8n-1 sh -lc "wget -qO- http://host.docker.internal:11
 
 Der Workflow ruft Ollama mit einem **HTTP-Request-Knoten** gegen `/api/generate` auf, nicht über eine Ollama-Credential und ausdrücklich **nicht** über den AI-Agent-Knoten. Begründung steht in specs.md UC-01: Das Modell soll keine Werkzeuge aufrufen können, damit eine erfolgreiche Prompt Injection im schlimmsten Fall einen schlechten Entwurf erzeugt und keine Handlung auslöst. Der Aufruf schickt `think: false`, `keep_alive: "30m"`, `temperature: 0.2` und `num_ctx: 8192`.
 
-Seit dem 30. November 2026 nimmt der Aufruf Adresse und Modell aus der Umgebung des Containers: `docker-compose.yml` reicht `OLLAMA_BASE_URL` und `OLLAMA_MODEL` aus der `.env` weiter, und der Knoten liest sie als `$env.OLLAMA_BASE_URL` und `$env.OLLAMA_MODEL`. Fehlt eine der Variablen, greift der im Workflow hinterlegte Wert (`http://host.docker.internal:11434` beziehungsweise der Modellname aus dem Code-Knoten `Triage vorbereiten`). Ein anderer Rechner braucht damit nur eine andere `.env`, keinen Eingriff am Workflow — nach einer Änderung muss der Container allerdings neu erzeugt werden (`docker compose up -d n8n`), weil Umgebungsvariablen nur beim Start übernommen werden.
+Der Ollama-Pfad ist im aktuellen lokalen Day-One-Stack optional und wird nicht
+für die Demo benötigt. Die drei lokalen Workflows verwenden feste interne
+Service-URLs; `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` bleibt deshalb aktiv. Das ist
+eine bewusste Sicherheitsentscheidung: Kein importierter Code-/Expressions-
+Knoten darf Datenbankpasswörter, Encryption Keys oder andere Container-
+Umgebungsvariablen auslesen.
 
-**Das hat einen Preis, der hier festgehalten sein muss.** n8n verweigert den Zugriff auf Umgebungsvariablen in Ausdrücken, solange `N8N_BLOCK_ENV_ACCESS_IN_NODE` nicht ausdrücklich auf `false` steht; der erste Versuch brach mit „access to env vars denied" ab. Die Einstellung gilt für **alle** Variablen des Containers, also auch für `DB_POSTGRESDB_PASSWORD` und `N8N_ENCRYPTION_KEY`: Jeder Ausdruck in jedem Workflow dieser Instanz kann sie lesen. Entscheidung von Ronny am 30. November 2026, sie für die lokale Demo zu öffnen — n8n hört nur auf `127.0.0.1`, die Werte der `.env` sind Entwicklungswerte, und alle Workflows sind selbst geschrieben. Für einen echten Betrieb gehört die Sperre zurück auf `true`, und der Modellname in eine Konfigurationstabelle.
+Die älteren Triage-/Connector-Workflows lesen Modell und Adresse weiterhin aus
+`$env`. Sie gehören nicht zum automatischen lokalen Start und müssen vor einer
+separaten Aktivierung entweder auf eine sichere Konfiguration umgestellt oder
+in einer ausdrücklich isolierten Testinstanz betrieben werden. Die globale
+Demo-Konfiguration wird dafür nicht auf `false` gesetzt.
 
 ## Netzwerk
 

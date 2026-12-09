@@ -136,7 +136,7 @@
             {
               "id": "owner-alias-map",
               "name": "owner_alias_map",
-              "value": "={{ $env.NORDBREW_OWNER_ALIAS_MAP || '{}' }}",
+              "value": "{}",
               "type": "string"
             }
           ]

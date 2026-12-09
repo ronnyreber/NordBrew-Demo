@@ -39,9 +39,11 @@ async function one<T extends Fields>(sql: string, id: string): Promise<T | null>
 
 export async function accountRecord(id: string): Promise<Record_ | null> {
   const row = await one<Fields>(
+    // Der Kunde ist der Hauptstandort: parent_account_id zeigt dorthin, beim
+    // Hauptstandort auf sich selbst.
     `SELECT a.*, k.company AS kunde_firma, k.status AS kunde_status
        FROM crm.accounts a
-       LEFT JOIN crm.customers k ON k.customer_id = a.customer_id
+       LEFT JOIN crm.accounts k ON k.account_id = a.parent_account_id
       WHERE a.account_id = $1`,
     id,
   );
@@ -83,6 +85,10 @@ export async function accountRecord(id: string): Promise<Record_ | null> {
     fields: [
       { label: "Firma", value: row.company },
       { label: "Kundennummer", value: row.customer_id },
+      {
+        label: "Hauptstandort",
+        value: row.parent_account_id === id ? "dieser Standort" : row.parent_account_id,
+      },
       { label: "Status", value: row.status },
       { label: "Zuständig", value: row.owner },
       { label: "Straße", value: row.street },
