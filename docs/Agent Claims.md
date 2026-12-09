@@ -54,7 +54,7 @@ der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktu
 
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
-| active | public-project-context | `feature/public-project-context` | Codex | `README.md`, `LICENSE`, `AUTHORS.md`, `THIRD_PARTY_NOTICES.md` | 2026-12-09 | Öffentliche Projektkommunikation, gemeinsame Urheberschaft und Drittanbieterhinweise vorbereiten |
+| released | public-project-context | `feature/public-project-context` | Codex | `README.md`, `LICENSE`, `AUTHORS.md`, `THIRD_PARTY_NOTICES.md` | 2026-12-09 | Öffentliche Projektkommunikation, gemeinsame Urheberschaft und Drittanbieterhinweise umgesetzt in `8c019af` |
 | merged | nordbrew-crm | `feature/nordbrew-crm` | Claude | `website/app/admin/`, `website/app/login/`, `website/lib/`, `website/components/`, `website/package.json`, `website/package-lock.json`, `website/.env.example` | 2026-12-09 | Internes Webinterface: Login, Kontenmenue und CRM-Masken auf dem crm-Schema |
 | merged | testlauf-positionen | `feature/testlauf-positionen` | Claude | `docs/lead-intake.md`, `docs/tasks.md` | 2026-12-07 | Durchlauf des Lead-Eingangs mit Positionen nachweisen |
 | merged | antwort-vor-dem-schreiben | `feature/antwort-vor-dem-schreiben` | Claude | `backend/n8n/workflows/lead-intake.json`, `docs/lead-intake.md`, `docs/tasks.md` | 2026-12-07 | Antwort an die Website vom Schreiben trennen |
