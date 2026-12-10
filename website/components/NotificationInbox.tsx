@@ -123,6 +123,31 @@ export function NotificationInbox() {
     }
   }
 
+  async function markAllRead() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/notifications/read-all", { method: "POST" });
+      const answer = await response.json();
+      if (!response.ok || !answer.ok) {
+        setError(answer.error ?? "Die Notifications konnten nicht aktualisiert werden.");
+        return;
+      }
+      setError(null);
+      setUnread(0);
+      setEntries((list) =>
+        list === null
+          ? list
+          : list.map((entry) =>
+              entry.read_at === null ? { ...entry, read_at: answer.read_at } : entry,
+            ),
+      );
+    } catch {
+      setError("Die Notifications konnten nicht aktualisiert werden.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function toggle() {
     const next = !open;
     setOpen(next);
@@ -157,7 +182,19 @@ export function NotificationInbox() {
         <div className="posteingang__tafel" role="dialog" aria-label="Benachrichtigungen">
           <p className="posteingang__ueberschrift">
             Benachrichtigungen
-            {unread > 0 ? <span className="posteingang__zahl">{unread} ungelesen</span> : null}
+            {unread > 0 ? (
+              <span className="posteingang__zahl">
+                {unread} ungelesen
+                <button
+                  type="button"
+                  className="posteingang__alle"
+                  onClick={() => void markAllRead()}
+                  disabled={busy}
+                >
+                  Als gelesen markieren
+                </button>
+              </span>
+            ) : null}
           </p>
 
           {error ? <p className="posteingang__fehler">{error}</p> : null}
