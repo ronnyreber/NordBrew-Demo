@@ -17,7 +17,7 @@ export default async function CrmHome() {
         <h2>Start</h2>
         <p className="tafel__leer">
           Hier entstehen die Auswertungen für diese Rolle. Bis dahin führt die Navigation oben zu
-          den Kunden, der Pipeline, den Verträgen und dem Katalog.
+          den Accounts, der Pipeline, den Verträgen und dem Katalog.
         </p>
       </section>
     </>

@@ -45,7 +45,7 @@ export default async function AccountsPage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="accounts"
-      title="Kunden"
+      title="Accounts"
       description="Standortzeilen der Kundenkonten. Mehrere Standorte eines Kunden teilen sich dieselbe Kundennummer."
       columns={columns}
       rows={rows}

@@ -63,8 +63,8 @@ export const entities = {
   accounts: {
     table: "accounts",
     key: "account_id",
-    singular: "Kunde",
-    plural: "Kunden",
+    singular: "Account",
+    plural: "Accounts",
     create: [
       { name: "account_id", label: "Standortnummer", kind: "text", required: true, hint: "Muster AC-0001" },
       { name: "customer_id", label: "Kundennummer", kind: "text", required: true, hint: "Muster KD-0001, muss es bereits geben" },
