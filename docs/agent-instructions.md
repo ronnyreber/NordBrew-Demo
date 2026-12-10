@@ -79,6 +79,14 @@ Ein frischer n8n-Stack braucht einmalig den lokalen Owner-Account unter
 - Preise, Rabatte, Steuern, Vertragsbedingungen und Berechtigungen kommen aus
   geprüften Regeln/Daten; ein Modell darf sie nicht frei erfinden.
 
+## 3a. Session-Fahrplan
+
+Der verbindliche Abschlussfahrplan steht in
+[`roadmap-sessions.md`](roadmap-sessions.md). Die ausführbaren Prompts liegen
+unter [`session-prompts/`](session-prompts/). Eine Session bearbeitet nur ihren
+genannten Umfang, claimt konkrete Dateien und liefert am Ende den dort
+definierten Übergabebericht.
+
 ## 5. Lokale Daten und Workflows
 
 - Die versionierten Snapshots unter `backend/local-provider/data/` sind die
