@@ -23,6 +23,7 @@ services:
       - ./backend/admin/db/10-notifications.sql:/docker-entrypoint-initdb.d/10-notifications.sql:ro
       - ./backend/admin/db/11-data-quality-owner.sql:/docker-entrypoint-initdb.d/11-data-quality-owner.sql:ro
       - ./backend/admin/db/12-offer-dispatch.sql:/docker-entrypoint-initdb.d/12-offer-dispatch.sql:ro
+      - ./backend/admin/db/15-department-chat.sql:/docker-entrypoint-initdb.d/15-department-chat.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

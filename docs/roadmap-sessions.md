@@ -153,6 +153,13 @@ Abnahme und die UI-Abnahme von Vertrag senden/signieren.
 - gemeinsame Historie je Department;
 - Notifications und Workflowmeldungen als Chatbeiträge darstellen;
 - Rollen- und Channel-Zugriff serverseitig prüfen.
+- Lokal umgesetzt: `#sales` für Sales/Teamleitung und `#management` für
+  Geschäftsführung/Admin; Nutzerbeiträge und Governance-Posts werden in
+  PostgreSQL persistiert, Workflow-Events über `event_key` dedupliziert.
+- Live isoliert geprüft: Sales kann posten und die gemeinsame Historie lesen,
+  der Management-Kanal wird für Sales mit `403` verweigert, Teamleitung sieht
+  die Sales-Historie und eine Test-Notification erscheint als Systembeitrag.
+- Discord-Spiegelung und echter Connectorbetrieb bleiben bewusst in Session 08.
 
 ## Session 08 – finale Abnahme
 

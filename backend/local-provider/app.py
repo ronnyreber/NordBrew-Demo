@@ -66,6 +66,12 @@ NOTIFICATION_ENTITIES = {"accounts", "pipeline", "offers", "contracts"}
 APPROVAL_CHAIN = ("sales", "teamlead_sales", "ceo")
 APPROVAL_ROLE_RANK = {role: index for index, role in enumerate(APPROVAL_CHAIN)}
 OWNER_ASSIGNMENT_LOCK = "nordbrew.owner.assignment"
+DEPARTMENT_CHAT_ROLE_CHANNELS = {
+    "sales": "sales",
+    "teamlead_sales": "sales",
+    "ceo": "management",
+    "admin_ai_ops": "management",
+}
 
 
 def now() -> str:
@@ -167,6 +173,20 @@ def ensure_template_schema(connection: Any) -> None:
     migration = next((path for path in candidates if path.is_file()), None)
     if migration is None:
         raise RuntimeError("template editor migration is missing")
+    with connection.cursor() as cursor:
+        cursor.execute(migration.read_text(encoding="utf-8"))
+    connection.commit()
+
+
+def ensure_department_chat_schema(connection: Any) -> None:
+    """Apply the shared department-chat migration to existing volumes."""
+    candidates = (
+        ROOT / "15-department-chat.sql",
+        ROOT.parent / "admin" / "db" / "15-department-chat.sql",
+    )
+    migration = next((path for path in candidates if path.is_file()), None)
+    if migration is None:
+        raise RuntimeError("department chat migration is missing")
     with connection.cursor() as cursor:
         cursor.execute(migration.read_text(encoding="utf-8"))
     connection.commit()
@@ -573,6 +593,48 @@ def insert_notification(cursor: Any, *, correlation_id: str, event_key: str,
     return int(row["notification_id"] if isinstance(row, dict) else row[0])
 
 
+def department_chat_channels(role_keys: Any) -> list[str]:
+    """Map resolved recipients to the small, explicit demo channel set."""
+    return sorted({
+        DEPARTMENT_CHAT_ROLE_CHANNELS[str(role).strip()]
+        for role in (role_keys or [])
+        if str(role).strip() in DEPARTMENT_CHAT_ROLE_CHANNELS
+    })
+
+
+def insert_department_chat_event(cursor: Any, *, event_key: str, title: str,
+                                 body: str, entity: str, entity_id: str,
+                                 role_keys: Any, metadata: dict[str, Any] | None = None) -> list[int]:
+    """Post one deduplicated system message per permitted department channel."""
+    message_ids: list[int] = []
+    for channel_key in department_chat_channels(role_keys):
+        cursor.execute(
+            """
+            INSERT INTO governance.department_chat_messages
+                (channel_key, sender_kind, sender_role_key, sender_display_name,
+                 title, body, source_kind, source_id, event_key, metadata)
+            VALUES (%s, 'system', 'admin_ai_ops', 'NordBrew Governance', %s, %s,
+                    'notification', %s, %s, %s::jsonb)
+            ON CONFLICT (event_key, channel_key) DO NOTHING
+            RETURNING message_id
+            """,
+            (channel_key, title, body, f"{entity}:{entity_id}", event_key,
+             json.dumps(metadata or {}, ensure_ascii=False)),
+        )
+        row = cursor.fetchone()
+        if row:
+            message_ids.append(int(row["message_id"] if isinstance(row, dict) else row[0]))
+        else:
+            cursor.execute(
+                "SELECT message_id FROM governance.department_chat_messages WHERE event_key = %s AND channel_key = %s",
+                (event_key, channel_key),
+            )
+            existing = cursor.fetchone()
+            if existing:
+                message_ids.append(int(existing["message_id"] if isinstance(existing, dict) else existing[0]))
+    return message_ids
+
+
 def create_notification_event(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Create a deduplicated event and optional role-derived due stages."""
     event_key = str(body.get("event_key") or "").strip()
@@ -600,6 +662,16 @@ def create_notification_event(body: dict[str, Any]) -> tuple[int, dict[str, Any]
                     recipient=recipient, kind=kind, title=title, body=message,
                     entity=entity, entity_id=entity_id, metadata=body.get("metadata") or {},
                 ) for recipient in recipients]
+                chat_message_ids = insert_department_chat_event(
+                    cursor,
+                    event_key=event_key,
+                    title=title,
+                    body=message,
+                    entity=entity,
+                    entity_id=entity_id,
+                    role_keys=[recipient["role_key"] for recipient in recipients],
+                    metadata={"kind": kind, **(body.get("metadata") or {})},
+                )
                 due_ids: list[int] = []
                 due = body.get("due")
                 if due is not None:
@@ -632,6 +704,7 @@ def create_notification_event(body: dict[str, Any]) -> tuple[int, dict[str, Any]
             connection.commit()
         return 201, {"status": "created", "idempotent": False,
                      "notification_ids": notification_ids, "due_ids": due_ids,
+                     "chat_message_ids": chat_message_ids,
                      "event_key": event_key, "updated_at": now()}
     except ValueError as error:
         return 422, {"status": "invalid", "reason": str(error)}
@@ -645,7 +718,7 @@ def notify_due_processing_error(cursor: Any, due: dict[str, Any], error: Excepti
     due_id = int(due["due_id"])
     entity = str(due["entity"])
     entity_id = str(due["entity_id"])
-    return [insert_notification(
+    notification_ids = [insert_notification(
         cursor,
         correlation_id=str(due["correlation_id"]),
         event_key=f"due:{due_id}:processing-error",
@@ -657,6 +730,17 @@ def notify_due_processing_error(cursor: Any, due: dict[str, Any], error: Excepti
         entity_id=entity_id,
         metadata={"due_id": due_id, "stage": due["stage"], "error": str(error)[:1000]},
     ) for recipient in recipients]
+    insert_department_chat_event(
+        cursor,
+        event_key=f"due:{due_id}:processing-error",
+        title=f"Due Item {due_id} konnte nicht verarbeitet werden",
+        body=f"{entity} {entity_id}: {str(error)[:1000]}",
+        entity=entity,
+        entity_id=entity_id,
+        role_keys=[recipient["role_key"] for recipient in recipients],
+        metadata={"due_id": due_id, "stage": due["stage"], "kind": "escalation"},
+    )
+    return notification_ids
 
 
 def process_due_items(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -699,11 +783,22 @@ def process_due_items(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                             entity=due["entity"], entity_id=due["entity_id"],
                             metadata={"due_id": due_id, "stage": due["stage"], **source},
                         ) for recipient in recipients]
+                        chat_message_ids = insert_department_chat_event(
+                            cursor,
+                            event_key=event_key,
+                            title=title,
+                            body=message,
+                            entity=due["entity"],
+                            entity_id=due["entity_id"],
+                            role_keys=[recipient["role_key"] for recipient in recipients],
+                            metadata={"due_id": due_id, "stage": due["stage"], "kind": kind, **source},
+                        )
                         cursor.execute(
                             "UPDATE governance.due_items SET fired_at = now() WHERE due_id = %s",
                             (due_id,),
                         )
-                        processed.append({"due_id": due_id, "notification_ids": ids, "stage": due["stage"]})
+                        processed.append({"due_id": due_id, "notification_ids": ids,
+                                          "chat_message_ids": chat_message_ids, "stage": due["stage"]})
                     except (ValueError, KeyError) as error:
                         admin_notification_ids: list[int] = []
                         try:
@@ -2990,6 +3085,7 @@ if __name__ == "__main__":
             ensure_offer_dispatch_schema(connection)
             ensure_local_schema_compat(connection)
             ensure_template_schema(connection)
+            ensure_department_chat_schema(connection)
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
                 bootstrap_repo_snapshot(connection)
