@@ -60,15 +60,15 @@ the internet.
 
 ## Run the local demo
 
-The self-contained local profile is currently maintained on
-`feature/self-contained-local-stack`. Once that profile is promoted to the
-public default/release branch, the branch flag can be removed from the clone
-command.
+The self-contained local profile is currently maintained through the
+notifications contract branch and the integration branch `dev`. The remaining
+work is tracked as eight executable sessions in
+[`docs/roadmap-sessions.md`](docs/roadmap-sessions.md).
 
 Prerequisites: Docker with Compose v2, Git, and `openssl`.
 
 ```bash
-git clone --branch feature/self-contained-local-stack https://github.com/ronnyreber/NordBrew-Demo.git
+git clone --branch feature/notifications-contract https://github.com/ronnyreber/NordBrew-Demo.git
 cd NordBrew-Demo
 ./scripts/start-local-demo.sh
 ```
@@ -146,6 +146,8 @@ relicense n8n, PostgreSQL, Mailpit, or other third-party components.
 - [`docs/specs.md`](docs/specs.md): functional target frame and fictional business case
 - [`docs/constitutions.md`](docs/constitutions.md): project principles and acceptance rules
 - [`docs/tasks.md`](docs/tasks.md): open work and acceptance criteria
+- [`docs/roadmap-sessions.md`](docs/roadmap-sessions.md): eight-session path to the complete local demo
+- [`docs/session-prompts/`](docs/session-prompts/): copy-paste prompts for each implementation session
 - [`AUTHORS.md`](AUTHORS.md): project authors and maintainers
 - [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md): external components and license boundaries
 
