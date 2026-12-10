@@ -26,5 +26,6 @@ ensure_workflow() {
 ensure_workflow nordbrew-company-chat-local-v1 /workflows/company-chat-local.json
 ensure_workflow nordbrew-contract-create-local-v1 /workflows/contract-create-local.json
 ensure_workflow nordbrew-offer-actions-local-v1 /workflows/offer-actions-local.json
+ensure_workflow nordbrew-due-items-process-local-v1 /workflows/due-items-process-local.json
 
 exec /docker-entrypoint.sh start
