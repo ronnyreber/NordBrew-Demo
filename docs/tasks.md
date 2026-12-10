@@ -162,6 +162,11 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   Rollen anlegen. Kontakte, Angebote, Freigaben und der Produktkatalog bleiben
   über Fachprozesse bzw. read-only geschützt. Live geprüft mit `sales-04` und
   `sales-lead-01`; der Test-Account wurde entfernt.
+- Rollen-Dashboard und Adminschutz sind per lokaler HTTP-Abnahme geprüft:
+  `admin-01` erreicht `/home`, `/admin` und `/mail` mit `200`; `sales-04`
+  erreicht `/home` mit `200`, erhält für `/admin` aber keine Adminseite
+  (`307`-Umleitung). Das ist ein Rollencheck, noch kein vollständiger
+  Mehrrollen-Abnahmelauf für Session 08.
 - Lead-Intake, faire Owner-Zuweisung und Lead-Notification sind live gegen
   den lokalen Provider geprüft: Ein neuer Lead wurde dem am wenigsten
   ausgelasteten Owner zugewiesen, als `lead_assigned` an den zugehörigen
