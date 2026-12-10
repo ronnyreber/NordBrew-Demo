@@ -520,6 +520,26 @@ def create_notification_event(body: dict[str, Any]) -> tuple[int, dict[str, Any]
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
+def notify_due_processing_error(cursor: Any, due: dict[str, Any], error: Exception) -> list[int]:
+    """Keep a failed due item retryable and tell the technical admins once."""
+    recipients = resolve_recipients(cursor, {"roles": ["admin_ai_ops"]})
+    due_id = int(due["due_id"])
+    entity = str(due["entity"])
+    entity_id = str(due["entity_id"])
+    return [insert_notification(
+        cursor,
+        correlation_id=str(due["correlation_id"]),
+        event_key=f"due:{due_id}:processing-error",
+        recipient=recipient,
+        kind="escalation",
+        title=f"Due Item {due_id} konnte nicht verarbeitet werden",
+        body=f"{entity} {entity_id}: {str(error)[:1000]}",
+        entity=entity,
+        entity_id=entity_id,
+        metadata={"due_id": due_id, "stage": due["stage"], "error": str(error)[:1000]},
+    ) for recipient in recipients]
+
+
 def process_due_items(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     try:
         limit = max(1, min(int(body.get("limit") or 100), 500))
@@ -566,7 +586,15 @@ def process_due_items(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         )
                         processed.append({"due_id": due_id, "notification_ids": ids, "stage": due["stage"]})
                     except (ValueError, KeyError) as error:
-                        errors.append({"due_id": due_id, "reason": str(error)})
+                        admin_notification_ids: list[int] = []
+                        try:
+                            admin_notification_ids = notify_due_processing_error(cursor, due, error)
+                        except (ValueError, KeyError):
+                            # A missing admin role must not turn a retryable due
+                            # item into a silently successful run.
+                            pass
+                        errors.append({"due_id": due_id, "reason": str(error),
+                                       "admin_notification_ids": admin_notification_ids})
             connection.commit()
         return 200, {"status": "processed", "processed": processed, "errors": errors,
                      "updated_at": now()}
