@@ -151,6 +151,22 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   generische Wissensquelle für jede angemeldete Demo-Rolle lesbar. Ein
   Live-Test mit einem fremden Account lieferte für Sales `404`, für die
   Teamleitung `200`.
+- Lead-Intake, faire Owner-Zuweisung und Lead-Notification sind live gegen
+  den lokalen Provider geprüft: Ein neuer Lead wurde dem am wenigsten
+  ausgelasteten Owner zugewiesen, als `lead_assigned` an den zugehörigen
+  Demo-Account gemeldet und danach vollständig bereinigt. Der separate
+  Backfill-Endpunkt `/v1/accounts/assign-owners` wurde mit einem isolierten
+  Account ohne Owner ebenfalls geprüft.
+- Für bestehende lokale Postgres-Volumes entfernt Migration
+  `13-local-schema-compat.sql` die veralteten `customer_id`-Foreign-Keys auf
+  `crm.customers`. Ohne diese Upgrade-Migration scheitert ein neuer Lead trotz
+  korrekter fachlicher Daten an der alten Schema-Version.
+- Die Due-Mechanik ist lokal live geprüft: Eine fällige Freigabestufe mit
+  `approval_role = Geschäftsführung` erzeugte eine Notification für `ceo-01`;
+  ein absichtlich nicht auflösbarer Empfänger ließ das Due Item offen und
+  erzeugte eine einmalige `escalation`-Notification für `admin-01`. Die
+  Testzeilen wurden jeweils entfernt. Die Discord-Eskalation des n8n-Error-
+  Workflows bleibt davon getrennt und wartet auf die Connector-Abnahme.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
   Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
 - Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den
@@ -161,12 +177,15 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   Wiederholungsversand wurden geprüft; Testdaten und Mailpit-Nachricht wurden
   danach entfernt.
 
-- Alle Sessions 04–08 sind dokumentiert, getestet und mit Commit/Branch
-  übergeben; 07D darf bewusst als späterer Ausbau offen bleiben.
+- Sessions 04–07A sind dokumentiert und die jeweiligen lokalen Bausteine
+  statisch bzw. isoliert geprüft. Die vollständige Session-08-Abnahme mit
+  Mehrrollenlauf, Connectoren und finalem Dev-Merge bleibt offen; 07D darf
+  bewusst als späterer Ausbau offen bleiben.
 - Der lokale Start funktioniert aus einem frischen Clone ohne externe Demo-
   Secrets und ohne manuelles Python-Seed-Skript.
-- Rollen, Quellen, Dokumente, Freigaben, Revisionen, Drafts, Due Items und
-  Fehlereskalation sind durch den Abnahmelauf belegt.
+- Rollen, Quellen, Dokumente, Freigaben, Revisionen, Drafts und Due Items sind
+  für den lokalen Pfad isoliert belegt. Die vollständige Fehlereskalation und
+  Connector-Abnahme gehören noch in Session 08.
 - Offene Connector-Abnahmen bleiben als solche gekennzeichnet und werden nicht
   als lokaler Live-Nachweis ausgegeben.
 
