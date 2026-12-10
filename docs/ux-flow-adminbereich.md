@@ -77,6 +77,89 @@ Zwei Befunde sind wichtig für die Planung:
 
 20. **Vorlagen-Editor.** 3:2-Ansicht, links Vorschau, rechts HTML. Braucht eine Spalte für den Inhalt in `crm.templates` und die aus Google geholten Vorlagen. Geht deshalb erst nach Punkt 4 des Tagesplans.
 
+## Vertrag für Stufe 1
+
+Vorschlag zur Abstimmung mit Basti, bevor einer von uns anfängt. Bastis Hälfte (Tabellen, Provider-Endpunkt) und Ronnys Hälfte (Inbox, Indicator) hängen an genau diesen Feldern. Die Konventionen sind von `governance.audit_events` übernommen: `bigint`-Sequenz, `timestamptz` mit `now()`, `correlation_id uuid`, `fixture_user` und `role_key` als Text, `metadata jsonb`.
+
+### `governance.notifications`
+
+| Spalte | Typ | Bemerkung |
+| --- | --- | --- |
+| `notification_id` | `bigint` | Sequenz, Primärschlüssel |
+| `created_at` | `timestamptz not null default now()` | |
+| `correlation_id` | `uuid not null` | bindet die Zeile an den Lauf in `audit_events` und `workflow_runs` |
+| `fixture_user` | `text not null` | der Empfänger, ein `fixture_key` aus `governance.fixture_users` |
+| `role_key` | `text not null` | die Rolle **zum Zeitpunkt der Meldung**, mitgeschrieben statt nachgeschlagen, damit ein späterer Rollenwechsel die Historie nicht umschreibt |
+| `kind` | `text not null` | mit Check-Liste, siehe unten |
+| `title` | `text not null` | eine Zeile für die Liste |
+| `body` | `text not null` | die Beschreibung aus Bastis Notiz 9 |
+| `entity` | `text not null` | `accounts`, `pipeline`, `offers`, `contracts` — ein Schlüssel aus `website/lib/entities.ts`, nicht eine fertige URL |
+| `entity_id` | `text not null` | die fachliche ID, etwa `OP-0037` |
+| `read_at` | `timestamptz` | `null` heisst ungelesen; der Indicator ist `count(*) where read_at is null` |
+| `metadata` | `jsonb not null default '{}'` | |
+
+Eine Zeile **je Empfänger** (Entscheidung 3).
+
+`entity` und `entity_id` statt eines fertigen Links: die Oberfläche baut daraus den Pfad. Sonst zeigen gespeicherte Zeilen ins Leere, sobald sich eine Route ändert — und der Vorlagen- und Navigationsumbau in Stufe 3 ändert Routen.
+
+Vorgeschlagene `kind`-Liste: `lead_assigned`, `approval_requested`, `approval_granted`, `approval_revised`, `offer_sent`, `offer_accepted`, `contract_created`, `contract_signed`, `reminder`, `escalation`. Als `text` mit Check-Constraint, nicht als Enum-Typ: eine Art dazuzunehmen ist dann ein `ALTER ... CHECK` und kein Typwechsel.
+
+### `governance.due_items`
+
+| Spalte | Typ | Bemerkung |
+| --- | --- | --- |
+| `due_id` | `bigint` | Sequenz, Primärschlüssel |
+| `created_at` | `timestamptz not null default now()` | |
+| `due_at` | `timestamptz not null` | wann der Workflow sie aufgreift |
+| `entity` / `entity_id` | `text not null` | woran die Frist hängt |
+| `kind` | `text not null` | `approval_pending`, `offer_no_reply`, `contract_no_reply`, `contract_stale` |
+| `stage` | `smallint not null default 1` | 1 Reminder, 2 Teamleitung, 3 Geschäftsführung |
+| `fixture_user` / `role_key` | `text not null` | wer auf dieser Stufe erfährt |
+| `resolved_at` | `timestamptz` | |
+| `resolved_reason` | `text` | `done`, `superseded`, `cancelled` |
+| `correlation_id` | `uuid not null` | |
+| `metadata` | `jsonb not null default '{}'` | |
+
+**Eine Zeile je Stufe**, nicht eine Zeile, die weiterwandert. Der Workflow ist dann ein `select ... where due_at <= now() and resolved_at is null`, und die Stufen bleiben als Spur erhalten. Preis: wenn die Sache erledigt ist, müssen **alle** offenen Zeilen desselben `entity`, `entity_id` und `kind` geschlossen werden, nicht nur die fällige.
+
+Gegen doppelte Erinnerungen ein Teilindex:
+
+```sql
+CREATE UNIQUE INDEX due_items_offen_idx
+    ON governance.due_items (entity, entity_id, kind, stage)
+    WHERE resolved_at IS NULL;
+```
+
+Nach der höchsten Stufe legt der Workflow keine neue Zeile an (Entscheidung 4). Die letzte bleibt offen stehen, und die Dashboards von Geschäftsführung und Admin führen sie mit ihrem Alter als überfällig.
+
+### Der Provider-Endpunkt
+
+`POST /notifications` nimmt ein Ereignis und **einen Empfängerkreis**, nicht eine fertige Zeile — die Auflösung von Rolle und Owner auf `fixture_user` gehört ins Backend, damit nicht jeder Workflow sie nachbaut:
+
+```json
+{
+  "correlation_id": "...",
+  "kind": "approval_requested",
+  "title": "Freigabe für AN-0042 angefordert",
+  "body": "Rabatt 18 Prozent liegt über der Grenze von 15 Prozent.",
+  "entity": "offers",
+  "entity_id": "AN-0042",
+  "recipients": { "roles": ["teamlead_sales"], "owners": ["AC-0169"] },
+  "due": { "kind": "approval_pending", "hours": [24, 48, 72] }
+}
+```
+
+`recipients.roles` meint alle aktiven Fixture-User dieser Rolle, `recipients.owners` den Owner der genannten Accounts. Der Endpunkt antwortet mit den erzeugten `notification_id` und `due_id`, damit der Workflow sie ins Audit schreiben kann.
+
+### Was Ronny daraus braucht
+
+Nur zwei Routen, beide lesend oder minimal schreibend:
+
+- `GET /api/notifications` — die Zeilen des angemeldeten Fixture-Users, ungelesene zuerst, mit `count` der ungelesenen für den Indicator
+- `POST /api/notifications/:id/read` — setzt `read_at`
+
+Mehr nicht. Die Oberfläche erzeugt nie eine Notification.
+
 ## Arbeitsteilung
 
 Die Trennlinie ist **Datenschicht gegen Oberfläche**, nicht Feature gegen Feature. So berührt keiner von uns die Dateien des anderen.
