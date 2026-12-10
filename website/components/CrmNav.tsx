@@ -11,6 +11,7 @@ const entries = [
   { href: "/contracts", label: "Verträge" },
   { href: "/contacts", label: "Kontakte" },
   { href: "/products", label: "Katalog" },
+  { href: "/templates", label: "Vorlagen" },
   { href: "/mail", label: "Drafts" },
 ];
 
@@ -21,9 +22,11 @@ export function CrmNav({ roleKey }: { roleKey?: string }) {
     ...(canReadMail ? entries : entries.filter((entry) => entry.href !== "/mail")),
     ...(roleKey === "admin_ai_ops" ? [{ href: "/admin", label: "Admin" }] : []),
   ];
+  const allowed = new Set(["sales", "teamlead_sales", "ceo", "admin_ai_ops"]);
+  const filteredEntries = allowed.has(roleKey ?? "") ? visibleEntries : visibleEntries.filter((entry) => entry.href !== "/templates");
   return (
     <nav className="intern__navigation">
-      {visibleEntries.map((entry) => {
+      {filteredEntries.map((entry) => {
         const active = path === entry.href || path.startsWith(`${entry.href}/`);
         return (
           <a

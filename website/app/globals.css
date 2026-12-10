@@ -1559,6 +1559,136 @@ a:focus-visible {
   }
 }
 
+.template-editor {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 3fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.template-editor__liste,
+.template-editor__arbeitsflaeche {
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+}
+
+.template-editor__liste {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+}
+
+.template-editor__liste h2,
+.template-editor__arbeitsflaeche h2,
+.template-editor__arbeitsflaeche h3 {
+  margin: 0;
+}
+
+.template-editor__vorlage {
+  display: grid;
+  gap: 4px;
+  padding: 11px;
+  border: 1px solid var(--rahmen);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.template-editor__vorlage span,
+.template-editor__kopf p,
+.template-editor__version span {
+  color: var(--text-leise);
+  font-size: 12px;
+}
+
+.template-editor__vorlage--aktiv {
+  border-color: var(--rost);
+  background: var(--gruen-kachel);
+}
+
+.template-editor__arbeitsflaeche {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+}
+
+.template-editor__kopf,
+.template-editor__version {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.template-editor__spalten {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 14px;
+}
+
+.template-editor__vorschau,
+.template-editor__code {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.template-editor__vorschau article {
+  min-height: 270px;
+  padding: 24px;
+  border: 1px solid var(--rahmen);
+  border-radius: 8px;
+  background: #fff;
+  color: #20231f;
+}
+
+.template-editor__code textarea {
+  min-height: 270px;
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: 8px;
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.template-editor__code input {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: 8px;
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+}
+
+.template-editor__historie {
+  display: grid;
+  gap: 8px;
+}
+
+.template-editor__version {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-top: 1px solid var(--rahmen);
+}
+
+.template-editor__version span:nth-child(2) {
+  flex: 1;
+}
+
+@media (max-width: 820px) {
+  .template-editor,
+  .template-editor__spalten {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Listenansichten des internen Bereichs */
 
 .tabelle__zahl {

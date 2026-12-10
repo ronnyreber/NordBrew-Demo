@@ -8,6 +8,7 @@ boundary; this service owns only local demo data, documents and drafts.
 from __future__ import annotations
 
 import json
+from html import unescape
 import os
 import re
 import shutil
@@ -157,6 +158,77 @@ def ensure_local_schema_compat(connection: Any) -> None:
     connection.commit()
 
 
+def ensure_template_schema(connection: Any) -> None:
+    """Apply the local versioned-template migration to existing volumes."""
+    candidates = (
+        ROOT / "14-template-editor.sql",
+        ROOT.parent / "admin" / "db" / "14-template-editor.sql",
+    )
+    migration = next((path for path in candidates if path.is_file()), None)
+    if migration is None:
+        raise RuntimeError("template editor migration is missing")
+    with connection.cursor() as cursor:
+        cursor.execute(migration.read_text(encoding="utf-8"))
+    connection.commit()
+
+
+def default_template_html(kind: str) -> str:
+    if kind == "contract":
+        return (
+            "<!-- NordBrew Demo-Vorlage: Vertragsinhalt -->\n"
+            "<h1>{{contract_title}}</h1>\n"
+            "<p>Account: {{company}}</p>\n"
+            "<p>Quelle: Angebot {{offer_id}}, Revision {{offer_revision}}</p>\n"
+            "<p>Vertragsbeginn: {{start_date}}</p>\n"
+            "<p>Konditionen: {{terms}}</p>"
+        )
+    return (
+        "<!-- NordBrew Demo-Vorlage: Angebotsinhalt -->\n"
+        "<h1>{{offer_title}}</h1>\n"
+        "<p>Account: {{company}}</p>\n"
+        "<p>Vorgang: {{opportunity_id}}</p>\n"
+        "<h2>Positionen</h2>\n"
+        "<p>{{positions}}</p>\n"
+        "<p>Netto gesamt: {{net_total}}</p>"
+    )
+
+
+def ensure_template_seed(connection: Any, records: dict[str, list[dict[str, Any]]]) -> None:
+    """Keep the two repo-owned demo templates available on every local volume."""
+    templates = records.get("templates") or [
+        {"template_id": "TPL-001", "kind": "offer", "name": "NordBrew Angebotsvorlage"},
+        {"template_id": "TPL-002", "kind": "contract", "name": "NordBrew Vertragsvorlage"},
+    ]
+    with connection.cursor() as cursor:
+        for row in templates:
+            template_id = str(row.get("template_id") or "").strip()
+            if not template_id:
+                continue
+            kind = str(row.get("kind") or "offer").strip()
+            if kind not in {"offer", "contract"}:
+                continue
+            content = default_template_html(kind)
+            cursor.execute(
+                """
+                INSERT INTO crm.templates
+                    (template_id, kind, name, format, status, source_path, version, content_html)
+                VALUES (%s, %s, %s, 'html+docx+pdf', 'aktiv', 'repo://demo-template', '1', %s)
+                ON CONFLICT (template_id) DO NOTHING
+                """,
+                (template_id, kind, str(row.get("name") or template_id), content),
+            )
+            cursor.execute(
+                """
+                INSERT INTO crm.template_versions
+                    (template_id, version_number, content_html, status,
+                     change_reason, changed_by)
+                VALUES (%s, 1, %s, 'aktiv', 'Initialer lokaler Demo-Inhalt', 'system')
+                ON CONFLICT (template_id, version_number) DO NOTHING
+                """,
+                (template_id, content),
+            )
+
+
 def read_json(path: Path, default: Any) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -242,7 +314,8 @@ NORMALIZED_QUERIES = {
         FROM crm.contracts ORDER BY contract_id, revision
     """,
     "templates": """
-        SELECT template_id, kind, name, format, status, source_path, version
+        SELECT template_id, kind, name, format, status, source_path, version,
+               content_html
         FROM crm.templates ORDER BY template_id
     """,
 }
@@ -1043,6 +1116,24 @@ def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
 
 
+def render_template_text(cursor: Any, kind: str, values: dict[str, Any], fallback: str) -> str:
+    """Use the active local template while keeping generated demo files text-safe."""
+    cursor.execute(
+        """
+        SELECT content_html FROM crm.templates
+         WHERE kind = %s AND status IN ('aktiv', 'lokal verfügbar')
+         ORDER BY updated_at DESC, template_id
+         LIMIT 1
+        """,
+        (kind,),
+    )
+    row = cursor.fetchone()
+    content = str(row["content_html"] if isinstance(row, dict) else row[0]) if row else fallback
+    for key, value in values.items():
+        content = content.replace("{{" + key + "}}", str(value or ""))
+    return unescape(re.sub(r"<[^>]+>", " ", content)).replace("\\n", "\n").strip()
+
+
 def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Create an idempotent local contract draft from an approved offer revision."""
     principal = body.get("principal") or {}
@@ -1126,10 +1217,20 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         continue
                 contract_id = f"VT-{(max(numbers) if numbers else 0) + 1:04d}"
                 contract_title = str(offer.get("title") or customer["company"])
-                text = str(body.get("text") or (
+                text = str(body.get("text") or render_template_text(
+                    cursor,
+                    "contract",
+                    {
+                        "contract_title": f"Vertragsentwurf {contract_title}",
+                        "company": customer["company"],
+                        "offer_id": offer_id,
+                        "offer_revision": offer_revision,
+                        "start_date": "nach Unterzeichnung",
+                        "terms": "Die Konditionen stammen aus der freigegebenen Angebotsrevision.",
+                    },
                     f"Vertragsentwurf für {customer['company']}\n"
                     f"Quelle: Angebot {offer_id}, Revision {offer_revision}\n"
-                    "Die Konditionen stammen aus der freigegebenen Angebotsrevision."
+                    "Die Konditionen stammen aus der freigegebenen Angebotsrevision.",
                 ))
                 rendered = handle_document({"reference": contract_id, "title": f"{contract_id} Vertrag {contract_title}", "text": text})
                 document_link = f"/v1/documents/{contract_id}.docx"
@@ -1576,7 +1677,19 @@ def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]
                 rendered = handle_document({
                     "reference": offer_id,
                     "title": f"{offer_id} Angebot {opportunity.get('company') or opportunity_id}",
-                    "text": f"Angebot für {opportunity.get('company') or opportunity_id}\nWert netto: {offer_total}\nRabatt: {discount:g}%",
+                    "text": render_template_text(
+                        cursor,
+                        "offer",
+                        {
+                            "offer_title": f"{offer_id} Angebot {opportunity.get('company') or opportunity_id}",
+                            "company": opportunity.get("company") or opportunity_id,
+                            "opportunity_id": opportunity_id,
+                            "positions": ", ".join(str(position.get("name") or position.get("product_id")) for position in positions),
+                            "net_total": offer_total,
+                            "discount": f"{discount:g}%",
+                        },
+                        f"Angebot für {opportunity.get('company') or opportunity_id}\nWert netto: {offer_total}\nRabatt: {discount:g}%",
+                    ),
                 })
                 cursor.execute(
                     """INSERT INTO crm.offers
@@ -1793,7 +1906,17 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     rendered = handle_document({
                         "reference": f"{offer_id}-r{next_revision}",
                         "title": f"{offer_id} Revision {next_revision}",
-                        "text": f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
+                        "text": render_template_text(
+                            cursor,
+                            "offer",
+                            {
+                                "offer_title": f"{offer_id} Revision {next_revision}",
+                                "positions": "",
+                                "net_total": "",
+                                "discount": f"{discount:g}%",
+                            },
+                            f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
+                        ),
                     })
                     cursor.execute(
                         """
@@ -2851,6 +2974,7 @@ if __name__ == "__main__":
             ensure_data_quality_schema(connection)
             ensure_offer_dispatch_schema(connection)
             ensure_local_schema_compat(connection)
+            ensure_template_schema(connection)
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
                 bootstrap_repo_snapshot(connection)
@@ -2866,6 +2990,7 @@ if __name__ == "__main__":
                     for row in records.get(kind, []):
                         cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (kind, row.get(key_name), json.dumps(row)))
                 seed_normalized(connection, catalog, records)
+                ensure_template_seed(connection, records)
             connection.commit()
         print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
     except Exception as error:
