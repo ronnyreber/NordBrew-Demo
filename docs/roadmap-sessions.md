@@ -33,7 +33,7 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | Rollencontext und Demo-Accounts | integriert | serverseitige Session plus Account-Menü |
 | Nettowert und Owner-Zuweisung | integriert | Session 02, Positionssumme und Lastgrenze |
 | Persönliches Chat-Widget | integriert | Session 03b, Quellen- und Standanzeige |
-| CRM-Listen und Navigation | integriert | Accounts, Pipeline, Angebote, Freigaben, Kontakte, Verträge, Produkte |
+| CRM-Listen und Navigation | integriert | Accounts, Pipeline, Angebote, Freigaben, Kontakte, Verträge, Produkte; serverseitiger Owner-Scope |
 | Positionen bearbeiten und Parent-Accounts | offen/teilweise | Session 04 |
 | Angebotsdetail und Freigabeaktionen | integriert/Abnahme offen | Session 04/05 |
 | UC-04 und UC-05 lokal end-to-end | Backend-Happy-Path integriert / UI-Abnahme offen | Session 05 |

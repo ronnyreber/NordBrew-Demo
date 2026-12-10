@@ -1,4 +1,6 @@
+import { ownerReadScope } from "./access";
 import { query } from "./db";
+import type { Account } from "./session";
 
 /**
  * Read access to a single record and everything hanging off it.
@@ -44,8 +46,8 @@ export type OpportunityProduct = {
   rental_months: number | null;
 };
 
-async function one<T extends Fields>(sql: string, id: string): Promise<T | null> {
-  const rows = await query<T>(sql, [id]);
+async function one<T extends Fields>(sql: string, parameters: unknown[]): Promise<T | null> {
+  const rows = await query<T>(sql, parameters);
   return rows[0] ?? null;
 }
 
@@ -58,15 +60,17 @@ export async function activeOpportunityProducts(): Promise<OpportunityProduct[]>
   );
 }
 
-export async function accountRecord(id: string): Promise<Record_ | null> {
+export async function accountRecord(id: string, account: Account | null): Promise<Record_ | null> {
+  const parameters: unknown[] = [id];
+  const scope = ownerReadScope("a", account, parameters);
   const row = await one<Fields>(
     // Der Kunde ist der Hauptstandort: parent_account_id zeigt dorthin, beim
     // Hauptstandort auf sich selbst.
     `SELECT a.*, k.company AS kunde_firma, k.status AS kunde_status
        FROM crm.accounts a
        LEFT JOIN crm.accounts k ON k.account_id = a.parent_account_id
-      WHERE a.account_id = $1`,
-    id,
+      WHERE a.account_id = $1 AND ${scope}`,
+    parameters,
   );
   if (!row) return null;
 
@@ -187,13 +191,15 @@ export async function accountRecord(id: string): Promise<Record_ | null> {
   };
 }
 
-export async function opportunityRecord(id: string): Promise<Record_ | null> {
+export async function opportunityRecord(id: string, account: Account | null): Promise<Record_ | null> {
+  const parameters: unknown[] = [id];
+  const scope = ownerReadScope("o", account, parameters);
   const row = await one<Fields>(
     `SELECT o.*, a.company
        FROM crm.opportunities o
        LEFT JOIN crm.accounts a ON a.account_id = o.account_id
-      WHERE o.opportunity_id = $1`,
-    id,
+      WHERE o.opportunity_id = $1 AND ${scope}`,
+    parameters,
   );
   if (!row) return null;
 
@@ -272,13 +278,15 @@ export async function opportunityRecord(id: string): Promise<Record_ | null> {
   };
 }
 
-export async function contactRecord(id: string): Promise<Record_ | null> {
+export async function contactRecord(id: string, account: Account | null): Promise<Record_ | null> {
+  const parameters: unknown[] = [id];
+  const scope = ownerReadScope("a", account, parameters);
   const row = await one<Fields>(
     `SELECT c.*, a.company, a.city
        FROM crm.contacts c
        LEFT JOIN crm.accounts a ON a.account_id = c.account_id
-      WHERE c.contact_id = $1`,
-    id,
+      WHERE c.contact_id = $1 AND ${scope}`,
+    parameters,
   );
   if (!row) return null;
 
@@ -354,16 +362,18 @@ export async function contactRecord(id: string): Promise<Record_ | null> {
   };
 }
 
-export async function offerRecord(id: string): Promise<Record_ | null> {
+export async function offerRecord(id: string, account: Account | null): Promise<Record_ | null> {
+  const parameters: unknown[] = [id];
+  const scope = ownerReadScope("o", account, parameters);
   const row = await one<Fields>(
     `SELECT o.*, a.company, c.first_name, c.last_name, c.email
        FROM crm.offers o
        LEFT JOIN crm.accounts a ON a.account_id = o.account_id
        LEFT JOIN crm.contacts c ON c.contact_id = o.contact_id
-      WHERE o.offer_id = $1
+      WHERE o.offer_id = $1 AND ${scope}
       ORDER BY o.revision DESC
       LIMIT 1`,
-    id,
+    parameters,
   );
   if (!row) return null;
 
@@ -453,13 +463,15 @@ export async function offerRecord(id: string): Promise<Record_ | null> {
   };
 }
 
-export async function contractRecord(id: string): Promise<Record_ | null> {
+export async function contractRecord(id: string, account: Account | null): Promise<Record_ | null> {
+  const parameters: unknown[] = [id];
+  const scope = ownerReadScope("c", account, parameters);
   const row = await one<Fields>(
     `SELECT c.*, a.company
        FROM crm.contracts c
        LEFT JOIN crm.accounts a ON a.account_id = c.account_id
-      WHERE c.contract_id = $1`,
-    id,
+      WHERE c.contract_id = $1 AND ${scope}`,
+    parameters,
   );
   if (!row) return null;
 
@@ -543,7 +555,7 @@ export async function contractRecord(id: string): Promise<Record_ | null> {
 }
 
 export async function productRecord(id: string): Promise<Record_ | null> {
-  const row = await one<Fields>(`SELECT * FROM crm.products WHERE product_id = $1`, id);
+  const row = await one<Fields>(`SELECT * FROM crm.products WHERE product_id = $1`, [id]);
   if (!row) return null;
 
   const [stock, prices, used] = await Promise.all([

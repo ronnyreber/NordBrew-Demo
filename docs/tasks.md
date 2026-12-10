@@ -144,6 +144,13 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   Drafts, Teamleitung Sales den Sales-Scope, Geschäftsführung alle Sales-Drafts
   und `admin_ai_ops` alles. Lokale Drafts tragen dafür interne Routing-Header;
   die Ansicht bleibt read-only.
+- Die CRM-Listen und Detailseiten erzwingen denselben Read-Scope serverseitig:
+  Sales wird über `fixture_user_owner_map` auf eigene Accounts, Vorgänge,
+  Kontakte, Angebote und Verträge begrenzt; Teamleitung, Geschäftsführung und
+  Admin erhalten den erweiterten Scope. Der Produktkatalog bleibt als
+  generische Wissensquelle für jede angemeldete Demo-Rolle lesbar. Ein
+  Live-Test mit einem fremden Account lieferte für Sales `404`, für die
+  Teamleitung `200`.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
   Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
 - Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den

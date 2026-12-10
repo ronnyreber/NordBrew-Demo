@@ -10,8 +10,8 @@ type Props = { params: Promise<{ id: string }> };
 
 export default async function ApprovalDetailPage({ params }: Props) {
   const { id } = await params;
-  const record = await offerRecord(decodeURIComponent(id));
   const account = await currentAccount();
+  const record = await offerRecord(decodeURIComponent(id), account);
   if (!record || !account) notFound();
 
   return (
