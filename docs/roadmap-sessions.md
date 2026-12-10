@@ -102,8 +102,8 @@ Vertragserstellung erst nach gültiger Freigabe.
 - Schwere und wiederholte Workflowfehler an die Adminrolle eskalieren.
 - Read-only Mailpit-Ansicht mit Draft-Liste und Nachrichtenpreview; Sales sieht
   eigene Drafts, Teamleitung Team-Drafts, Geschäftsführung alle Sales-Drafts.
-- Admin sieht standardmäßig technische Metadaten; vollständiger Mailtext und
-  Anhänge bleiben bis zur expliziten Rechtebestätigung gesperrt.
+- `admin_ai_ops` darf vollständigen Mailtext und Anhänge sehen; die Oberfläche
+  markiert diesen Zugriff als lokale Demo-/Diagnosefunktion.
 - Kein Senden, Löschen oder Antworten aus der CRM-Ansicht.
 
 ## Session 07A–07D – sichtbarer Ausbau

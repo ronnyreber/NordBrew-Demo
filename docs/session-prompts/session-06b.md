@@ -7,6 +7,8 @@ Umsetzen:
 - Audit Events, Workflow-Runs, offene Due Items und Eskalationen anzeigen;
 - schwere und wiederholte Workflowfehler mit Admin-Rollenbezug darstellen;
 - read-only Mailpit-Ansicht mit Draft-Liste und Nachrichtenpreview;
+- `admin_ai_ops` darf in der lokalen Demo vollständigen Mailtext und Anhänge
+  sehen; diesen Zugriff sichtbar als Demo-/Diagnosefunktion kennzeichnen;
 - Mailpit-URL ausschließlich serverseitig konfigurieren;
 - kein Senden, Löschen oder Antworten aus dem CRM zulassen.
 
