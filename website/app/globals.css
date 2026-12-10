@@ -1454,6 +1454,23 @@ a:focus-visible {
   gap: 12px;
 }
 
+.sprachumschalter {
+  min-width: 34px;
+  padding: 6px 8px;
+  border: 1px solid var(--rahmen-dunkel);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-invers);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sprachumschalter:hover {
+  background: var(--gruen-kachel);
+}
+
 .konto {
   position: relative;
   flex: none;

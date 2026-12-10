@@ -2,19 +2,21 @@ import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listContracts, type Direction, type ContractRow } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
+import { translate, type Locale } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-const columns: Column[] = [
-  { key: "contract_id", label: "Vertrag", kind: "id" },
-  { key: "company", label: "Firma" },
-  { key: "contract_type", label: "Art" },
-  { key: "status", label: "Status" },
-  { key: "start_date", label: "Beginn", kind: "date" },
-  { key: "end_date", label: "Ende", kind: "date" },
-  { key: "one_time_net", label: "Einmalig netto", kind: "money" },
-  { key: "monthly_net", label: "Monatlich netto", kind: "money" },
-  { key: "owner", label: "Zuständig" },
+const columns = (locale: Locale): Column[] => [
+  { key: "contract_id", label: translate(locale, "column.contract"), kind: "id" },
+  { key: "company", label: translate(locale, "column.company") },
+  { key: "contract_type", label: translate(locale, "column.type") },
+  { key: "status", label: translate(locale, "column.status") },
+  { key: "start_date", label: translate(locale, "column.start"), kind: "date" },
+  { key: "end_date", label: translate(locale, "column.end"), kind: "date" },
+  { key: "one_time_net", label: translate(locale, "column.oneTimeNet"), kind: "money" },
+  { key: "monthly_net", label: translate(locale, "column.monthlyNet"), kind: "money" },
+  { key: "owner", label: translate(locale, "column.owner") },
 ];
 
 type Props = {
@@ -24,6 +26,7 @@ type Props = {
 export default async function ContractsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
   const account = await currentAccount();
+  const locale = await currentLocale();
 
   let rows: ContractRow[] | null = null;
   let total: number | null = null;
@@ -49,9 +52,9 @@ export default async function ContractsPage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="contracts"
-      title="Verträge"
-      description="Kauf-, Miet- und Mischverträge mit ihren Laufzeiten. Die Positionen eines Vertrags stehen in crm.contract_positions."
-      columns={columns}
+      title={translate(locale, "page.contracts.title")}
+      description={translate(locale, "page.contracts.description")}
+      columns={columns(locale)}
       rows={rows}
       total={total}
       search={q}
@@ -60,6 +63,7 @@ export default async function ContractsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      locale={locale}
     />
   );
 }

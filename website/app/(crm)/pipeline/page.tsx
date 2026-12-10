@@ -2,18 +2,20 @@ import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listOpportunities, type Direction, type OpportunityRow } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
+import { translate, type Locale } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-const columns: Column[] = [
-  { key: "opportunity_id", label: "Vorgang", kind: "id" },
-  { key: "title", label: "Titel" },
-  { key: "company", label: "Firma" },
-  { key: "phase", label: "Phase" },
-  { key: "expected_value", label: "Wert netto", kind: "money" },
-  { key: "probability_percent", label: "Chance", kind: "percent" },
-  { key: "expected_close", label: "Abschluss erwartet", kind: "date" },
-  { key: "owner", label: "Zuständig" },
+const columns = (locale: Locale): Column[] => [
+  { key: "opportunity_id", label: translate(locale, "column.opportunity"), kind: "id" },
+  { key: "title", label: translate(locale, "column.title") },
+  { key: "company", label: translate(locale, "column.company") },
+  { key: "phase", label: translate(locale, "column.phase") },
+  { key: "expected_value", label: translate(locale, "column.netValue"), kind: "money" },
+  { key: "probability_percent", label: translate(locale, "column.probability"), kind: "percent" },
+  { key: "expected_close", label: translate(locale, "column.expectedClose"), kind: "date" },
+  { key: "owner", label: translate(locale, "column.owner") },
 ];
 
 type Props = {
@@ -23,6 +25,7 @@ type Props = {
 export default async function PipelinePage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
   const account = await currentAccount();
+  const locale = await currentLocale();
 
   let rows: OpportunityRow[] | null = null;
   let total: number | null = null;
@@ -48,9 +51,9 @@ export default async function PipelinePage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="pipeline"
-      title="Pipeline"
-      description="Laufende Vorgänge von der Qualifizierung bis zum Abschluss. Ein Vorgang gehört zu einem Standort."
-      columns={columns}
+      title={translate(locale, "page.pipeline.title")}
+      description={translate(locale, "page.pipeline.description")}
+      columns={columns(locale)}
       rows={rows}
       total={total}
       search={q}
@@ -59,6 +62,7 @@ export default async function PipelinePage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      locale={locale}
     />
   );
 }

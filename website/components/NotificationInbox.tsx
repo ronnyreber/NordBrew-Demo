@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { translate, type Locale } from "@/lib/i18n";
 
 /**
  * Notification inbox of the signed-in fixture user.
@@ -37,13 +38,13 @@ function target(entry: Notification): string {
   return WITH_DETAIL.has(entry.entity) ? entry.href : `/${entry.entity}`;
 }
 
-function moment(value: string): string {
+function moment(value: string, locale: Locale): string {
   const stamp = new Date(value);
   if (Number.isNaN(stamp.getTime())) return "";
-  return stamp.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
+  return stamp.toLocaleString(locale === "en" ? "en-GB" : "de-DE", { dateStyle: "short", timeStyle: "short" });
 }
 
-export function NotificationInbox() {
+export function NotificationInbox({ locale }: { locale: Locale }) {
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<Notification[] | null>(null);
   const [unread, setUnread] = useState(0);
@@ -66,7 +67,7 @@ export function NotificationInbox() {
       setEntries(answer.notifications);
       setUnread(answer.unread_count);
     } catch {
-      setError("Die Notifications sind momentan nicht erreichbar.");
+      setError(translate(locale, "notifications.loadError"));
       setEntries([]);
       setUnread(0);
     } finally {
@@ -104,7 +105,7 @@ export function NotificationInbox() {
       });
       const answer = await response.json();
       if (!response.ok || !answer.ok) {
-        setError(answer.error ?? "Die Notification konnte nicht aktualisiert werden.");
+        setError(answer.error ?? translate(locale, "notifications.updateError"));
         return;
       }
       setError(null);
@@ -117,7 +118,7 @@ export function NotificationInbox() {
             ),
       );
     } catch {
-      setError("Die Notification konnte nicht aktualisiert werden.");
+      setError(translate(locale, "notifications.updateError"));
     } finally {
       setBusy(false);
     }
@@ -129,7 +130,7 @@ export function NotificationInbox() {
       const response = await fetch("/api/notifications/read-all", { method: "POST" });
       const answer = await response.json();
       if (!response.ok || !answer.ok) {
-        setError(answer.error ?? "Die Notifications konnten nicht aktualisiert werden.");
+        setError(answer.error ?? translate(locale, "notifications.updateAllError"));
         return;
       }
       setError(null);
@@ -142,7 +143,7 @@ export function NotificationInbox() {
             ),
       );
     } catch {
-      setError("Die Notifications konnten nicht aktualisiert werden.");
+      setError(translate(locale, "notifications.updateAllError"));
     } finally {
       setBusy(false);
     }
@@ -164,8 +165,8 @@ export function NotificationInbox() {
         aria-haspopup="dialog"
         aria-label={
           unread === 0
-            ? "Benachrichtigungen, keine ungelesenen"
-            : `Benachrichtigungen, ${unread} ungelesen`
+            ? translate(locale, "notifications.noneUnread")
+            : `${translate(locale, "notifications.label")}, ${unread} ${translate(locale, "notifications.unread")}`
         }
       >
         <span className="posteingang__zeichen" aria-hidden="true">
@@ -179,19 +180,19 @@ export function NotificationInbox() {
       </button>
 
       {open ? (
-        <div className="posteingang__tafel" role="dialog" aria-label="Benachrichtigungen">
+        <div className="posteingang__tafel" role="dialog" aria-label={translate(locale, "notifications.label")}>
           <p className="posteingang__ueberschrift">
-            Benachrichtigungen
+            {translate(locale, "notifications.label")}
             {unread > 0 ? (
               <span className="posteingang__zahl">
-                {unread} ungelesen
+                {unread} {translate(locale, "notifications.unread")}
                 <button
                   type="button"
                   className="posteingang__alle"
                   onClick={() => void markAllRead()}
                   disabled={busy}
                 >
-                  Als gelesen markieren
+                  {translate(locale, "notifications.markAll")}
                 </button>
               </span>
             ) : null}
@@ -200,9 +201,9 @@ export function NotificationInbox() {
           {error ? <p className="posteingang__fehler">{error}</p> : null}
 
           {entries === null ? (
-            <p className="posteingang__hinweis">Wird geladen …</p>
+            <p className="posteingang__hinweis">{translate(locale, "notifications.loading")}</p>
           ) : entries.length === 0 && !error ? (
-            <p className="posteingang__hinweis">Keine Benachrichtigungen.</p>
+            <p className="posteingang__hinweis">{translate(locale, "notifications.empty")}</p>
           ) : (
             <ul className="posteingang__liste">
               {entries.map((entry) => {
@@ -224,7 +225,7 @@ export function NotificationInbox() {
                       <span className="posteingang__titel">{entry.title}</span>
                       <span className="posteingang__text">{entry.body}</span>
                       <span className="posteingang__fuss">
-                        {moment(entry.created_at)}
+                        {moment(entry.created_at, locale)}
                         {entry.role_label ? ` · ${entry.role_label}` : ""}
                         {` · ${entry.entity_id}`}
                       </span>
@@ -236,7 +237,7 @@ export function NotificationInbox() {
                         onClick={() => void markRead(entry.notification_id)}
                         disabled={busy}
                       >
-                        Gelesen
+                        {translate(locale, "notifications.read")}
                       </button>
                     )}
                   </li>

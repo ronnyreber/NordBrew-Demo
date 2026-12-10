@@ -7,6 +7,7 @@ import { Pagination } from "./Pagination";
 import { RecordDialog } from "./RecordDialog";
 import type { Entity } from "@/lib/entities";
 import { count, day, money, percent, text } from "@/lib/format";
+import { translate, type Locale } from "@/lib/i18n";
 
 export type ColumnKind = "id" | "text" | "number" | "money" | "percent" | "date" | "boolean";
 
@@ -39,6 +40,7 @@ type Props = {
   page: number;
   size: number;
   pages: number;
+  locale: Locale;
 };
 
 function cell(value: unknown, kind: ColumnKind | undefined) {
@@ -78,6 +80,7 @@ export function ListTable({
   page,
   size,
   pages,
+  locale,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -163,20 +166,20 @@ export function ListTable({
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setMessage({ kind: "fehler", text: result.error ?? "Die Änderung ist fehlgeschlagen." });
+        setMessage({ kind: "fehler", text: result.error ?? translate(locale, "list.changeFailed") });
         return false;
       }
       const done = result.created ?? result.updated ?? result.deleted ?? 0;
-      const verb = method === "POST" ? "angelegt" : method === "PATCH" ? "geändert" : "gelöscht";
+      const verb = method === "POST" ? translate(locale, "list.created") : method === "PATCH" ? translate(locale, "list.updated") : translate(locale, "list.deleted");
       setMessage({
         kind: "ok",
-        text: `${done} ${done === 1 ? "Eintrag" : "Einträge"} ${verb}.`,
+        text: `${done} ${done === 1 ? translate(locale, "list.entry") : translate(locale, "list.entries")} ${verb}.`,
       });
       setSelected(new Set());
       router.refresh();
       return true;
     } catch {
-      setMessage({ kind: "fehler", text: "Der Server ist nicht erreichbar." });
+      setMessage({ kind: "fehler", text: translate(locale, "list.serverError") });
       return false;
     } finally {
       setBusy(false);
@@ -187,17 +190,17 @@ export function ListTable({
     <>
       <div className="werkzeuge">
         <p className="tafel__zahl">
-          {total} {total === 1 ? "Eintrag" : "Einträge"}
-          {search.trim() !== "" ? ` für „${search.trim()}“` : ""}
-          {selected.size > 0 ? ` · ${selected.size} auf dieser Seite ausgewählt` : ""}
+          {total} {total === 1 ? translate(locale, "list.entry") : translate(locale, "list.entries")}
+          {search.trim() !== "" ? ` ${translate(locale, "list.for")} „${search.trim()}“` : ""}
+          {selected.size > 0 ? ` · ${selected.size} ${translate(locale, "list.selected")}` : ""}
         </p>
         <div className="werkzeuge__knoepfe">
           <label className="suche">
-            <span className="suche__beschriftung">Liste durchsuchen</span>
+            <span className="suche__beschriftung">{translate(locale, "list.searchLabel")}</span>
             <input
               type="search"
               className="suche__feld"
-              placeholder="Liste durchsuchen …"
+              placeholder={translate(locale, "list.searchPlaceholder")}
               value={term}
               onChange={(event) => setTerm(event.target.value)}
             />
@@ -209,7 +212,7 @@ export function ListTable({
               onClick={() => setDialog("create")}
               disabled={busy}
             >
-              Neu
+              {translate(locale, "list.new")}
             </button>
           )}
           {entity.readOnly ? null : (
@@ -220,7 +223,7 @@ export function ListTable({
                 onClick={() => setDialog("edit")}
                 disabled={busy || selected.size === 0}
               >
-                Bearbeiten
+                {translate(locale, "list.edit")}
               </button>
               <button
                 type="button"
@@ -228,7 +231,7 @@ export function ListTable({
                 onClick={() => setConfirming(true)}
                 disabled={busy || selected.size === 0}
               >
-                Löschen
+                {translate(locale, "list.delete")}
               </button>
             </>
           )}
@@ -256,7 +259,7 @@ export function ListTable({
                     checked={allSelected}
                     onChange={toggleAll}
                     disabled={ids.length === 0}
-                    aria-label="Alle Einträge auswählen"
+                    aria-label={translate(locale, "list.chooseAll")}
                   />
                 </th>
               )}
@@ -274,7 +277,7 @@ export function ListTable({
                         type="button"
                         className={active ? "spalte spalte--aktiv" : "spalte"}
                         onClick={() => reorder(column.key)}
-                        title={`Nach ${column.label} sortieren`}
+                        title={translate(locale, "list.sortBy", { label: column.label })}
                       >
                         {column.label}
                         <span aria-hidden="true" className="spalte__pfeil">
@@ -332,14 +335,15 @@ export function ListTable({
         onPage={(target) => go({ page: target })}
         onSize={(rows) => go({ size: rows })}
         disabled={busy}
+        locale={locale}
       />
 
       {!entity.readOnly && dialog === "create" ? (
         <RecordDialog
-          title={`Neuer ${entity.singular}`}
-          intro="Pflichtfelder sind mit einem Stern markiert."
+            title={translate(locale, "list.newTitle", { entity: entity.singular })}
+          intro={translate(locale, "list.required")}
           fields={entity.create}
-          submitLabel="Anlegen"
+          submitLabel={translate(locale, "list.create")}
           mode="create"
           busy={busy}
           error={message?.kind === "fehler" ? message.text : null}
@@ -352,10 +356,10 @@ export function ListTable({
 
       {!entity.readOnly && dialog === "edit" ? (
         <RecordDialog
-          title={`${selected.size} ${selected.size === 1 ? "Eintrag" : "Einträge"} bearbeiten`}
-          intro="Nur ausgefüllte Felder werden übernommen. Alle übrigen bleiben, wie sie sind."
+          title={translate(locale, "list.editTitle", { count: selected.size, entry: selected.size === 1 ? translate(locale, "list.entry") : translate(locale, "list.entries") })}
+          intro={translate(locale, "list.onlyFilled")}
           fields={entity.edit}
-          submitLabel="Übernehmen"
+          submitLabel={translate(locale, "list.apply")}
           mode="edit"
           busy={busy}
           error={message?.kind === "fehler" ? message.text : null}
@@ -368,20 +372,19 @@ export function ListTable({
       ) : null}
 
       {!entity.readOnly && confirming ? (
-        <div className="dialog" role="dialog" aria-modal="true" aria-label="Löschen bestätigen">
+        <div className="dialog" role="dialog" aria-modal="true" aria-label={translate(locale, "list.deleteConfirm")}>
           <div className="dialog__karte">
             <h2>
-              {selected.size} {selected.size === 1 ? "Eintrag" : "Einträge"} löschen?
+              {translate(locale, "list.deleteQuestion", { count: selected.size, entry: selected.size === 1 ? translate(locale, "list.entry") : translate(locale, "list.entries") })}
             </h2>
             <p className="dialog__text">
-              Das lässt sich nicht rückgängig machen. Einträge, an denen noch andere Daten hängen,
-              bleiben stehen und werden gemeldet.
+              {translate(locale, "list.deleteWarning")}
             </p>
             <ul className="dialog__liste">
               {[...selected].slice(0, 8).map((id) => (
                 <li key={id}>{id}</li>
               ))}
-              {selected.size > 8 ? <li>… und {selected.size - 8} weitere</li> : null}
+                {selected.size > 8 ? <li>{translate(locale, "list.more", { count: selected.size - 8 })}</li> : null}
             </ul>
             <div className="dialog__knoepfe">
               <button
@@ -390,7 +393,7 @@ export function ListTable({
                 onClick={() => setConfirming(false)}
                 disabled={busy}
               >
-                Abbrechen
+                {translate(locale, "common.cancel")}
               </button>
               <button
                 type="button"
@@ -401,7 +404,7 @@ export function ListTable({
                 }}
                 disabled={busy}
               >
-                Endgültig löschen
+                {translate(locale, "list.delete")}
               </button>
             </div>
           </div>

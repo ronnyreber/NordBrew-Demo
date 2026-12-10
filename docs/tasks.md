@@ -26,7 +26,7 @@ Felder wie `customer_id` bleiben unverändert.
 | `[~]` | 06A | Reminder, Due-Stufen, Empfängerauflösung und Idempotenz | Basti |
 | `[~]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
 | `[~]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
-| `[ ]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel | Ronny |
+| `[~]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel; lokal live geprüft | Ronny |
 | `[~]` | 07C | lokaler Template-Editor mit Rechte-, Versions- und Rendernachweis | Ronny + Basti |
 | `[~]` | 07D | lokaler Department-Gruppenchat mit gemeinsamer Historie und systemischen Notification-Posts; Connector-Ausbau offen | Ronny + Basti |
 | `[~]` | 08 | lokale Rollen-/Dokument-/Flow-Abnahme grün; Connector-, Security- und Dev-Merge-Gates offen | Basti + Ronny |
@@ -199,6 +199,12 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   isolierte Sales-/Teamlead-History-Test, die Management-Sperre und der
   Notification-Post wurden live geprüft und vollständig bereinigt. Eine
   Discord-/externe Connector-Spiegelung ist davon getrennt und bleibt offen.
+- Session 07B ist als lokale DE/EN-Sprachschicht integriert: der Locale-Cookie
+  wird serverseitig gelesen, der Umschalter aktualisiert die aktuelle Ansicht,
+  und Navigation, Listen, Dashboard, Inbox, Mailpit, Teamchat und Wissenschat
+  verwenden die jeweilige Sprache. Technische Rollen-, Status- und
+  Datenbankwerte bleiben unverändert. TypeScript, Website-Build und ein echter
+  DE→EN-Request gegen `127.0.0.1:3100` waren grün.
 - Der lokale Session-08-Abnahmelauf ist grün: Lead-Intake, Site, Positionen und
   systemischer Nettowert (`5059`), Angebot, Revision mit Rabatt, Freigabe durch
   Teamleitung, Versand und idempotenter Wiederholungsversand wurden mit mehreren

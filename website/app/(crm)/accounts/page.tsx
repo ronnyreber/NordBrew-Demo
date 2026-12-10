@@ -2,17 +2,19 @@ import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listAccounts, type Direction, type AccountRow } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
+import { translate, type Locale } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-const columns: Column[] = [
-  { key: "account_id", label: "Standort", kind: "id" },
-  { key: "customer_id", label: "Kundennummer", kind: "id" },
-  { key: "company", label: "Firma" },
-  { key: "city", label: "Ort" },
-  { key: "employees", label: "Mitarbeitende", kind: "number" },
-  { key: "status", label: "Status" },
-  { key: "owner", label: "Zuständig" },
+const columns = (locale: Locale): Column[] => [
+  { key: "account_id", label: translate(locale, "column.accountSite"), kind: "id" },
+  { key: "customer_id", label: translate(locale, "column.customerNumber"), kind: "id" },
+  { key: "company", label: translate(locale, "column.company") },
+  { key: "city", label: translate(locale, "column.city") },
+  { key: "employees", label: translate(locale, "column.employees"), kind: "number" },
+  { key: "status", label: translate(locale, "column.status") },
+  { key: "owner", label: translate(locale, "column.owner") },
 ];
 
 type Props = {
@@ -22,6 +24,7 @@ type Props = {
 export default async function AccountsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
   const account = await currentAccount();
+  const locale = await currentLocale();
 
   let rows: AccountRow[] | null = null;
   let total: number | null = null;
@@ -47,9 +50,9 @@ export default async function AccountsPage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="accounts"
-      title="Accounts"
-      description="Standortzeilen der Kundenkonten. Mehrere Standorte eines Kunden teilen sich dieselbe Kundennummer."
-      columns={columns}
+      title={translate(locale, "page.accounts.title")}
+      description={translate(locale, "page.accounts.description")}
+      columns={columns(locale)}
       rows={rows}
       total={total}
       search={q}
@@ -58,6 +61,7 @@ export default async function AccountsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      locale={locale}
     />
   );
 }

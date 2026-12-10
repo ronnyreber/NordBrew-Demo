@@ -1,6 +1,7 @@
 "use client";
 
 import { SIZES } from "@/lib/paging";
+import { translate, type Locale } from "@/lib/i18n";
 
 type Props = {
   page: number;
@@ -12,6 +13,7 @@ type Props = {
   onPage: (page: number) => void;
   onSize: (size: number) => void;
   disabled: boolean;
+  locale: Locale;
 };
 
 /**
@@ -39,14 +41,14 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
   return result;
 }
 
-export function Pagination({ page, pages, size, total, shown, onPage, onSize, disabled }: Props) {
+export function Pagination({ page, pages, size, total, shown, onPage, onSize, disabled, locale }: Props) {
   const first = total === 0 ? 0 : (page - 1) * size + 1;
   const last = (page - 1) * size + shown;
 
   return (
-    <nav className="blaettern" aria-label="Seiten">
+    <nav className="blaettern" aria-label={translate(locale, "pagination.pages")}>
       <p className="blaettern__stand">
-        {total === 0 ? "Keine Einträge" : `${first} bis ${last} von ${total}`}
+        {total === 0 ? translate(locale, "pagination.none") : translate(locale, "pagination.range", { first, last, total })}
       </p>
 
       <div className="blaettern__seiten">
@@ -55,7 +57,7 @@ export function Pagination({ page, pages, size, total, shown, onPage, onSize, di
           className="seite"
           onClick={() => onPage(page - 1)}
           disabled={disabled || page <= 1}
-          aria-label="Vorherige Seite"
+          aria-label={translate(locale, "pagination.previous")}
         >
           ‹
         </button>
@@ -84,14 +86,14 @@ export function Pagination({ page, pages, size, total, shown, onPage, onSize, di
           className="seite"
           onClick={() => onPage(page + 1)}
           disabled={disabled || page >= pages}
-          aria-label="Nächste Seite"
+          aria-label={translate(locale, "pagination.next")}
         >
           ›
         </button>
       </div>
 
       <label className="blaettern__groesse">
-        <span>Pro Seite</span>
+        <span>{translate(locale, "pagination.perPage")}</span>
         <select
           value={size}
           onChange={(event) => onSize(Number(event.target.value))}

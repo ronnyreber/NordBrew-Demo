@@ -2,19 +2,21 @@ import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listApprovals, type Direction, type ApprovalRow } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
+import { translate, type Locale } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-const columns: Column[] = [
-  { key: "offer_id", label: "Angebot", kind: "id" },
-  { key: "revision", label: "Revision", kind: "number" },
-  { key: "company", label: "Firma" },
-  { key: "approval_role", label: "Entscheidet" },
-  { key: "discount_percent", label: "Rabatt", kind: "percent" },
-  { key: "net_total", label: "Wert netto", kind: "money" },
-  { key: "approval_status", label: "Stand" },
-  { key: "valid_until", label: "Gültig bis", kind: "date" },
-  { key: "owner", label: "Zuständig" },
+const columns = (locale: Locale): Column[] => [
+  { key: "offer_id", label: translate(locale, "column.offer"), kind: "id" },
+  { key: "revision", label: translate(locale, "column.revision"), kind: "number" },
+  { key: "company", label: translate(locale, "column.company") },
+  { key: "approval_role", label: translate(locale, "column.decides") },
+  { key: "discount_percent", label: translate(locale, "column.discount"), kind: "percent" },
+  { key: "net_total", label: translate(locale, "column.netValue"), kind: "money" },
+  { key: "approval_status", label: translate(locale, "column.status") },
+  { key: "valid_until", label: translate(locale, "column.validUntil"), kind: "date" },
+  { key: "owner", label: translate(locale, "column.owner") },
 ];
 
 type Props = {
@@ -24,6 +26,7 @@ type Props = {
 export default async function ApprovalsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
   const account = await currentAccount();
+  const locale = await currentLocale();
 
   let rows: ApprovalRow[] | null = null;
   let total: number | null = null;
@@ -49,9 +52,9 @@ export default async function ApprovalsPage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="approvals"
-      title="Freigaben"
-      description="Angebote, die auf eine Entscheidung warten. Der Rabatt steht neben der Grenze, die für die zuständige Rolle gilt."
-      columns={columns}
+      title={translate(locale, "page.approvals.title")}
+      description={translate(locale, "page.approvals.description")}
+      columns={columns(locale)}
       rows={rows}
       total={total}
       search={q}
@@ -60,6 +63,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      locale={locale}
       linkRows
     />
   );

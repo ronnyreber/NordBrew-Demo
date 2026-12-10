@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { translate, type Locale } from "@/lib/i18n";
 
 type SourceEvidence = {
   source_id?: string | null;
@@ -39,6 +40,7 @@ export type ChatWidgetProps = {
   accountKey: string;
   accountName: string;
   roleLabel: string;
+  locale: Locale;
 };
 
 const MAX_HISTORY_MESSAGES = 100;
@@ -82,11 +84,11 @@ function readHistory(accountKey: string) {
   }
 }
 
-function formatReadAt(value: string | null | undefined) {
-  if (!value) return "unbekannt";
+function formatReadAt(value: string | null | undefined, locale: Locale) {
+  if (!value) return translate(locale, "chat.unknown");
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("de-DE", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "de-DE", {
     dateStyle: "short",
     timeStyle: "short",
   }).format(date);
@@ -99,7 +101,7 @@ function responseText(body: ChatResponse, fallback: string) {
   return fallback;
 }
 
-export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetProps) {
+export function ChatWidget({ accountKey, accountName, roleLabel, locale }: ChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -124,7 +126,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
     } catch {
       setNotice({
         tone: "error",
-        text: "Der lokale Verlauf konnte nicht gespeichert werden.",
+        text: translate(locale, "chat.historyError"),
       });
     }
   }, [accountKey, loadedFor, messages]);
@@ -139,7 +141,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
     const text = question.trim();
     if (busy) return;
     if (text.length < 2) {
-      setNotice({ tone: "error", text: "Bitte stelle eine Frage mit mindestens zwei Zeichen." });
+      setNotice({ tone: "error", text: translate(locale, "chat.shortQuestion") });
       return;
     }
 
@@ -165,8 +167,8 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
       const content = responseText(
         body,
         status === "denied"
-          ? "Diese Anfrage ist für das ausgewählte Demo-Konto nicht freigegeben."
-          : "Die Anfrage konnte nicht beantwortet werden.",
+          ? translate(locale, "chat.deniedNotice")
+          : translate(locale, "chat.failed"),
       );
       const sourceEvidence = isSourceEvidence(body.source_evidence) ? body.source_evidence : null;
 
@@ -175,20 +177,20 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
         newMessage({ role: "assistant", content, status, source_evidence: sourceEvidence }),
       ]);
       if (status === "denied") {
-        setNotice({ tone: "denied", text: "Anfrage abgelehnt: geschützte Daten werden nicht angezeigt." });
+        setNotice({ tone: "denied", text: translate(locale, "chat.deniedNotice") });
       } else if (status === "error") {
-        setNotice({ tone: "error", text: "Die Wissensabfrage ist fehlgeschlagen. Du kannst es erneut versuchen." });
+        setNotice({ tone: "error", text: translate(locale, "chat.failed") });
       }
     } catch {
       setMessages((current) => [
         ...current,
         newMessage({
           role: "assistant",
-          content: "Der lokale Wissensdienst ist nicht erreichbar. Starte n8n und versuche es erneut.",
+          content: translate(locale, "chat.unreachable"),
           status: "error",
         }),
       ]);
-      setNotice({ tone: "error", text: "Der lokale Wissensdienst ist nicht erreichbar." });
+      setNotice({ tone: "error", text: translate(locale, "chat.unreachableShort") });
     } finally {
       setBusy(false);
     }
@@ -209,7 +211,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
         onClick={() => setOpen((value) => !value)}
       >
         <span className="chat-widget__launcher-icon" aria-hidden="true">✦</span>
-        <span>Wissenschat</span>
+        <span>{translate(locale, "chat.launcher")}</span>
       </button>
 
       {open ? (
@@ -222,14 +224,14 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
         >
           <header className="chat-widget__header">
             <div>
-              <p className="chat-widget__eyebrow">Lokaler Demo-Assistent</p>
-              <h2 id="nordbrew-chat-widget-title">NordBrew Wissenschat</h2>
+              <p className="chat-widget__eyebrow">{translate(locale, "chat.eyebrow")}</p>
+              <h2 id="nordbrew-chat-widget-title">{translate(locale, "chat.title")}</h2>
               <p className="chat-widget__identity">{accountName} · {roleLabel}</p>
             </div>
             <button
               type="button"
               className="chat-widget__close"
-              aria-label="Wissenschat schließen"
+              aria-label={translate(locale, "chat.close")}
               onClick={() => setOpen(false)}
             >
               ×
@@ -239,7 +241,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
           <div className="chat-widget__messages" aria-live="polite">
             {messages.length === 0 ? (
               <p className="chat-widget__empty">
-                Stelle eine Frage zum Produktkatalog oder zu den freigegebenen Demo-Daten.
+                {translate(locale, "chat.empty")}
               </p>
             ) : (
               messages.map((message) => (
@@ -247,14 +249,14 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
                   className={`chat-widget__message chat-widget__message--${message.role}${message.status ? ` chat-widget__message--${message.status}` : ""}`}
                   key={message.id}
                 >
-                  {message.status === "denied" ? <strong className="chat-widget__status">Anfrage abgelehnt</strong> : null}
-                  {message.status === "error" ? <strong className="chat-widget__status">Fehler</strong> : null}
+                  {message.status === "denied" ? <strong className="chat-widget__status">{translate(locale, "chat.denied")}</strong> : null}
+                  {message.status === "error" ? <strong className="chat-widget__status">{translate(locale, "chat.error")}</strong> : null}
                   <p>{message.content}</p>
                   {message.role === "assistant" && message.status === "answered" && message.source_evidence ? (
                     <small className="chat-widget__source">
-                      Quelle: {message.source_evidence.display_name || message.source_evidence.source_id || "unbekannt"}
+                      {translate(locale, "chat.source")}: {message.source_evidence.display_name || message.source_evidence.source_id || translate(locale, "chat.unknown")}
                       <br />
-                      Stand: {formatReadAt(message.source_evidence.read_at)}
+                      {translate(locale, "chat.asOf")}: {formatReadAt(message.source_evidence.read_at, locale)}
                     </small>
                   ) : null}
                 </article>
@@ -270,25 +272,25 @@ export function ChatWidget({ accountKey, accountName, roleLabel }: ChatWidgetPro
           ) : null}
 
           <form className="chat-widget__form" onSubmit={submit}>
-            <label htmlFor="nordbrew-chat-question">Deine Frage</label>
+            <label htmlFor="nordbrew-chat-question">{translate(locale, "chat.question")}</label>
             <textarea
               id="nordbrew-chat-question"
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Welche Maschine passt für 25 bis 60 Personen?"
+              placeholder={translate(locale, "chat.placeholder")}
               rows={3}
               disabled={busy}
             />
             <button type="submit" className="knopf chat-widget__submit" disabled={busy}>
-              {busy ? "Wird verarbeitet …" : "Frage stellen"}
+              {busy ? translate(locale, "chat.processing") : translate(locale, "chat.ask")}
             </button>
           </form>
 
           <footer className="chat-widget__footer">
             <button type="button" className="chat-widget__clear" onClick={clearHistory} disabled={busy || messages.length === 0}>
-              Verlauf löschen
+              {translate(locale, "chat.clear")}
             </button>
-            <small>Demo-Verlauf wird nur lokal für dieses Konto gespeichert.</small>
+            <small>{translate(locale, "chat.localNote")}</small>
           </footer>
         </section>
       ) : null}

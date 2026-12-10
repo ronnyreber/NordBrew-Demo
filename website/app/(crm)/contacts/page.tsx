@@ -2,18 +2,20 @@ import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listContacts, type Direction, type ContactRow } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
+import { translate, type Locale } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-const columns: Column[] = [
-  { key: "contact_id", label: "Kontakt", kind: "id" },
-  { key: "company", label: "Firma" },
-  { key: "last_name", label: "Nachname" },
-  { key: "first_name", label: "Vorname" },
-  { key: "role_title", label: "Funktion" },
-  { key: "email", label: "E-Mail" },
-  { key: "phone", label: "Telefon" },
-  { key: "is_primary", label: "Haupt", kind: "boolean" },
+const columns = (locale: Locale): Column[] => [
+  { key: "contact_id", label: translate(locale, "column.contact"), kind: "id" },
+  { key: "company", label: translate(locale, "column.company") },
+  { key: "last_name", label: translate(locale, "column.lastName") },
+  { key: "first_name", label: translate(locale, "column.firstName") },
+  { key: "role_title", label: translate(locale, "column.function") },
+  { key: "email", label: translate(locale, "column.email") },
+  { key: "phone", label: translate(locale, "column.phone") },
+  { key: "is_primary", label: translate(locale, "column.primary"), kind: "boolean" },
 ];
 
 type Props = {
@@ -23,6 +25,7 @@ type Props = {
 export default async function ContactsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
   const account = await currentAccount();
+  const locale = await currentLocale();
 
   let rows: ContactRow[] | null = null;
   let total: number | null = null;
@@ -48,9 +51,9 @@ export default async function ContactsPage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="contacts"
-      title="Kontakte"
-      description="Ansprechpartner der Standorte. Ein Kontakt hängt am Standort, nicht am Kunden, damit mehrere Standorte eigene Ansprechpartner haben."
-      columns={columns}
+      title={translate(locale, "page.contacts.title")}
+      description={translate(locale, "page.contacts.description")}
+      columns={columns(locale)}
       rows={rows}
       total={total}
       search={q}
@@ -59,6 +62,7 @@ export default async function ContactsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      locale={locale}
       linkRows
     />
   );

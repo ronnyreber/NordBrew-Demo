@@ -1,6 +1,8 @@
 import { ListTable, type Column, type Row } from "./ListTable";
 import { entities, type EntityKey } from "@/lib/entities";
 import { sortableKeys, type Direction } from "@/lib/crm";
+import type { Locale } from "@/lib/i18n";
+import { translate } from "@/lib/i18n";
 
 type Props = {
   entityKey: EntityKey;
@@ -19,6 +21,7 @@ type Props = {
   pages: number;
   /** False while the entity has no detail page yet. */
   linkRows?: boolean;
+  locale: Locale;
 };
 
 /**
@@ -41,6 +44,7 @@ export function ListShell({
   size,
   pages,
   linkRows = true,
+  locale,
 }: Props) {
   return (
     <>
@@ -52,7 +56,7 @@ export function ListShell({
       <section className="tafel">
         {rows === null || total === null ? (
           <p className="tafel__leer">
-            Die Datenbank ist nicht erreichbar. Starte den lokalen Stack mit{" "}
+            {translate(locale, "list.databaseError")} {" "}
             <code>docker compose up -d postgres</code>.
           </p>
         ) : (
@@ -70,6 +74,7 @@ export function ListShell({
             page={page}
             size={size}
             pages={pages}
+            locale={locale}
           />
         )}
       </section>

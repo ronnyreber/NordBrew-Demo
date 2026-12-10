@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/lib/session";
 import { initials } from "@/lib/initials";
+import { translate, type Locale } from "@/lib/i18n";
 
 /**
  * Account switcher for the demo: every role is reachable without a password.
  * This exists to make testing easy and would be replaced by a real sign-in.
  */
-export function AccountMenu({ account, accounts }: { account: Account; accounts: Account[] }) {
+export function AccountMenu({ account, accounts, locale }: { account: Account; accounts: Account[]; locale: Locale }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,7 +73,7 @@ export function AccountMenu({ account, accounts }: { account: Account; accounts:
 
       {open ? (
         <div className="konto__menue" role="menu">
-          <p className="konto__ueberschrift">Konten</p>
+          <p className="konto__ueberschrift">{translate(locale, "account.accounts")}</p>
           <ul className="konto__liste">
             {accounts.map((entry) => {
               const active = entry.fixture_key === account.fixture_key;
@@ -100,10 +101,10 @@ export function AccountMenu({ account, accounts }: { account: Account; accounts:
             })}
           </ul>
           <p className="konto__fussnote">
-            Konten ohne Passwort — nur für die Demo, damit jede Rolle testbar ist.
+            {translate(locale, "account.demoNote")}
           </p>
           <button type="button" className="konto__abmelden" onClick={signOut} disabled={busy}>
-            Abmelden
+            {translate(locale, "account.signOut")}
           </button>
         </div>
       ) : null}
