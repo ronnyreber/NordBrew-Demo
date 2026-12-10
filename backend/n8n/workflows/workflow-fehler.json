@@ -67,6 +67,29 @@
     },
     {
       "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT external_role_id FROM governance.external_role_mappings WHERE provider = 'discord' AND role_key = 'admin_ai_ops' AND active = TRUE ORDER BY mapping_id LIMIT 1;",
+        "options": {}
+      },
+      "id": "load-admin-escalation-role",
+      "name": "Admin-Rolle für Eskalation laden",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        160
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
         "resource": "message",
         "operation": "send",
         "guildId": {
@@ -79,7 +102,7 @@
           "value": "1579513041530126550",
           "mode": "id"
         },
-        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const count = Number($('Dauerfehler prüfen').first().json.failure_count ?? 0); const role = ''; const error = String(t.execution?.error?.message ?? 'keine Meldung'); const severePattern = /(credential|credentials|unauthori[sz]ed|forbidden|permission|access denied|timeout|timed out|ETIMEDOUT|ECONNREFUSED|connection refused|connection reset|quota|rate limit|workflowactivationerror|does not have any credentials|cannot reach|service unavailable|out of memory|disk full|fatal)/i; const severe = severePattern.test(error) || t.execution?.status === 'waiting' || t.execution?.status === 'crashed'; const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + error.slice(0, 1000), 'Fehleranzahl im letzten Zeitraum: ' + count]; if (count >= 3 || severe) zeilen.push((role ? '<@&' + role + '> ' : '') + '**ESKALATION: ' + (severe ? 'schwerer Betriebsfehler' : 'Dauerfehler erkannt') + '**'); if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
+        "content": "={{ (() => { const t = $('Fehler empfangen').first().json; const count = Number($('Dauerfehler prüfen').first().json.failure_count ?? 0); const role = String($('Admin-Rolle für Eskalation laden').first().json.external_role_id ?? '').trim(); const error = String(t.execution?.error?.message ?? 'keine Meldung'); const severePattern = /(credential|credentials|unauthori[sz]ed|forbidden|permission|access denied|timeout|timed out|ETIMEDOUT|ECONNREFUSED|connection refused|connection reset|quota|rate limit|workflowactivationerror|does not have any credentials|cannot reach|service unavailable|out of memory|disk full|fatal)/i; const severe = severePattern.test(error) || t.execution?.status === 'waiting' || t.execution?.status === 'crashed'; const nl = String.fromCharCode(10); const zeilen = ['**Workflow fehlgeschlagen: ' + (t.workflow?.name ?? 'unbekannt') + '**', 'Ausführung ' + (t.execution?.id ?? 'ohne Kennung') + ' · Modus ' + (t.execution?.mode ?? 'unbekannt'), 'Knoten: ' + (t.execution?.error?.node?.name ?? t.execution?.lastNodeExecuted ?? 'unbekannt'), 'Fehler: ' + error.slice(0, 1000), 'Fehleranzahl im letzten Zeitraum: ' + count]; if (count >= 3 || severe) zeilen.push((role ? '<@&' + role + '> ' : '') + '**ESKALATION: ' + (severe ? 'schwerer Betriebsfehler' : 'Dauerfehler erkannt') + '**'); if (t.execution?.url) zeilen.push('Ausführung in n8n: ' + t.execution.url); if (t.execution?.id) zeilen.push('Einzelheiten: governance.workflow_runs, execution_id = ' + t.execution.id); return zeilen.join(nl); })() }}",
         "options": {}
       },
       "id": "c32fdd5e-6c87-47bf-a097-145c963e6462",
@@ -122,6 +145,17 @@
       ]
     },
     "Dauerfehler prüfen": {
+      "main": [
+        [
+          {
+            "node": "Admin-Rolle für Eskalation laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Admin-Rolle für Eskalation laden": {
       "main": [
         [
           {
