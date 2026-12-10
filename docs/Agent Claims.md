@@ -52,6 +52,10 @@ Koordinationsdatei, nicht für die darin aufgeführten Arbeitsdateien.
 Historische `released`- und `merged`-Zeilen behalten die Pfade, die zum Zeitpunkt
 der jeweiligen Arbeit galten. Aktive Claims verwenden immer die aktuelle Struktur.
 
+**Aktueller Integrationsstand:** Für `integration/stable-local-demo` bestehen
+keine offenen Claims. Die Sessions 01, 02, 03, 03b und 06 sind integriert;
+neue Claims werden erst beim Start der nächsten Implementierungssession angelegt.
+
 | Status | Work Item / Test Case | Branch | Agent / Person | Dateien | Erstellt (UTC) | Hinweis |
 | --- | --- | --- | --- | --- | --- | --- |
 | merged | website-ui-v2 | `feature/website-ui-v2` | Ronny | `website/app/(crm)/**`, `website/components/ListShell.tsx`, `website/components/ListTable.tsx`, `website/components/CrmNav.tsx`, `website/components/NotificationInbox.tsx`, `website/lib/crm.ts`, `website/lib/entities.ts`, `website/app/api/notifications/**`, `website/app/globals.css` | 2026-12-10 | In den stabilen Integrationsbranch `integration/stable-local-demo` übernommen; Ronny-UI, Listen, Navigation und Notification-Inbox enthalten. |
