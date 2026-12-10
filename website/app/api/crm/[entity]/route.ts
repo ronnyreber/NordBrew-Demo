@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { currentAccount } from "@/lib/session";
-import { entities, isEntityKey, type Field } from "@/lib/entities";
+import { entities, isEntityKey, type Entity, type Field } from "@/lib/entities";
 
 export const runtime = "nodejs";
 
@@ -48,10 +48,14 @@ function coerce(field: Field, raw: unknown): unknown {
   }
 }
 
-async function resolve(context: Context) {
+async function resolve(context: Context): Promise<Entity | null> {
   const { entity: name } = await context.params;
   if (!isEntityKey(name)) return null;
   return entities[name];
+}
+
+function rejectReadOnly(entity: { readOnly?: boolean }) {
+  return entity.readOnly ? fail("Diese Liste wird über einen eigenen Fachprozess geändert.", 405) : null;
 }
 
 function idList(value: unknown): string[] | null {
@@ -66,6 +70,8 @@ export async function POST(request: Request, context: Context) {
   if (!(await currentAccount().catch(() => null))) return fail("Nicht angemeldet.", 401);
   const entity = await resolve(context);
   if (!entity) return fail("Unbekannte Liste.", 404);
+  const readOnly = rejectReadOnly(entity);
+  if (readOnly) return readOnly;
 
   const body = await request.json().catch(() => null);
   const values = body?.values;
@@ -102,6 +108,8 @@ export async function PATCH(request: Request, context: Context) {
   if (!(await currentAccount().catch(() => null))) return fail("Nicht angemeldet.", 401);
   const entity = await resolve(context);
   if (!entity) return fail("Unbekannte Liste.", 404);
+  const readOnly = rejectReadOnly(entity);
+  if (readOnly) return readOnly;
 
   const body = await request.json().catch(() => null);
   const ids = idList(body?.ids);
@@ -152,6 +160,8 @@ export async function DELETE(request: Request, context: Context) {
   if (!(await currentAccount().catch(() => null))) return fail("Nicht angemeldet.", 401);
   const entity = await resolve(context);
   if (!entity) return fail("Unbekannte Liste.", 404);
+  const readOnly = rejectReadOnly(entity);
+  if (readOnly) return readOnly;
 
   const body = await request.json().catch(() => null);
   const ids = idList(body?.ids);

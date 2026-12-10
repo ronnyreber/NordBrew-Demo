@@ -95,6 +95,38 @@ export type ProductRow = {
   active: boolean;
 };
 
+export type ContactRow = {
+  contact_id: string;
+  customer_id: string;
+  account_id: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  role_title: string | null;
+  is_primary: boolean | null;
+};
+
+export type OfferRow = {
+  offer_id: string;
+  revision: number;
+  opportunity_id: string | null;
+  company: string | null;
+  title: string | null;
+  status: string;
+  approval_status: string | null;
+  owner: string | null;
+  net_total: string | null;
+  discount_percent: string | null;
+  valid_until: Date | null;
+  pdf_link: string | null;
+};
+
+export type ApprovalRow = OfferRow & {
+  approval_role: string | null;
+  approval_note: string | null;
+};
+
 const specs: Record<EntityKey, ListSpec> = {
   accounts: {
     select: "a.account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
@@ -171,6 +203,61 @@ const specs: Record<EntityKey, ListSpec> = {
     search: ["p.product_id", "p.name", "p.category", "p.unit"],
     tiebreak: "p.product_id",
   },
+  contacts: {
+    select:
+      "c.contact_id, c.customer_id, c.account_id, c.first_name, c.last_name, c.email, c.phone, c.role_title, c.is_primary",
+    from: "crm.contacts c",
+    sort: {
+      contact_id: "c.contact_id",
+      customer_id: "c.customer_id",
+      last_name: "c.last_name",
+      email: "c.email",
+      role_title: "c.role_title",
+      is_primary: "c.is_primary",
+    },
+    defaultSort: "last_name",
+    defaultDir: "asc",
+    search: ["c.contact_id", "c.customer_id", "c.first_name", "c.last_name", "c.email", "c.role_title"],
+    tiebreak: "c.contact_id",
+  },
+  offers: {
+    select:
+      "o.offer_id, o.revision, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link",
+    from: "crm.offers o LEFT JOIN crm.accounts a ON a.account_id = o.account_id",
+    sort: {
+      offer_id: "o.offer_id",
+      revision: "o.revision",
+      company: "a.company",
+      status: "o.status",
+      approval_status: "o.approval_status",
+      owner: "o.owner",
+      net_total: "o.net_total",
+      valid_until: "o.valid_until",
+    },
+    defaultSort: "valid_until",
+    defaultDir: "desc",
+    search: ["o.offer_id", "o.opportunity_id", "a.company", "o.title", "o.status", "o.approval_status", "o.owner"],
+    tiebreak: "o.offer_id, o.revision",
+  },
+  approvals: {
+    select:
+      "o.offer_id, o.revision, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link, o.approval_role, o.approval_note",
+    from: "(SELECT * FROM crm.offers WHERE approval_status IS NOT NULL) o LEFT JOIN crm.accounts a ON a.account_id = o.account_id",
+    sort: {
+      offer_id: "o.offer_id",
+      revision: "o.revision",
+      company: "a.company",
+      approval_status: "o.approval_status",
+      approval_role: "o.approval_role",
+      owner: "o.owner",
+      discount_percent: "o.discount_percent",
+      valid_until: "o.valid_until",
+    },
+    defaultSort: "valid_until",
+    defaultDir: "asc",
+    search: ["o.offer_id", "o.opportunity_id", "a.company", "o.title", "o.approval_status", "o.approval_role", "o.owner"],
+    tiebreak: "o.offer_id, o.revision",
+  },
 };
 
 export function sortableKeys(entity: EntityKey): string[] {
@@ -234,4 +321,16 @@ export function listContracts(request: ListQuery = {}) {
 
 export function listProducts(request: ListQuery = {}) {
   return list<ProductRow>("products", request);
+}
+
+export function listContacts(request: ListQuery = {}) {
+  return list<ContactRow>("contacts", request);
+}
+
+export function listOffers(request: ListQuery = {}) {
+  return list<OfferRow>("offers", request);
+}
+
+export function listApprovals(request: ListQuery = {}) {
+  return list<ApprovalRow>("approvals", request);
 }
