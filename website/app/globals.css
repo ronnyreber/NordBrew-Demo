@@ -1892,6 +1892,46 @@ a:focus-visible {
   justify-items: end;
 }
 
+.satzaktionen--angebot {
+  justify-items: stretch;
+  min-width: min(100%, 360px);
+}
+
+.satzaktionen__zeile {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.satzaktionen__formular {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--sand-hell);
+  text-align: left;
+}
+
+.satzaktionen__formular label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-leise);
+}
+
+.satzaktionen__formular input,
+.satzaktionen__formular textarea {
+  width: 100%;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  background: var(--weiss);
+  color: var(--text);
+  font: inherit;
+}
+
 .dialogfeld__eingabe--lang {
   resize: vertical;
   min-height: 64px;

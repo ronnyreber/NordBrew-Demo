@@ -58,7 +58,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
-      linkRows={false}
+      linkRows
     />
   );
 }

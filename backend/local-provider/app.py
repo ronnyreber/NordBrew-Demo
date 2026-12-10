@@ -1252,13 +1252,13 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         """
                         INSERT INTO crm.offers
                             (offer_id, revision, opportunity_id, customer_id, account_id, title,
-                             status, approval_status, approval_role, owner, discount_percent,
+                             status, approval_status, approval_role, approval_note, owner, discount_percent,
                              document_link, pdf_link)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
                         (offer_id, next_revision, offer.get("opportunity_id"), offer.get("customer_id"),
                          offer.get("account_id"), offer.get("title"), status, approval_status,
-                         approval_role,
+                         approval_role, str(body.get("reason") or "").strip() or None,
                          offer.get("owner") or fixture_user, discount,
                          f"/v1/documents/{offer_id}-r{next_revision}.docx",
                          f"/v1/documents/{offer_id}-r{next_revision}.pdf"),

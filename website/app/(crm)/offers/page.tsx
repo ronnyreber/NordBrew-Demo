@@ -59,7 +59,7 @@ export default async function OffersPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
-      linkRows={false}
+      linkRows
     />
   );
 }

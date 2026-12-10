@@ -22,8 +22,10 @@ export type Related = {
 
 export type Record_ = {
   id: string;
-  /** Which list this belongs to, so the edit button knows its endpoint. */
-  entityKey: "accounts" | "pipeline" | "contracts" | "products";
+  /** Which list this belongs to, so actions and links know their endpoint. */
+  entityKey: "accounts" | "pipeline" | "contracts" | "products" | "contacts" | "offers" | "approvals";
+  /** Read-only records (offers, approvals and contacts) do not show generic editing. */
+  editable?: boolean;
   /** The row as it stands, to prefill the edit form. */
   values: Fields;
   heading: string;
@@ -116,6 +118,8 @@ export async function accountRecord(id: string): Promise<Record_ | null> {
           { key: "is_primary", label: "Haupt", kind: "boolean" },
         ],
         rows: contacts,
+        hrefBase: "/contacts",
+        hrefKey: "contact_id",
       },
       {
         title: "Pipeline",
@@ -242,6 +246,186 @@ export async function opportunityRecord(id: string): Promise<Record_ | null> {
           { key: "valid_until", label: "Gültig bis", kind: "date" },
         ],
         rows: offers,
+        hrefBase: "/offers",
+        hrefKey: "offer_id",
+      },
+    ],
+  };
+}
+
+export async function contactRecord(id: string): Promise<Record_ | null> {
+  const row = await one<Fields>(
+    `SELECT c.*, a.company, a.city
+       FROM crm.contacts c
+       LEFT JOIN crm.accounts a ON a.account_id = c.account_id
+      WHERE c.contact_id = $1`,
+    id,
+  );
+  if (!row) return null;
+
+  const [opportunities, offers] = await Promise.all([
+    query<Fields>(
+      `SELECT o.opportunity_id, o.title, o.phase, o.status, o.expected_value, o.owner
+         FROM crm.opportunities o
+        WHERE o.account_id = $1
+        ORDER BY o.expected_close NULLS LAST, o.opportunity_id
+        LIMIT ${RELATED_LIMIT}`,
+      [row.account_id],
+    ),
+    query<Fields>(
+      `SELECT o.offer_id, o.revision, o.status, o.approval_status, o.net_total, o.owner
+         FROM crm.offers o
+        WHERE o.contact_id = $1
+        ORDER BY o.offer_id, o.revision DESC
+        LIMIT ${RELATED_LIMIT}`,
+      [id],
+    ),
+  ]);
+
+  return {
+    id,
+    entityKey: "contacts",
+    editable: false,
+    values: row,
+    heading: `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || id,
+    subheading: `${row.role_title || "Kontakt"} · ${row.company || row.account_id || "ohne Account"}`,
+    fields: [
+      { label: "Kontakt-ID", value: row.contact_id },
+      { label: "Account", value: row.company },
+      { label: "Standort", value: row.account_id },
+      { label: "Kundennummer", value: row.customer_id },
+      { label: "Vorname", value: row.first_name },
+      { label: "Nachname", value: row.last_name },
+      { label: "Funktion", value: row.role_title },
+      { label: "E-Mail", value: row.email },
+      { label: "Telefon", value: row.phone },
+      { label: "Hauptkontakt", value: row.is_primary, kind: "boolean" },
+      { label: "Kontaktpräferenz", value: row.contact_preference },
+    ],
+    related: [
+      {
+        title: "Vorgänge des Accounts",
+        columns: [
+          { key: "opportunity_id", label: "Vorgang", kind: "id" },
+          { key: "title", label: "Titel" },
+          { key: "phase", label: "Phase" },
+          { key: "status", label: "Status" },
+          { key: "expected_value", label: "Wert netto", kind: "money" },
+          { key: "owner", label: "Zuständig" },
+        ],
+        rows: opportunities,
+        hrefBase: "/pipeline",
+        hrefKey: "opportunity_id",
+      },
+      {
+        title: "Angebote an diesen Kontakt",
+        columns: [
+          { key: "offer_id", label: "Angebot", kind: "id" },
+          { key: "revision", label: "Revision", kind: "number" },
+          { key: "status", label: "Status" },
+          { key: "approval_status", label: "Freigabe" },
+          { key: "net_total", label: "Wert netto", kind: "money" },
+          { key: "owner", label: "Zuständig" },
+        ],
+        rows: offers,
+        hrefBase: "/offers",
+        hrefKey: "offer_id",
+      },
+    ],
+  };
+}
+
+export async function offerRecord(id: string): Promise<Record_ | null> {
+  const row = await one<Fields>(
+    `SELECT o.*, a.company, c.first_name, c.last_name, c.email
+       FROM crm.offers o
+       LEFT JOIN crm.accounts a ON a.account_id = o.account_id
+       LEFT JOIN crm.contacts c ON c.contact_id = o.contact_id
+      WHERE o.offer_id = $1
+      ORDER BY o.revision DESC
+      LIMIT 1`,
+    id,
+  );
+  if (!row) return null;
+
+  const [positions, revisions] = await Promise.all([
+    query<Fields>(
+      `SELECT op.position_id, op.product_id, op.source_product_name, op.quantity,
+              op.unit, op.purchase_price, op.rental_price, op.service_price,
+              op.rental_months, op.net_total
+         FROM crm.offer_positions op
+        WHERE op.offer_id = $1 AND op.revision = $2
+        ORDER BY op.position_id
+        LIMIT ${RELATED_LIMIT}`,
+      [id, row.revision],
+    ),
+    query<Fields>(
+      `SELECT offer_id, revision, status, approval_status, approval_note,
+              discount_percent, net_total, created_at, updated_at
+         FROM crm.offers
+        WHERE offer_id = $1
+        ORDER BY revision DESC
+        LIMIT ${RELATED_LIMIT}`,
+      [id],
+    ),
+  ]);
+
+  const revision = Number(row.revision);
+  return {
+    id,
+    entityKey: "offers",
+    editable: false,
+    values: row,
+    heading: `${id} · Revision ${revision}`,
+    subheading: `${row.company || "Unbekannter Account"} · ${row.status || "Entwurf"}`,
+    fields: [
+      { label: "Angebot", value: row.offer_id },
+      { label: "Revision", value: row.revision, kind: "number" },
+      { label: "Account", value: row.company },
+      { label: "Vorgang", value: row.opportunity_id },
+      { label: "Kontakt", value: [row.first_name, row.last_name].filter(Boolean).join(" ") || row.contact_id },
+      { label: "Kontakt-E-Mail", value: row.email },
+      { label: "Status", value: row.status },
+      { label: "Freigabe", value: row.approval_status },
+      { label: "Freigaberolle", value: row.approval_role },
+      { label: "Freigegeben von", value: row.approved_by },
+      { label: "Freigegeben am", value: row.approved_at, kind: "date" },
+      { label: "Freigabehinweis", value: row.approval_note },
+      { label: "Zuständig", value: row.owner },
+      { label: "Wert netto", value: row.net_total, kind: "money" },
+      { label: "Rabatt", value: row.discount_percent, kind: "percent" },
+      { label: "Gültig bis", value: row.valid_until, kind: "date" },
+      { label: "Dokument", value: row.document_link },
+      { label: "PDF", value: row.pdf_link },
+    ],
+    related: [
+      {
+        title: "Positionen dieser Revision",
+        columns: [
+          { key: "position_id", label: "Position", kind: "id" },
+          { key: "product_id", label: "Produkt", kind: "id" },
+          { key: "source_product_name", label: "Bezeichnung" },
+          { key: "quantity", label: "Menge", kind: "number" },
+          { key: "unit", label: "Einheit" },
+          { key: "net_total", label: "Summe netto", kind: "money" },
+        ],
+        rows: positions,
+        hrefBase: "/products",
+        hrefKey: "product_id",
+      },
+      {
+        title: "Revisionshistorie",
+        columns: [
+          { key: "offer_id", label: "Angebot", kind: "id" },
+          { key: "revision", label: "Revision", kind: "number" },
+          { key: "status", label: "Status" },
+          { key: "approval_status", label: "Freigabe" },
+          { key: "approval_note", label: "Feedback" },
+          { key: "discount_percent", label: "Rabatt", kind: "percent" },
+          { key: "net_total", label: "Wert netto", kind: "money" },
+          { key: "updated_at", label: "Aktualisiert", kind: "date" },
+        ],
+        rows: revisions,
       },
     ],
   };

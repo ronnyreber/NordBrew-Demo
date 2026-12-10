@@ -1,0 +1,32 @@
+import { notFound } from "next/navigation";
+import { OfferActions } from "@/components/OfferActions";
+import { RecordView } from "@/components/RecordView";
+import { currentAccount } from "@/lib/session";
+import { offerRecord } from "@/lib/record";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function ApprovalDetailPage({ params }: Props) {
+  const { id } = await params;
+  const record = await offerRecord(decodeURIComponent(id));
+  const account = await currentAccount();
+  if (!record || !account) notFound();
+
+  return (
+    <RecordView
+      record={record}
+      backHref="/approvals"
+      backLabel="Freigaben"
+      actions={
+        <OfferActions
+          offerId={record.id}
+          revision={Number(record.values.revision)}
+          approvalStatus={String(record.values.approval_status ?? "")}
+          roleKey={account.role_key}
+        />
+      }
+    />
+  );
+}
