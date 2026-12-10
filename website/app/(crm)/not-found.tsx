@@ -17,7 +17,7 @@ export default function NotFound() {
 
       <section className="tafel">
         <p className="tafel__leer">
-          Zurück zu <Link href="/accounts">Kunden</Link>, <Link href="/pipeline">Pipeline</Link>,{" "}
+          Zurück zu <Link href="/accounts">Accounts</Link>, <Link href="/pipeline">Pipeline</Link>,{" "}
           <Link href="/contracts">Verträgen</Link> oder <Link href="/products">Katalog</Link>.
         </p>
       </section>
