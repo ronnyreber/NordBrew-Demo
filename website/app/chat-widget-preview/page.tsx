@@ -41,6 +41,7 @@ export default function ChatWidgetPreviewPage() {
         accountKey={selectedUser.fixture_key}
         accountName={selectedUser.display_name}
         roleLabel={selectedUser.role_label}
+        locale="de"
       />
     </main>
   );

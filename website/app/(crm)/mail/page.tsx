@@ -1,15 +1,18 @@
 import { MailpitViewer } from "@/components/MailpitViewer";
+import { translate } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-export default function MailPage() {
+export default async function MailPage() {
+  const locale = await currentLocale();
   return (
     <>
       <header className="seitenkopf">
-        <h1>E-Mail-Drafts</h1>
-        <p className="seitenkopf__beschreibung">Lokale Mailpit-Entwürfe im Rollen- und Abteilungsscope. Demo-/Diagnoseansicht, kein Versand.</p>
+        <h1>{translate(locale, "mail.title")}</h1>
+        <p className="seitenkopf__beschreibung">{translate(locale, "mail.note")}</p>
       </header>
-      <MailpitViewer />
+      <MailpitViewer locale={locale} />
     </>
   );
 }

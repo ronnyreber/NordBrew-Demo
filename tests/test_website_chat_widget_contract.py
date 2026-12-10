@@ -18,9 +18,9 @@ assert "nordbrew.chat.history.v1" in WIDGET
 assert "source_evidence" in WIDGET
 assert "read_at" in WIDGET
 assert 'status === "denied"' in WIDGET
-assert "Anfrage abgelehnt" in WIDGET
-assert "Wissensdienst ist nicht erreichbar" in WIDGET
-assert "Verlauf löschen" in WIDGET
+assert 'translate(locale, "chat.denied")' in WIDGET
+assert 'translate(locale, "chat.unreachable")' in WIDGET
+assert 'translate(locale, "chat.clear")' in WIDGET
 assert "ChatWidget" in PREVIEW
 assert "chat-widget-preview" in PREVIEW
 assert "ChatWidget" in CRM_LAYOUT

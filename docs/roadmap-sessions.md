@@ -40,9 +40,9 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | vollständige Reminder-Kette | teilweise | Session 06A |
 | Adminsicht und Mailpit-Ansicht | teilweise integriert | Session 06B |
 | Rollen-Dashboards | offen | Session 07A |
-| Sprachschicht | offen | Session 07B |
+| Sprachschicht | integriert / live geprüft | Session 07B |
 | Template-Editor | integriert / Render-Abnahme offen | Session 07C |
-| Department-Gruppenchat | bewusst später | Session 07D |
+| Department-Gruppenchat | lokal integriert / Connector offen | Session 07D |
 | finale Abnahme und Dev-Merge | offen | Session 08 |
 
 ## Session-Reihenfolge
@@ -133,6 +133,11 @@ Abnahme und die UI-Abnahme von Vertrag senden/signieren.
 - sichtbare UI-Texte in DE/EN-Sprachschicht überführen;
 - technische Schlüssel und Datenbankwerte nicht umbenennen;
 - Umschalter ohne Rollen- oder Datenzugriffsänderung.
+- umgesetzt über den serverseitig gelesenen `nordbrew_locale`-Cookie und
+  `/api/locale`;
+- Navigation, Listen/Paginierung, Dashboard, Inbox, Mailpit, Teamchat und
+  Wissenschat verwenden die Sprachschicht; der Produktionsbuild und ein
+  lokaler DE→EN-Request wurden live geprüft.
 
 ### 07C Template-Editor
 
@@ -196,8 +201,8 @@ Google Drive/Gmail/Discord-Connectoren.
 ## Definition of Done
 
 Alle geplanten Sessions bis 07D sind dokumentiert, getestet und integriert.
-Der lokale Session-08-Abnahmelauf ist grün. Offen bleiben der DE/EN-Ausbau aus
-07B, die optionalen Google-/Gmail-/Discord-Connector-Nachweise, die
+Der lokale Session-08-Abnahmelauf ist grün. Offen bleiben die optionalen
+Google-/Gmail-/Discord-Connector-Nachweise, die
 Security-/Dependency-/Image-Gates und die Vorbereitung des Dev-Merges. Der
 lokale Phase-1-Pfad muss frisch aus dem Repository ohne externe Demo-Secrets
 startbar sein; Connectoren werden separat als optionaler Nachweis ausgewiesen.

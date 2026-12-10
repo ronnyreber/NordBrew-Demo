@@ -2,18 +2,20 @@ import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listProducts, type Direction, type ProductRow } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
+import { translate, type Locale } from "@/lib/i18n";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
-const columns: Column[] = [
-  { key: "product_id", label: "Nummer", kind: "id" },
-  { key: "name", label: "Bezeichnung" },
-  { key: "category", label: "Kategorie" },
-  { key: "unit", label: "Einheit" },
-  { key: "purchase_price", label: "Kauf netto", kind: "money" },
-  { key: "rental_price", label: "Miete netto", kind: "money" },
-  { key: "service_price", label: "Service netto", kind: "money" },
-  { key: "active", label: "Aktiv", kind: "boolean" },
+const columns = (locale: Locale): Column[] => [
+  { key: "product_id", label: translate(locale, "column.number"), kind: "id" },
+  { key: "name", label: translate(locale, "column.name") },
+  { key: "category", label: translate(locale, "column.category") },
+  { key: "unit", label: translate(locale, "column.unit") },
+  { key: "purchase_price", label: translate(locale, "column.purchaseNet"), kind: "money" },
+  { key: "rental_price", label: translate(locale, "column.rentalNet"), kind: "money" },
+  { key: "service_price", label: translate(locale, "column.serviceNet"), kind: "money" },
+  { key: "active", label: translate(locale, "column.active"), kind: "boolean" },
 ];
 
 type Props = {
@@ -23,6 +25,7 @@ type Props = {
 export default async function ProductsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
   const account = await currentAccount();
+  const locale = await currentLocale();
 
   let rows: ProductRow[] | null = null;
   let total: number | null = null;
@@ -48,9 +51,9 @@ export default async function ProductsPage({ searchParams }: Props) {
   return (
     <ListShell
       entityKey="products"
-      title="Katalog"
-      description="Geräte, Bohnen, Zubehör und Serviceleistungen mit den gültigen Nettopreisen."
-      columns={columns}
+      title={translate(locale, "page.products.title")}
+      description={translate(locale, "page.products.description")}
+      columns={columns(locale)}
       rows={rows}
       total={total}
       search={q}
@@ -59,6 +62,7 @@ export default async function ProductsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      locale={locale}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { DepartmentChannel, DepartmentChannelKey } from "@/lib/department-chat";
+import { translate, type Locale } from "@/lib/i18n";
 
 type Message = {
   message_id: string;
@@ -18,16 +19,17 @@ type Message = {
 type Props = {
   accountName: string;
   channels: DepartmentChannel[];
+  locale: Locale;
 };
 
-function formatTime(value: string) {
+function formatTime(value: string, locale: Locale) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" }).format(date);
+    : new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "de-DE", { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
-export function DepartmentChat({ accountName, channels }: Props) {
+export function DepartmentChat({ accountName, channels, locale }: Props) {
   const [channel, setChannel] = useState<DepartmentChannelKey>(channels[0]?.key ?? "sales");
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -41,11 +43,11 @@ export function DepartmentChat({ accountName, channels }: Props) {
     try {
       const response = await fetch(`/api/department-chat?channel=${encodeURIComponent(currentChannel.key)}`, { cache: "no-store" });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : "Chat konnte nicht geladen werden.");
+      if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : translate(locale, "chat.unreachableShort"));
       setMessages(Array.isArray(body.messages) ? body.messages : []);
       setNotice(null);
     } catch (reason) {
-      if (!silent) setNotice(reason instanceof Error ? reason.message : "Chat konnte nicht geladen werden.");
+      if (!silent) setNotice(reason instanceof Error ? reason.message : translate(locale, "chat.unreachableShort"));
     } finally {
       if (!silent) setBusy(false);
     }
@@ -70,28 +72,28 @@ export function DepartmentChat({ accountName, channels }: Props) {
         body: JSON.stringify({ channel: currentChannel.key, body: text }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : "Nachricht konnte nicht gespeichert werden.");
+      if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : translate(locale, "teamchat.saving"));
       setDraft("");
       await loadMessages(true);
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "Nachricht konnte nicht gespeichert werden.");
+      setNotice(reason instanceof Error ? reason.message : translate(locale, "teamchat.saving"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="teamchat" aria-label="Department-Teamchat">
+    <section className="teamchat" aria-label={translate(locale, "teamchat.aria")}>
       <header className="teamchat__kopf">
         <div>
-          <p className="hero__auge">Gemeinsamer Informationshub</p>
-          <h1>Department-Chat</h1>
-          <p>{accountName} · Nur freigegebene Kanäle und serverseitig geprüfte Rollen.</p>
+          <p className="hero__auge">{translate(locale, "teamchat.eyebrow")}</p>
+          <h1>{translate(locale, "teamchat.title")}</h1>
+          <p>{accountName} · {translate(locale, "teamchat.roleNote")}</p>
         </div>
-        <span className="teamchat__status">lokal · geteilt</span>
+        <span className="teamchat__status">{translate(locale, "teamchat.shared")}</span>
       </header>
 
-      <div className="teamchat__tabs" role="tablist" aria-label="Department-Kanäle">
+      <div className="teamchat__tabs" role="tablist" aria-label={translate(locale, "teamchat.channels")}>
         {channels.map((entry) => (
           <button
             key={entry.key}
@@ -108,25 +110,25 @@ export function DepartmentChat({ accountName, channels }: Props) {
 
       {currentChannel ? <p className="teamchat__beschreibung">{currentChannel.description}</p> : null}
       <div className="teamchat__nachrichten" aria-live="polite">
-        {messages.length === 0 ? <p className="tafel__leer">Noch keine Nachrichten in diesem Kanal.</p> : null}
+        {messages.length === 0 ? <p className="tafel__leer">{translate(locale, "teamchat.empty")}</p> : null}
         {messages.map((message) => (
           <article className={`teamchat__nachricht teamchat__nachricht--${message.sender_kind}`} key={message.message_id}>
             <div className="teamchat__meta">
               <strong>{message.sender_display_name}</strong>
-              <span>{message.sender_kind === "system" ? "Governance" : "Team"} · {formatTime(message.created_at)}</span>
+              <span>{message.sender_kind === "system" ? translate(locale, "teamchat.governance") : translate(locale, "teamchat.team")} · {formatTime(message.created_at, locale)}</span>
             </div>
             <h2>{message.title}</h2>
             <p>{message.body}</p>
-            {message.source_kind === "notification" ? <small>Workflow-Notification</small> : null}
+            {message.source_kind === "notification" ? <small>{translate(locale, "teamchat.workflow")}</small> : null}
           </article>
         ))}
       </div>
 
       {notice ? <p className="meldung meldung--fehler" role="alert">{notice}</p> : null}
       <form className="teamchat__formular" onSubmit={submit}>
-        <label htmlFor="teamchat-message">Nachricht im #{currentChannel?.label.toLowerCase() ?? "kanal"}</label>
+        <label htmlFor="teamchat-message">{translate(locale, "teamchat.channel")} #{currentChannel?.label.toLowerCase() ?? translate(locale, "teamchat.channel")}</label>
         <textarea id="teamchat-message" value={draft} onChange={(event) => setDraft(event.target.value)} rows={3} maxLength={4000} disabled={busy || !currentChannel} />
-        <button className="knopf" type="submit" disabled={busy || !draft.trim() || !currentChannel}>{busy ? "Wird gespeichert …" : "Nachricht posten"}</button>
+        <button className="knopf" type="submit" disabled={busy || !draft.trim() || !currentChannel}>{busy ? translate(locale, "teamchat.saving") : translate(locale, "teamchat.save")}</button>
       </form>
     </section>
   );

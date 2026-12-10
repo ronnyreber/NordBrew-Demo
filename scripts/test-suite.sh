@@ -20,6 +20,7 @@ python_files=(
   tests/test_session_02_data_quality.py
   tests/test_google_snapshot_contract.py
   tests/test_website_chat_widget_contract.py
+  tests/test_website_locale_contract.py
   tests/test_website_crm_detail_contract.py
   tests/test_website_dashboard_admin_contract.py
   tests/test_website_opportunity_actions_contract.py

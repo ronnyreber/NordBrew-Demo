@@ -1,5 +1,6 @@
 import { query } from "./db";
 import type { Account } from "./session";
+import { translate, type Locale } from "./i18n";
 
 export type DashboardCard = { label: string; value: string; detail: string };
 export type DashboardSection = {
@@ -23,7 +24,8 @@ const ownerFor = async (fixtureKey: string): Promise<string | null> => {
   return rows[0]?.owner_key ?? null;
 };
 
-export async function loadDashboard(account: Account): Promise<DashboardData> {
+export async function loadDashboard(account: Account, locale: Locale = "de"): Promise<DashboardData> {
+  const t = (key: Parameters<typeof translate>[1], values?: Record<string, string | number>) => translate(locale, key, values);
   if (account.role_key === "sales") {
     const owner = await ownerFor(account.fixture_key);
     const [opportunities, offers, due, rows] = await Promise.all([
@@ -39,14 +41,14 @@ export async function loadDashboard(account: Account): Promise<DashboardData> {
       ),
     ]);
     return {
-      title: "Sales-Dashboard",
-      intro: "Eigene Vorgänge, ausstehende Freigaben und fällige Aufgaben.",
+      title: t("dashboard.sales.title"),
+      intro: t("dashboard.sales.intro"),
       cards: [
-        { label: "Offene Vorgänge", value: opportunities[0]?.count ?? "0", detail: owner ?? "Kein Owner-Mapping" },
-        { label: "Freigaben", value: offers[0]?.count ?? "0", detail: "eigene Angebote" },
-        { label: "Fällige Aufgaben", value: due[0]?.count ?? "0", detail: "offene Due Items" },
+        { label: t("dashboard.sales.open"), value: opportunities[0]?.count ?? "0", detail: owner ?? t("dashboard.sales.ownerMissing") },
+        { label: t("dashboard.sales.approvals"), value: offers[0]?.count ?? "0", detail: t("dashboard.sales.ownOffers") },
+        { label: t("dashboard.sales.due"), value: due[0]?.count ?? "0", detail: t("dashboard.sales.openDue") },
       ],
-      sections: [{ title: "Meine Vorgänge", columns: [{ key: "opportunity_id", label: "Vorgang" }, { key: "title", label: "Titel" }, { key: "company", label: "Account" }, { key: "phase", label: "Phase" }, { key: "expected_value", label: "Wert netto" }], rows }],
+      sections: [{ title: t("dashboard.sales.section"), columns: [{ key: "opportunity_id", label: t("dashboard.column.opportunity") }, { key: "title", label: t("dashboard.column.title") }, { key: "company", label: t("dashboard.column.account") }, { key: "phase", label: t("dashboard.column.phase") }, { key: "expected_value", label: t("dashboard.column.value") }], rows }],
     };
   }
 
@@ -63,14 +65,14 @@ export async function loadDashboard(account: Account): Promise<DashboardData> {
       ),
     ]);
     return {
-      title: "Teamleitung Sales",
-      intro: "Team-Pipeline, offene Freigaben und Eskalationen im Sales-Prozess.",
+      title: t("dashboard.teamlead.title"),
+      intro: t("dashboard.teamlead.intro"),
       cards: [
-        { label: "Team-Vorgänge", value: opportunities[0]?.count ?? "0", detail: "nicht abgeschlossen" },
-        { label: "Offene Freigaben", value: approvals[0]?.count ?? "0", detail: "Teamleitung" },
-        { label: "Eskalationen", value: escalations[0]?.count ?? "0", detail: "offene Stufen" },
+        { label: t("dashboard.teamlead.opportunities"), value: opportunities[0]?.count ?? "0", detail: t("dashboard.teamlead.open") },
+        { label: t("dashboard.teamlead.approvals"), value: approvals[0]?.count ?? "0", detail: t("dashboard.teamlead.role") },
+        { label: t("dashboard.teamlead.escalations"), value: escalations[0]?.count ?? "0", detail: t("dashboard.teamlead.stages") },
       ],
-      sections: [{ title: "Freigaben meines Teams", columns: [{ key: "offer_id", label: "Angebot" }, { key: "revision", label: "Revision" }, { key: "company", label: "Account" }, { key: "discount_percent", label: "Rabatt" }, { key: "approval_role", label: "Entscheidet" }], rows }],
+      sections: [{ title: t("dashboard.teamlead.section"), columns: [{ key: "offer_id", label: t("dashboard.column.offer") }, { key: "revision", label: t("dashboard.column.revision") }, { key: "company", label: t("dashboard.column.account") }, { key: "discount_percent", label: t("dashboard.column.discount") }, { key: "approval_role", label: t("dashboard.column.decides") }], rows }],
     };
   }
 
@@ -83,22 +85,22 @@ export async function loadDashboard(account: Account): Promise<DashboardData> {
       query<Record<string, unknown>>(`SELECT phase, count(*)::text AS count, COALESCE(SUM(expected_value), 0)::text AS value FROM crm.opportunities WHERE status NOT IN ('gewonnen', 'verloren') GROUP BY phase ORDER BY count(*) DESC`),
     ]);
     return {
-      title: "Geschäftsführungs-Dashboard",
-      intro: "Gesamtpipeline, Werte, Freigaben und eskalierte Vorgänge.",
+      title: t("dashboard.ceo.title"),
+      intro: t("dashboard.ceo.intro"),
       cards: [
-        { label: "Pipeline", value: opportunities[0]?.count ?? "0", detail: "offene Vorgänge" },
-        { label: "Pipelinewert", value: `${value[0]?.value ?? "0"} €`, detail: "netto aus Positionen" },
-        { label: "Freigaben", value: approvals[0]?.count ?? "0", detail: "offen" },
-        { label: "Eskalationen", value: escalations[0]?.count ?? "0", detail: "ab Teamleitung" },
+        { label: t("dashboard.ceo.pipeline"), value: opportunities[0]?.count ?? "0", detail: t("dashboard.ceo.openOpps") },
+        { label: t("dashboard.ceo.value"), value: `${value[0]?.value ?? "0"} €`, detail: t("dashboard.ceo.netPositions") },
+        { label: t("dashboard.ceo.approvals"), value: approvals[0]?.count ?? "0", detail: t("dashboard.ceo.open") },
+        { label: t("dashboard.ceo.escalations"), value: escalations[0]?.count ?? "0", detail: t("dashboard.ceo.fromTeamlead") },
       ],
-      sections: [{ title: "Pipeline nach Phase", columns: [{ key: "phase", label: "Phase" }, { key: "count", label: "Vorgänge" }, { key: "value", label: "Wert netto" }], rows }],
+      sections: [{ title: t("dashboard.ceo.section"), columns: [{ key: "phase", label: t("dashboard.column.phase") }, { key: "count", label: t("dashboard.column.count") }, { key: "value", label: t("dashboard.column.value") }], rows }],
     };
   }
 
   if (account.role_key !== "admin_ai_ops") {
     return {
-      title: "NordBrew intern",
-      intro: "Für diese Rolle ist das fachliche Dashboard noch nicht Teil des Demo-Scopes.",
+      title: t("dashboard.generic.title"),
+      intro: t("dashboard.generic.intro"),
       cards: [],
       sections: [],
     };
@@ -111,13 +113,13 @@ export async function loadDashboard(account: Account): Promise<DashboardData> {
     query<Record<string, unknown>>(`SELECT workflow_name, status, failed_node, error_message, started_at FROM governance.workflow_runs ORDER BY COALESCE(started_at, recorded_at) DESC LIMIT 8`),
   ]);
   return {
-    title: "Admin-Dashboard",
-    intro: "Betrieb, Audit, Fristen und Fehlereskalation der lokalen Demo.",
+    title: t("dashboard.admin.title"),
+    intro: t("dashboard.admin.intro"),
     cards: [
-      { label: "Fehlgeschlagene Läufe", value: runs[0]?.count ?? "0", detail: "gesamt erfasst" },
-      { label: "Audit Events", value: audits[0]?.count ?? "0", detail: "letzte 24 Stunden" },
-      { label: "Offene Due Items", value: due[0]?.count ?? "0", detail: "inklusive Eskalationen" },
+      { label: t("dashboard.admin.failed"), value: runs[0]?.count ?? "0", detail: t("dashboard.admin.total") },
+      { label: t("dashboard.admin.audit"), value: audits[0]?.count ?? "0", detail: t("dashboard.admin.last24") },
+      { label: t("dashboard.admin.due"), value: due[0]?.count ?? "0", detail: t("dashboard.admin.including") },
     ],
-    sections: [{ title: "Letzte Workflow-Läufe", columns: [{ key: "workflow_name", label: "Workflow" }, { key: "status", label: "Status" }, { key: "failed_node", label: "Fehlerknoten" }, { key: "error_message", label: "Meldung" }], rows }],
+    sections: [{ title: t("dashboard.admin.section"), columns: [{ key: "workflow_name", label: t("dashboard.column.workflow") }, { key: "status", label: t("dashboard.column.status") }, { key: "failed_node", label: t("dashboard.column.failedNode") }, { key: "error_message", label: t("dashboard.column.message") }], rows }],
   };
 }

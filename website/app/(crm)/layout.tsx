@@ -2,15 +2,20 @@ import { redirect } from "next/navigation";
 import { AccountMenu } from "@/components/AccountMenu";
 import { ChatWidget } from "@/components/ChatWidget";
 import { CrmNav } from "@/components/CrmNav";
+import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { NotificationInbox } from "@/components/NotificationInbox";
 import { currentAccount, listAccounts } from "@/lib/session";
+import { currentLocale } from "@/lib/locale-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const account = await currentAccount().catch(() => null);
   if (!account) redirect("/");
-  const accounts = await listAccounts().catch(() => [account]);
+  const [accounts, locale] = await Promise.all([
+    listAccounts().catch(() => [account]),
+    currentLocale(),
+  ]);
 
   return (
     <div className="intern">
@@ -19,10 +24,11 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
           <a className="intern__marke" href="/home">
             NordBrew <span>intern</span>
           </a>
-          <CrmNav roleKey={account.role_key} />
+          <CrmNav roleKey={account.role_key} locale={locale} />
           <div className="intern__werkzeuge">
-            <NotificationInbox />
-            <AccountMenu account={account} accounts={accounts} />
+            <LocaleSwitcher locale={locale} />
+            <NotificationInbox locale={locale} />
+            <AccountMenu account={account} accounts={accounts} locale={locale} />
           </div>
         </div>
       </header>
@@ -31,6 +37,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
         accountKey={account.fixture_key}
         accountName={account.display_name}
         roleLabel={account.role_label}
+        locale={locale}
       />
     </div>
   );
