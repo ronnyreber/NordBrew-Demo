@@ -18,7 +18,7 @@ import time
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -290,6 +290,24 @@ def approval_role_key(cursor: Any, value: Any) -> str | None:
     )
     row = cursor.fetchone()
     return str(row["role_key"] if isinstance(row, dict) else row[0]) if row else None
+
+
+def fixture_owns_owner(cursor: Any, fixture_user: str, owner: Any) -> bool:
+    """Resolve a CRM owner key through the demo account mapping.
+
+    CRM rows deliberately store stable owner keys (for example ``k.dohm``),
+    while the local login uses fixture users (for example ``sales-02``).
+    Comparing those strings directly would deny the legitimate owner.
+    """
+    owner_key = str(owner or "").strip()
+    if not owner_key or not fixture_user:
+        return False
+    cursor.execute(
+        """SELECT 1 FROM governance.fixture_user_owner_map
+           WHERE owner_key = %s AND fixture_key = %s AND active""",
+        (owner_key, fixture_user),
+    )
+    return bool(cursor.fetchone())
 
 
 def _recipient_union(target: dict[str, dict[str, str]], rows: list[Any]) -> None:
@@ -1035,7 +1053,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 if not offer:
                     return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
 
-                if role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                if role == "sales" and not fixture_owns_owner(cursor, fixture_user, offer.get("owner")):
                     return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote in Verträge überführen."}
 
                 approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
@@ -1142,6 +1160,224 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
+def _opportunity_position_id(cursor: Any, opportunity_id: str) -> str:
+    cursor.execute(
+        "SELECT position_id FROM crm.opportunity_positions WHERE opportunity_id = %s",
+        (opportunity_id,),
+    )
+    highest = 0
+    prefix = f"{opportunity_id}-"
+    for row in cursor.fetchall():
+        value = str(row["position_id"] if isinstance(row, dict) else row[0])
+        if value.startswith(prefix):
+            try:
+                highest = max(highest, int(value.removeprefix(prefix)))
+            except ValueError:
+                continue
+    return f"{opportunity_id}-{highest + 1:02d}"
+
+
+def _opportunity_price(product: dict[str, Any], pricing_type: str) -> tuple[str, Any, int | None]:
+    choices = {
+        "purchase": ("Kauf", product.get("purchase_price"), None),
+        "kauf": ("Kauf", product.get("purchase_price"), None),
+        "rental": ("Miete", product.get("rental_price"), product.get("rental_months") or 1),
+        "miete": ("Miete", product.get("rental_price"), product.get("rental_months") or 1),
+        "service": ("Service", product.get("service_price") or product.get("rental_price"), product.get("rental_months") or 1),
+    }
+    return choices.get(pricing_type, ("", None, None))
+
+
+def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Change local opportunity positions or create its first offer.
+
+    This is the self-contained counterpart to the Sheets/Drive offer flow. It
+    keeps the role boundary in the provider and lets the database triggers
+    recalculate ``expected_value`` after every position change.
+    """
+    principal = body.get("principal") or {}
+    role = principal_role(body)
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "")
+    operation = str(body.get("operation") or "").strip().lower()
+    opportunity_id = str(body.get("opportunity_id") or "").strip()
+    if role not in ROLES or role not in {"sales", "teamlead_sales", "ceo"}:
+        return 403, {"status": "denied", "reason": "Keine freigegebene Sales-Rolle erkannt."}
+    if operation not in {"add_position", "remove_position", "create_offer"} or not opportunity_id:
+        return 422, {"status": "invalid", "reason": "operation und opportunity_id sind erforderlich."}
+
+    try:
+        quantity = Decimal(str(body.get("quantity") or "1").replace(",", "."))
+    except (InvalidOperation, ValueError):
+        quantity = Decimal("0")
+    if operation == "add_position" and (quantity <= 0 or quantity > 10000):
+        return 422, {"status": "invalid", "reason": "quantity muss zwischen 0 und 10000 liegen."}
+
+    try:
+        with _db_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT o.*, a.company FROM crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id WHERE o.opportunity_id = %s",
+                    (opportunity_id,),
+                )
+                opportunity = cursor.fetchone()
+                if not opportunity:
+                    return 404, {"status": "not_found", "reason": "Opportunity nicht gefunden."}
+                if role == "sales" and not fixture_owns_owner(cursor, fixture_user, opportunity.get("owner")):
+                    return 403, {"status": "denied", "reason": "Sales darf nur eigene Opportunities bearbeiten."}
+
+                if operation == "add_position":
+                    product_id = str(body.get("product_id") or "").strip()
+                    pricing_type = str(body.get("pricing_type") or "purchase").strip().lower()
+                    cursor.execute("SELECT * FROM crm.products WHERE product_id = %s AND active", (product_id,))
+                    product = cursor.fetchone()
+                    if not product:
+                        return 404, {"status": "not_found", "reason": "Aktives Produkt nicht gefunden."}
+                    product_type, price, default_months = _opportunity_price(product, pricing_type)
+                    if not product_type or price is None:
+                        return 422, {"status": "invalid", "reason": "Für diese Preisart ist kein Katalogpreis vorhanden."}
+                    months = body.get("rental_months") or default_months
+                    if product_type in {"Miete", "Service"}:
+                        try:
+                            months = int(months)
+                        except (TypeError, ValueError):
+                            months = 0
+                        if months < 1 or months > 120:
+                            return 422, {"status": "invalid", "reason": "rental_months muss zwischen 1 und 120 liegen."}
+                    else:
+                        months = None
+                    try:
+                        discount = Decimal(str(body.get("discount_percent") or "0").replace(",", "."))
+                    except (InvalidOperation, ValueError):
+                        discount = Decimal("-1")
+                    if discount < 0 or discount > 100:
+                        return 422, {"status": "invalid", "reason": "discount_percent muss zwischen 0 und 100 liegen."}
+                    base_total = Decimal(str(price)) * quantity
+                    if months:
+                        base_total *= Decimal(str(months))
+                    net_total = (base_total * (Decimal("1") - discount / Decimal("100"))).quantize(Decimal("0.01"))
+                    position_id = _opportunity_position_id(cursor, opportunity_id)
+                    cursor.execute(
+                        """INSERT INTO crm.opportunity_positions
+                           (position_id, opportunity_id, product_id, quantity, unit,
+                            purchase_price, rental_price, service_price, rental_months,
+                            discount_percent, net_total, source_product_name, product_type, valid_from)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE)""",
+                        (position_id, opportunity_id, product_id, quantity, product.get("unit"),
+                         product.get("purchase_price"), product.get("rental_price"), product.get("service_price"),
+                         months, discount, net_total, product.get("name"), product_type),
+                    )
+                    cursor.execute("SELECT expected_value FROM crm.opportunities WHERE opportunity_id = %s", (opportunity_id,))
+                    expected_value = cursor.fetchone()["expected_value"]
+                    connection.commit()
+                    return 201, {"status": "position_added", "position_id": position_id,
+                                  "expected_value": float(expected_value or 0), "updated_at": now()}
+
+                if operation == "remove_position":
+                    position_id = str(body.get("position_id") or "").strip()
+                    if not position_id:
+                        return 422, {"status": "invalid", "reason": "position_id ist erforderlich."}
+                    cursor.execute(
+                        "DELETE FROM crm.opportunity_positions WHERE opportunity_id = %s AND position_id = %s RETURNING position_id",
+                        (opportunity_id, position_id),
+                    )
+                    deleted = cursor.fetchone()
+                    if not deleted:
+                        return 404, {"status": "not_found", "reason": "Position nicht gefunden."}
+                    cursor.execute("SELECT expected_value FROM crm.opportunities WHERE opportunity_id = %s", (opportunity_id,))
+                    expected_value = cursor.fetchone()["expected_value"]
+                    connection.commit()
+                    return 200, {"status": "position_removed", "position_id": position_id,
+                                  "expected_value": float(expected_value or 0), "updated_at": now()}
+
+                cursor.execute(
+                    """SELECT offer_id, revision, status, approval_status FROM crm.offers
+                       WHERE opportunity_id = %s ORDER BY revision DESC LIMIT 1""",
+                    (opportunity_id,),
+                )
+                existing = cursor.fetchone()
+                if existing and str(existing.get("status") or "").lower() not in {"abgelehnt", "rejected"}:
+                    return 200, {"status": "already_exists", "idempotent": True, **dict(existing)}
+                cursor.execute(
+                    """SELECT op.*, p.name FROM crm.opportunity_positions op
+                       JOIN crm.products p ON p.product_id = op.product_id
+                       WHERE op.opportunity_id = %s ORDER BY op.position_id""",
+                    (opportunity_id,),
+                )
+                positions = cursor.fetchall()
+                if not positions:
+                    return 409, {"status": "blocked", "reason": "Vor der Angebotserstellung muss mindestens eine Position angelegt werden."}
+                gross_total = sum((Decimal(str(row.get("net_total") or 0)) for row in positions), Decimal("0"))
+                discount = Decimal(str(opportunity.get("discount_percent") or 0))
+                offer_total = (gross_total * (Decimal("1") - discount / Decimal("100"))).quantize(Decimal("0.01"))
+                needs_approval = discount >= 5
+                offer_status = "Freigabe ausstehend" if needs_approval else "Entwurf"
+                approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
+                approval_role = "Teamleitung Sales" if needs_approval else None
+                offer_id = lead_next_id(cursor, "offers", "offer_id", "AN")
+                cursor.execute(
+                    """SELECT contact_id FROM crm.contacts
+                       WHERE account_id = %s ORDER BY is_primary DESC, contact_id LIMIT 1""",
+                    (opportunity.get("account_id"),),
+                )
+                contact = cursor.fetchone()
+                rendered = handle_document({
+                    "reference": offer_id,
+                    "title": f"{offer_id} Angebot {opportunity.get('company') or opportunity_id}",
+                    "text": f"Angebot für {opportunity.get('company') or opportunity_id}\nWert netto: {offer_total}\nRabatt: {discount:g}%",
+                })
+                cursor.execute(
+                    """INSERT INTO crm.offers
+                       (offer_id, revision, opportunity_id, customer_id, account_id, status,
+                        approval_status, approval_role, owner, title, contact_id, net_total,
+                        discount_percent, document_link, pdf_link)
+                       VALUES (%s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    (offer_id, opportunity_id, opportunity.get("customer_id"), opportunity.get("account_id"),
+                     offer_status, approval_status, approval_role, opportunity.get("owner"),
+                     f"Angebot {opportunity.get('company') or opportunity_id}",
+                     contact["contact_id"] if contact else None, offer_total, discount,
+                     f"/v1/documents/{offer_id}.docx", f"/v1/documents/{offer_id}.pdf"),
+                )
+                for index, position in enumerate(positions, start=1):
+                    cursor.execute(
+                        """INSERT INTO crm.offer_positions
+                           (position_id, offer_id, revision, product_id, quantity, unit,
+                            purchase_price, rental_price, service_price, rental_months,
+                            net_total, source_product_name, valid_from, product_type)
+                           VALUES (%s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, %s)""",
+                        (f"{offer_id}-{index:02d}", offer_id, position["product_id"], position["quantity"],
+                         position["unit"], position["purchase_price"], position["rental_price"],
+                         position["service_price"], position["rental_months"], position["net_total"],
+                         position["source_product_name"], position["product_type"]),
+                    )
+                cursor.execute(
+                    "UPDATE crm.opportunities SET phase = %s, updated_at = now() WHERE opportunity_id = %s",
+                    ("Freigabe ausstehend" if needs_approval else "Angebot erstellt", opportunity_id),
+                )
+            connection.commit()
+        result: dict[str, Any] = {
+            "status": "offer_created", "offer_id": offer_id, "revision": 1,
+            "approval_status": approval_status, "approval_role": approval_role,
+            "net_total": float(offer_total), "document_link": f"/v1/documents/{offer_id}.docx",
+            "pdf_link": f"/v1/documents/{offer_id}.pdf", "files": rendered["files"], "updated_at": now(),
+        }
+        if needs_approval:
+            result["notification"] = emit_event_after_commit({
+                "correlation_id": str(uuid.uuid4()),
+                "event_key": f"offer:{offer_id}:revision:1:approval_requested",
+                "kind": "approval_requested",
+                "title": f"Freigabe für {offer_id} angefordert",
+                "body": f"{offer_id} wartet wegen {discount:g}% Rabatt auf die Freigabe durch {approval_role}.",
+                "entity": "offers", "entity_id": offer_id,
+                "recipients": {"roles": ["teamlead_sales"]},
+                "due": {"kind": "approval_pending", "approval_role": approval_role,
+                        "after_hours": [24, 48]},
+                "metadata": {"revision": 1, "approval_role": approval_role, "opportunity_id": opportunity_id},
+            })
+        return 201, result
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
 def claim_approval_action(cursor: Any, *, action_key: str, entity_id: str,
                           revision: int, resource: str, decision: str,
                           fixture_user: str) -> tuple[str, dict[str, Any] | None]:
@@ -1222,7 +1458,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 offer = cursor.fetchone()
                 if not offer:
                     return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
-                if role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                if role == "sales" and not fixture_owns_owner(cursor, fixture_user, offer.get("owner")):
                     return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote bearbeiten."}
 
                 approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
@@ -1302,7 +1538,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         return 403, {"status": "denied", "reason": "Rabattfreigaben dürfen nur Teamleitung Sales oder Geschäftsführung entscheiden."}
                     if pending and APPROVAL_ROLE_RANK.get(role, -1) < APPROVAL_ROLE_RANK.get(required_role, 99):
                         return 403, {"status": "denied", "reason": f"Diese Freigabe ist der Rolle {required_role} zugewiesen."}
-                    if not pending and role == "sales" and str(offer.get("owner") or "") != fixture_user:
+                    if not pending and role == "sales" and not fixture_owns_owner(cursor, fixture_user, offer.get("owner")):
                         return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote freigeben."}
                     approved = operation == "approve"
                     resource = "discounts" if pending else "offer_dispatch"
@@ -2021,6 +2257,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, query(body))
         elif self.path == "/v1/offers/action":
             status, result = handle_offer_action(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/opportunities/action":
+            status, result = handle_opportunity_action(body)
             self.send_json(status, result)
         elif self.path == "/v1/leads/intake":
             status, result = handle_lead(body)

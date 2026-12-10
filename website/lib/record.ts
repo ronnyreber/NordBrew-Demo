@@ -34,9 +34,28 @@ export type Record_ = {
   related: Related[];
 };
 
+export type OpportunityProduct = {
+  product_id: string;
+  name: string;
+  unit: string | null;
+  purchase_price: string | number | null;
+  rental_price: string | number | null;
+  service_price: string | number | null;
+  rental_months: number | null;
+};
+
 async function one<T extends Fields>(sql: string, id: string): Promise<T | null> {
   const rows = await query<T>(sql, [id]);
   return rows[0] ?? null;
+}
+
+export async function activeOpportunityProducts(): Promise<OpportunityProduct[]> {
+  return query<OpportunityProduct>(
+    `SELECT product_id, name, unit, purchase_price, rental_price, service_price, rental_months
+       FROM crm.products
+      WHERE active
+      ORDER BY product_id`,
+  );
 }
 
 export async function accountRecord(id: string): Promise<Record_ | null> {

@@ -122,9 +122,15 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   Adminseite mit Audit-/Workflow-/Due-Ansichten sowie einen admin-only
   Mailpit-Draft-Viewer. Die Werte werden serverseitig aus PostgreSQL geladen;
   Nicht-Admin-Rollen erhalten keinen Zugriff auf die technische Adminsicht.
+- Der Opportunity-Block ergänzt die Positionsbearbeitung aus dem Katalog,
+  systemische Nettowertberechnung und lokale Angebotserstellung inklusive
+  Dokument-/PDF-Erzeugung. Die Owner-Prüfung löst CRM-Owner-Schlüssel über
+  `fixture_user_owner_map` auf, statt sie mit den Demo-Login-Schlüsseln zu
+  verwechseln.
 - Verifiziert: `npx tsc --noEmit`, `scripts/test-suite.sh`, sichtbarer Chrome-
-  Test für `/home` und `/admin` mit Admin-Konto. Die lokale API lieferte dabei
-  100 Audit-Events, 25 Workflow-Läufe und 0 offene Due Items.
+  Test für `/home` und `/admin` mit Admin-Konto sowie Sales-Session für die
+  Opportunity-Aktionsleiste. Die lokale API lieferte dabei 100 Audit-Events,
+  25 Workflow-Läufe und 0 offene Due Items.
 - Nicht verifiziert: Mailpit-Inhalte/Anhänge. Der Mailpit-Dienst war während des
   Tests nicht auf `localhost:8025` erreichbar; die Website zeigt dafür eine
   sichere Fehlermeldung und bleibt read-only.

@@ -51,6 +51,7 @@ def test_provider_reads_normalized_tables_before_legacy_kv_snapshot() -> None:
     assert "seed_normalized(connection, catalog, records)" in PROVIDER
     assert 'self.path == "/v1/contracts/create"' in PROVIDER
     assert 'self.path == "/v1/offers/action"' in PROVIDER
+    assert 'self.path == "/v1/opportunities/action"' in PROVIDER
     assert 'self.path.startswith("/v1/documents/")' in PROVIDER
     assert "Der Vertrag darf erst aus einem freigegebenen Angebot entstehen" in PROVIDER
     assert "Rabattfreigaben dürfen nur Teamleitung Sales oder Geschäftsführung entscheiden" in PROVIDER
