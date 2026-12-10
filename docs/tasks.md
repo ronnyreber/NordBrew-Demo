@@ -95,14 +95,14 @@ Empfehlung für die Demo:
 - Sales sieht eigene Drafts.
 - Teamleitung Sales sieht Drafts des eigenen Teams.
 - Geschäftsführung sieht alle Sales-Drafts.
-- `admin_ai_ops` sieht technische Metadaten; vollständige Inhalte nur für
-  einen ausdrücklich protokollierten Diagnosefall.
+- `admin_ai_ops` darf in der lokalen Demo vollständige Inhalte und Anhänge
+  sehen. Die Ansicht kennzeichnet diesen Zugriff ausdrücklich als
+  Demo-/Diagnosefunktion und nicht als Produktionsfreigabe.
 - Niemand kann aus der CRM-Ansicht senden, löschen oder antworten.
 
-Der Vorschlag ist für Session 06B dokumentiert, aber noch nicht als endgültige
-fachliche Rechteentscheidung markiert. Offene Rückfrage: Soll `admin_ai_ops`
-standardmäßig nur Metadaten sehen, oder darf die Adminrolle die vollständigen
-Mailinhalte und Anhänge der lokalen Demo einsehen?
+Diese Rechteentscheidung ist für Session 06B verbindlich: vollständige
+Admin-Sicht nur im lokalen Demo-Kontext; für einen späteren produktiven Betrieb
+braucht es eine eigene Datenschutz- und Notfallzugriffsentscheidung.
 
 ## Designreferenzen
 
