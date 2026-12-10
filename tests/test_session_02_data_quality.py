@@ -9,6 +9,7 @@ PROVIDER = (ROOT / "backend/local-provider/app.py").read_text()
 IMPORTER = (ROOT / "scripts/import-google-snapshot.py").read_text()
 ENTITIES = (ROOT / "website/lib/entities.ts").read_text()
 COMPOSE = (ROOT / "docker-compose.yml").read_text()
+DOCKERFILE = (ROOT / "backend/local-provider/Dockerfile").read_text()
 
 
 def test_expected_value_is_database_derived() -> None:
@@ -46,6 +47,23 @@ def test_fresh_and_existing_volumes_receive_the_migration() -> None:
         ROOT / "backend/local-provider/Dockerfile"
     ).read_text()
     assert "ensure_data_quality_schema(connection)" in PROVIDER
+
+
+def test_existing_volumes_receive_the_local_schema_compatibility_migration() -> None:
+    migration = (ROOT / "backend/admin/db/13-local-schema-compat.sql").read_text()
+    for constraint in (
+        "accounts_customer_id_fkey",
+        "contacts_customer_id_fkey",
+        "opportunities_customer_id_fkey",
+        "offers_customer_id_fkey",
+        "contracts_customer_id_fkey",
+        "orders_customer_id_fkey",
+        "tickets_customer_id_fkey",
+    ):
+        assert constraint in migration
+    assert "ALTER TABLE %s DROP CONSTRAINT %I" in migration
+    assert "ensure_local_schema_compat(connection)" in PROVIDER
+    assert "COPY backend/admin/db/13-local-schema-compat.sql /app/13-local-schema-compat.sql" in DOCKERFILE
 
 
 if __name__ == "__main__":

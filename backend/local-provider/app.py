@@ -143,6 +143,20 @@ def ensure_offer_dispatch_schema(connection: Any) -> None:
     connection.commit()
 
 
+def ensure_local_schema_compat(connection: Any) -> None:
+    """Repair constraints left by the pre-normalized local demo schema."""
+    candidates = (
+        ROOT / "13-local-schema-compat.sql",
+        ROOT.parent / "admin" / "db" / "13-local-schema-compat.sql",
+    )
+    migration = next((path for path in candidates if path.is_file()), None)
+    if migration is None:
+        raise RuntimeError("local schema compatibility migration is missing")
+    with connection.cursor() as cursor:
+        cursor.execute(migration.read_text(encoding="utf-8"))
+    connection.commit()
+
+
 def read_json(path: Path, default: Any) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -2836,6 +2850,7 @@ if __name__ == "__main__":
             ensure_notification_schema(connection)
             ensure_data_quality_schema(connection)
             ensure_offer_dispatch_schema(connection)
+            ensure_local_schema_compat(connection)
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
                 bootstrap_repo_snapshot(connection)
