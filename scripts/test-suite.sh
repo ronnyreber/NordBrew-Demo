@@ -18,6 +18,7 @@ python_files=(
   tests/test_self_contained_stack.py
   tests/test_local_domain_model.py
   tests/test_google_snapshot_contract.py
+  tests/test_website_chat_widget_contract.py
 )
 
 for test_file in "${python_files[@]}"; do

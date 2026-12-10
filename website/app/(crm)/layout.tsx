@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AccountMenu } from "@/components/AccountMenu";
+import { ChatWidget } from "@/components/ChatWidget";
 import { CrmNav } from "@/components/CrmNav";
 import { currentAccount, listAccounts } from "@/lib/session";
 
@@ -22,6 +23,11 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="intern__inhalt">{children}</main>
+      <ChatWidget
+        accountKey={account.fixture_key}
+        accountName={account.display_name}
+        roleLabel={account.role_label}
+      />
     </div>
   );
 }
