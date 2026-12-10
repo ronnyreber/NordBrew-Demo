@@ -17,6 +17,10 @@ INSERT INTO governance.fixture_users (fixture_key, display_name, role_key) VALUE
     ('sales-lead-01', 'Demo Teamleitung Sales', 'teamlead_sales'),
     ('service-lead-01', 'Demo Teamleitung Kundendienst und Service', 'teamlead_customer_service'),
     ('sales-01', 'Demo Sales', 'sales'),
+    ('sales-02', 'Demo Sales 02', 'sales'),
+    ('sales-03', 'Demo Sales 03', 'sales'),
+    ('sales-04', 'Demo Sales 04', 'sales'),
+    ('sales-05', 'Demo Sales 05', 'sales'),
     ('purchasing-01', 'Demo Einkauf', 'purchasing'),
     ('support-01', 'Demo Kundendienst', 'customer_service'),
     ('service-01', 'Demo Service und Technik', 'service_tech')
@@ -24,6 +28,7 @@ ON CONFLICT (fixture_key) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     role_key = EXCLUDED.role_key,
     active = TRUE;
+
 
 INSERT INTO governance.resources (resource_key, display_name, data_classification) VALUES
     ('role_policies', 'Rollen und Policies', 'technical'),
