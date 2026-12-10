@@ -36,7 +36,7 @@ Damit die Schätzungen stimmen, der Bestand vom 10. Dezember 2026:
 
 Zwei Befunde sind wichtig für die Planung:
 
-- **`expected_value` ist eine Zahl von Hand**, keine Summe. Sechs Vorgänge haben keine. Die über das Formular entstandenen Leads setzen sie nicht. Das ist ein kleiner, abgeschlossener Schritt mit sofort sichtbarer Wirkung.
+- **`expected_value` wird aus den Positionen berechnet**, nicht von Hand gepflegt. Bestehende Werte werden aus `opportunity_positions.net_total` nachgezogen; spätere Positionsänderungen halten die Summe automatisch aktuell.
 - **`crm.templates` hat keine Spalte für den Inhalt**, nur `source_path` und `format`. Die Vorlagen liegen heute in Google Docs. Der Vorlagen-Editor hängt damit an Punkt 4 des Tagesplans (Google raus) und kommt deshalb spät.
 
 ## Reihenfolge

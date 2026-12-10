@@ -20,6 +20,7 @@ services:
       - ./backend/admin/db/07-offer-approval-notifications.sql:/docker-entrypoint-initdb.d/07-offer-approval-notifications.sql:ro
       - ./backend/admin/db/08-local-self-contained.sql:/docker-entrypoint-initdb.d/08-local-self-contained.sql:ro
       - ./backend/admin/db/09-local-domain.sql:/docker-entrypoint-initdb.d/09-local-domain.sql:ro
+      - ./backend/admin/db/11-data-quality-owner.sql:/docker-entrypoint-initdb.d/11-data-quality-owner.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -85,6 +86,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
       POSTGRES_USER: ${POSTGRES_USER:-nordbrew}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
+      NORDBREW_OWNER_MAX_ACCOUNTS: ${NORDBREW_OWNER_MAX_ACCOUNTS:-50}
       MAILPIT_HOST: mailpit
       MAILPIT_PORT: 1025
     ports:
