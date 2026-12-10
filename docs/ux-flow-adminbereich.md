@@ -43,8 +43,8 @@ Zwei Befunde sind wichtig für die Planung:
 
 ### Stufe 1 — Die Mechanik (ohne sie verdoppelt sich spätere Arbeit)
 
-1. **Notifications als Tabelle und API.** `governance.notifications`: Empfänger als `fixture_key`, Rolle, Art, Titel, Beschreibung, Ziel-Link, `created_at`, `read_at`. Dazu eine Route zum Lesen und zum Als-gelesen-markieren. Der Provider bekommt einen Endpunkt, über den Workflows Notifications erzeugen.
-2. **Fristen und Reminder als Tabelle und geplanter Workflow.** `governance.due_items`: woran die Frist hängt, fällig wann, an wen, welche Stufe (Reminder, Eskalation), erledigt wann. Ein Workflow im Zeitplan arbeitet die fälligen ab. So sind alle Reminder und Eskalationen der Notizen ein Datensatz und keine eigene Logik: 24h Freigabe offen, 48h Eskalation, 48h keine Kundenantwort, 24h Vertrag liegt.
+1. **Notifications als Tabelle und API.** `governance.notifications`: Empfänger als `fixture_key`, Rolle, Art, Titel, Beschreibung, Ziel-Link, `created_at`, `read_at`. **Eine Zeile je Empfänger** (Entscheidung 3): der Indicator ist dann ein `count`, und Als-gelesen-markieren ein Update auf einer Zeile, ohne Zuordnungstabelle und ohne Join. Dazu eine Route zum Lesen und zum Als-gelesen-markieren. Der Provider bekommt einen Endpunkt, über den Workflows Notifications erzeugen.
+2. **Fristen und Reminder als Tabelle und geplanter Workflow.** `governance.due_items`: woran die Frist hängt, fällig wann, an wen, welche Stufe (Reminder, Eskalation), erledigt wann. Ein Workflow im Zeitplan arbeitet die fälligen ab. So sind alle Reminder und Eskalationen der Notizen ein Datensatz und keine eigene Logik: 24h Freigabe offen, 48h Eskalation, 48h keine Kundenantwort, 24h Vertrag liegt. **Nach der letzten Stufe meldet der Workflow nicht weiter** (Entscheidung 4): die Frist bleibt offen stehen und wird im Dashboard der Geschäftsführung und des Admins als überfällig geführt, mit Alter. Nichts entscheidet von selbst über ein Kundenangebot.
 3. **Inbox und Indicator in der Topbar.** Punkt mit Anzahl, Liste mit Beschreibung und Link, als gelesen markieren. Das ist die eine Stelle, an der jede spätere Funktion sichtbar wird.
 4. **Rollenkontext in der Oberfläche.** Die acht Fixture-Rollen gibt es schon; die Oberfläche muss wissen, wer angemeldet ist, und daraus Sichtbarkeit und Empfängerkreis ableiten. Vorbedingung für Dashboards, Freigaben und die Adminansicht.
 
@@ -65,14 +65,17 @@ Zwei Befunde sind wichtig für die Planung:
 
 ### Stufe 4 — Sichten und Komfort
 
-14. **Dashboards je Rolle.** Sales sieht die eigenen Vorgänge und Fristen, Teamleitung die offenen Freigaben des Teams, Geschäftsführung Pipeline und Eskalationen, Admin die Läufe und Fehler. **Hier sind Rückfragen offen** (siehe unten).
+14. **Dashboards je Rolle, vier Zuschnitte** (Entscheidung 1). Sales sieht die eigenen Vorgänge und Fristen, Teamleitung Sales die offenen Freigaben des Teams, Geschäftsführung Pipeline und Eskalationen, Admin die Läufe und Fehler. Die vier Rollen ausserhalb des Sales-Flows — Einkauf, Service, Kundendienst, Teamleitung Kundendienst — bekommen die vorhandene Startseite mit den Listen, ohne Dashboard. Keine Sales-Zahlen bei Rollen, die damit nichts zu tun haben. Das Audit-Log bleibt bei Admin und Geschäftsführung; die Teamleitung sieht die Vorgänge, Angebote und Freigaben ihres Teams, nicht die Audit-Events (Entscheidung 2).
 15. **Adminansicht.** `governance.audit_events` und `governance.workflow_runs` als Liste mit Filter, dazu der Mailpit-Viewer. Mailpit hat ein eigenes Web-UI auf 8025; das als Panel einzubinden ist klein. Ein eigener Mail-Viewer wäre es nicht — Bastis Einschränkung „nur wenn Aufwand nicht zu krass" ist damit erfüllt.
 16. **Sprachumschaltung.** Sichtbare Texte in die Sprachschicht, Umschalter Deutsch und Englisch. Kommt bewusst spät: je später, desto weniger Texte sind noch in Bewegung. Die Kundendaten bleiben deutsch (Constitutions 8.1).
-17. **Chat als Widget unten rechts.** Der Chat existiert als Seite; hier wird er ein Widget mit der Wissensdatenbank. Gruppenchats je Abteilung mit gemeinsamer Historie, in die die Notifications gepostet werden — das ist die Logik, die heute Discord trägt.
+17. **Chat als Widget unten rechts.** Der Chat existiert als Seite; hier wird er ein Widget mit der Wissensdatenbank. Gruppenchats je Abteilung mit gemeinsamer Historie, in die die Notifications gepostet werden. Der Gruppenchat **ersetzt Discord** (Entscheidung 5), er tritt nicht daneben. Vorbedingung für Schritt 18.
 
-### Stufe 5 — Nach dem Google-Ausbau
+### Stufe 5 — Discord-Ausbau und Vorlagen
 
-18. **Vorlagen-Editor.** 3:2-Ansicht, links Vorschau, rechts HTML. Braucht eine Spalte für den Inhalt in `crm.templates` und die aus Google geholten Vorlagen. Geht deshalb erst nach Punkt 4 des Tagesplans.
+18. **Discord ausbauen** (Entscheidung 5). Sieben Discord-Knoten in fünf Workflows (`angebot-erstellen`, `lead-intake` 2, `offer-approval` 2, `offer-approval-required`, `workflow-fehler`) werden auf den Gruppenchat umgestellt. Dazu fallen weg: der Adapter unter `backend/discord/` mit eigenem Dockerfile, das compose-Profil `discord`, die Tokens, die Guild- und Kanal-IDs. Kommt nach Schritt 17, weil der Gruppenchat vorher die Meldungen aufnehmen muss.
+19. **Rollen-Compliance auf den Gruppenchat umstellen** (Entscheidung 6). `governance.external_role_mappings` hält heute acht Zeilen mit `provider = 'discord'` und der echten Guild-ID — das ist die Quelle der externen Rollenabbildung und zugleich einer der privaten Identifier aus Punkt 4 des Tagesplans. Der `provider` wechselt auf `company-chat`, Guild- und Rollen-IDs werden durch Abteilungs- und Rollenschlüssel ersetzt. `governance-check` und `03-role-compliance.sql` folgen. Dabei wird `tests/test_role_matrix.py` grün, der heute an der fehlenden `test-guild`-Zuordnung scheitert.
+
+20. **Vorlagen-Editor.** 3:2-Ansicht, links Vorschau, rechts HTML. Braucht eine Spalte für den Inhalt in `crm.templates` und die aus Google geholten Vorlagen. Geht deshalb erst nach Punkt 4 des Tagesplans.
 
 ## Arbeitsteilung
 
@@ -86,6 +89,7 @@ Die Trennlinie ist **Datenschicht gegen Oberfläche**, nicht Feature gegen Featu
 | **Stufe 2** | 6 (Positionen anlegen, Oberfläche), 7 (Parent-Account verlinken) | 5 (Nettowert berechnen), 8 (Owner-Zuweisung) |
 | **Stufe 3** | 9 (Navigation), 10 (Angebotsdetailseite), 11 (Freigabenansicht) | 12 (Angebot erstellen anstoßen), 13 (Statuskette in den Workflows) |
 | **Stufe 4** | 14 (Dashboards), 16 (Sprachumschaltung), 17 (Chat-Widget) | 15 (Adminansicht: Abfragen und Mailpit-Einbindung) |
+| **Stufe 5** | 20 (Vorlagen-Editor, Oberfläche) | 18 (Discord ausbauen), 19 (Rollen-Compliance umstellen), 20 (Inhalts-Spalte in `crm.templates`) |
 
 ### Die gemeinsamen Dateien
 
@@ -103,15 +107,16 @@ Stufe 1 ist der Punkt, an dem wir wirklich parallel arbeiten können: die Notifi
 
 Ab Stufe 3 wird es enger, weil Oberfläche und Workflow am gleichen Statusmodell hängen. Deshalb steht die Statuskette (13) bei Basti und die Ansichten darauf (10, 11) bei Ronny: die Werte kommen aus einer Hand, die Darstellung aus der anderen.
 
-## Offene Rückfragen
+## Entschieden am 10. Dezember 2026
 
-Basti hat bei den Dashboards selbst „Rückfragen stellen" notiert. Die Fragen, die wir vor Stufe 4 klären müssen:
+Die sechs Fragen, die der Plan offen gelassen hatte, sind mit Ronny geklärt. Die Schritte oben sind entsprechend angepasst.
 
-1. **Was sieht welche Rolle?** Acht Fixture-Rollen sind viel für vier Dashboards. Reichen vier Zuschnitte (Sales, Teamleitung, Geschäftsführung, Admin), und die übrigen vier Rollen bekommen den Sales-Zuschnitt?
-2. **Dürfen Teamleitungen die Logs sehen oder nur die Freigaben ihres Teams?** Bastis Notiz 14 sagt, Opportunities und Logs seien für Geschäftsführung und Teamleitung sichtbar, Admin sieht alles inklusive Eskalation. Die Abgrenzung zwischen „Vorgänge des Teams" und „Audit-Log" ist noch nicht scharf.
-3. **Zählt eine Notification je Empfänger oder je Ereignis?** Je Empfänger ist für den Indicator und das Als-gelesen-markieren das Richtige, kostet aber mehr Zeilen. Ich würde je Empfänger nehmen.
-4. **Wohin eskaliert nach der Geschäftsführung?** Bastis Notiz 15 nennt 24h, dann 48h Teamleitung, dann wieder 24h Geschäftsführung. Danach bleibt die Frist offen stehen, oder sie wiederholt sich. Das sollten wir festlegen, bevor der Reminder-Workflow gebaut wird.
-5. **Gruppenchats: Ersatz für Discord oder zusätzlich?** Notiz 11 sagt, alles was Discord in der Logik übernommen hat, soll im Gruppenchat landen. Wenn das ein Ersatz ist, fällt der Discord-Adapter weg und das Repo wird kleiner — was zu Punkt 4 des Tagesplans passt. Wenn es zusätzlich ist, schreiben die Workflows an zwei Stellen.
+1. **Vier Dashboard-Zuschnitte**, nicht acht. Sales, Teamleitung Sales, Geschäftsführung, Admin. Einkauf, Service, Kundendienst und Teamleitung Kundendienst behalten die vorhandene Startseite mit den Listen. Begründung: Sales-Zahlen bei Rollen zu zeigen, die im Angebotsweg nichts zu tun haben, führt in der Demo in die Irre.
+2. **Die Teamleitung sieht keine Audit-Events**, nur die Vorgänge, Angebote und offenen Freigaben ihres Teams. Audit-Log und Workflow-Läufe bleiben bei Admin und Geschäftsführung. Damit ist die fachliche Sicht von der Betriebssicht getrennt, und die Audit-Events brauchen keine Filterung nach Owner, die es noch nicht gibt.
+3. **Eine Notification-Zeile je Empfänger**, nicht je Ereignis. Der Indicator wird ein `count`, das Als-gelesen-markieren ein Update auf einer Zeile. Kostet Zeilen, erspart eine Zuordnungstabelle und einen Join in jeder Abfrage.
+4. **Nach der letzten Eskalationsstufe wird nicht weiter gemeldet.** Die Frist bleibt offen und erscheint im Dashboard der Geschäftsführung und des Admins als überfällig, mit Alter. Kein automatisches Zurückziehen eines Kundenangebots, und keine Notification-Flut in der Demo.
+5. **Discord fällt ganz weg.** Die Gruppenchats ersetzen den Discord-Weg, sie treten nicht daneben. Adapter, Tokens, Guild- und Kanal-IDs verschwinden aus dem Projekt. Das Repo wird kleiner und die Demo startet ohne einen einzigen Token — was Punkt 4 des Tagesplans direkt entgegenkommt. Erhobener Umfang: sieben Discord-Knoten in fünf Workflows, `backend/discord/` samt Dockerfile, das compose-Profil, drei SQL-Dateien, mehrere Contracts, die Docs.
+6. **Die Rollen-Compliance bleibt und bekommt den Gruppenchat als Provider.** `governance.external_role_mappings` ist nicht nur eine Meldesenke, sondern die Quelle der externen Rollenabbildung — der Nachweis, dass eine externe Rolle auf eine interne abgebildet wird, bevor etwas passiert. Statt die Schicht mit Discord zu entsorgen, wechselt `provider` auf `company-chat`, und die Guild- und Rollen-IDs werden zu Abteilungs- und Rollenschlüsseln. Der Governance-Nachweis bleibt, die privaten IDs gehen, und `tests/test_role_matrix.py` wird dabei grün.
 
 ## Nicht in diesem Plan
 
