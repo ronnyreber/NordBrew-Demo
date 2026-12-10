@@ -35,9 +35,9 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | Persönliches Chat-Widget | integriert | Session 03b, Quellen- und Standanzeige |
 | CRM-Listen und Navigation | integriert | Accounts, Pipeline, Angebote, Freigaben, Kontakte, Verträge, Produkte |
 | Positionen bearbeiten und Parent-Accounts | offen/teilweise | Session 04 |
-| Angebotsdetail und Freigabeaktionen | offen/teilweise | Session 04/05 |
-| UC-04 und UC-05 lokal end-to-end | offen | Session 05 |
-| vollständige Reminder-Kette | offen/teilweise | Session 06A |
+| Angebotsdetail und Freigabeaktionen | integriert/Abnahme offen | Session 04/05 |
+| UC-04 und UC-05 lokal end-to-end | teilweise | Session 05 |
+| vollständige Reminder-Kette | teilweise | Session 06A |
 | Adminsicht und Mailpit-Ansicht | offen/teilweise | Session 06B |
 | Rollen-Dashboards | offen | Session 07A |
 | Sprachschicht | offen | Session 07B |
@@ -82,10 +82,14 @@ Freigabeentscheidungen im Browser ohne serverseitige Prüfung.
 - Immutable Revisionen sowie idempotentes Approve, Reject und Revise sichern.
 - Vertragsnummern im Format `VT-xxxx` erzeugen.
 - Lokale Dokument-/PDF-Artefakte und Statuslinks zurückgeben.
+- Versand und erneuter Versand erzeugen einen idempotenten Mailpit-Draft mit
+  PDF-Anhang, schreiben den Versandstatus und legen die Kundenantwortfrist an.
 - Jede Statusänderung erzeugt passende Notifications und Due-Events.
 
-Abnahme: Happy Path, Reject mit Begründung, Revise mit Rücksetzung und
-Vertragserstellung erst nach gültiger Freigabe.
+Abnahme: Happy Path, Reject mit Begründung, Revise mit Rücksetzung, Draft mit
+PDF-Anhang und Vertragserstellung erst nach gültiger Freigabe. Der lokale
+Versand-/Draft-Teil ist verifiziert; der vollständige Vertrags-Happy-Path und
+der Mehrrollen-Rollentest bleiben offen.
 
 ## Session 06A – Reminder und Due Items
 

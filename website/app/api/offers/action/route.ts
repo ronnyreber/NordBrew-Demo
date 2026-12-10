@@ -3,7 +3,7 @@ import { currentAccount } from "@/lib/session";
 
 export const runtime = "nodejs";
 
-const OPERATIONS = new Set(["approve", "reject", "revise"]);
+const OPERATIONS = new Set(["approve", "reject", "revise", "send", "resend"]);
 
 export async function POST(request: Request) {
   const account = await currentAccount().catch(() => null);
@@ -27,6 +27,9 @@ export async function POST(request: Request) {
 
   const target = process.env.NORDBREW_LOCAL_PROVIDER_URL ?? "http://local-provider:8090";
   try {
+    const actionKey = typeof body?.action_key === "string" && body.action_key.trim()
+      ? body.action_key.trim()
+      : crypto.randomUUID();
     const response = await fetch(`${target.replace(/\/$/, "")}/v1/offers/action`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -34,6 +37,7 @@ export async function POST(request: Request) {
         operation,
         offer_id: offerId,
         revision,
+        action_key: actionKey,
         reason: reason || undefined,
         discount,
         principal: { fixture_user: account.fixture_key, role_key: account.role_key },

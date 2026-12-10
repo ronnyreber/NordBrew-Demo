@@ -6,6 +6,7 @@ COPY backend/local-provider/requirements.txt /app/requirements.txt
 COPY scripts/import-google-snapshot.py /app/import-google-snapshot.py
 COPY backend/admin/db/10-notifications.sql /app/10-notifications.sql
 COPY backend/admin/db/11-data-quality-owner.sql /app/11-data-quality-owner.sql
+COPY backend/admin/db/12-offer-dispatch.sql /app/12-offer-dispatch.sql
 RUN pip install --no-cache-dir -r /app/requirements.txt
 EXPOSE 8090
 CMD ["python", "/app/app.py"]
