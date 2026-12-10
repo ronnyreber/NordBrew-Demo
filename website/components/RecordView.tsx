@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { RecordActions } from "./RecordActions";
 import type { Record_ } from "@/lib/record";
 import { count, day, money, percent, text } from "@/lib/format";
@@ -8,6 +9,7 @@ type Props = {
   /** Where the back link leads, and what it is called. */
   backHref: string;
   backLabel: string;
+  actions?: ReactNode;
 };
 
 function show(value: unknown, kind: string | undefined) {
@@ -33,7 +35,7 @@ function cellClass(kind: string | undefined) {
   return undefined;
 }
 
-export function RecordView({ record, backHref, backLabel }: Props) {
+export function RecordView({ record, backHref, backLabel, actions }: Props) {
   return (
     <>
       <nav className="zurueck">
@@ -45,7 +47,7 @@ export function RecordView({ record, backHref, backLabel }: Props) {
           <h1>{record.heading}</h1>
           <p className="seitenkopf__beschreibung">{record.subheading}</p>
         </div>
-        <RecordActions entityKey={record.entityKey} id={record.id} values={record.values} />
+        {actions ?? (record.editable === false ? null : <RecordActions entityKey={record.entityKey} id={record.id} values={record.values} />)}
       </header>
 
       <section className="tafel">

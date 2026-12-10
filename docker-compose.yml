@@ -119,6 +119,7 @@ services:
       NORDBREW_PUBLIC_ORIGIN: ${NORDBREW_PUBLIC_ORIGIN:-http://localhost:3100}
       NORDBREW_CHAT_URL: ${NORDBREW_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat-local/}
       NORDBREW_PUBLIC_KNOWLEDGE_URL: ${NORDBREW_PUBLIC_KNOWLEDGE_URL:-http://local-provider:8090/v1/knowledge/query}
+      NORDBREW_LOCAL_PROVIDER_URL: ${NORDBREW_LOCAL_PROVIDER_URL:-http://local-provider:8090}
     ports:
       - "127.0.0.1:${WEBSITE_PORT:-3100}:3000"
 

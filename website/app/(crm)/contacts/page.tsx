@@ -57,7 +57,7 @@ export default async function ContactsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
-      linkRows={false}
+      linkRows
     />
   );
 }
