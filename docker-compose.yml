@@ -20,6 +20,7 @@ services:
       - ./backend/admin/db/07-offer-approval-notifications.sql:/docker-entrypoint-initdb.d/07-offer-approval-notifications.sql:ro
       - ./backend/admin/db/08-local-self-contained.sql:/docker-entrypoint-initdb.d/08-local-self-contained.sql:ro
       - ./backend/admin/db/09-local-domain.sql:/docker-entrypoint-initdb.d/09-local-domain.sql:ro
+      - ./backend/admin/db/10-notifications.sql:/docker-entrypoint-initdb.d/10-notifications.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
