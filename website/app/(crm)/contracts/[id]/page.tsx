@@ -12,8 +12,8 @@ type Props = {
 
 export default async function ContractDetailPage({ params }: Props) {
   const { id } = await params;
-  const record = await contractRecord(decodeURIComponent(id));
   const account = await currentAccount();
+  const record = await contractRecord(decodeURIComponent(id), account);
   if (!record || !account) notFound();
 
   return (

@@ -1,6 +1,7 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listAccounts, type Direction, type AccountRow } from "@/lib/crm";
+import { currentAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ type Props = {
 
 export default async function AccountsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
+  const account = await currentAccount();
 
   let rows: AccountRow[] | null = null;
   let total: number | null = null;
@@ -29,7 +31,7 @@ export default async function AccountsPage({ searchParams }: Props) {
   let order = sort ?? "";
   let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    const result = await listAccounts({ q, sort, dir: direction, page: seite, size: proSeite });
+    const result = await listAccounts({ q, sort, dir: direction, page: seite, size: proSeite, account });
     rows = result.rows;
     total = result.total;
     order = result.sort;

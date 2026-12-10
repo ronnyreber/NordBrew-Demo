@@ -1,6 +1,7 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listOpportunities, type Direction, type OpportunityRow } from "@/lib/crm";
+import { currentAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ type Props = {
 
 export default async function PipelinePage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
+  const account = await currentAccount();
 
   let rows: OpportunityRow[] | null = null;
   let total: number | null = null;
@@ -30,7 +32,7 @@ export default async function PipelinePage({ searchParams }: Props) {
   let order = sort ?? "";
   let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    const result = await listOpportunities({ q, sort, dir: direction, page: seite, size: proSeite });
+    const result = await listOpportunities({ q, sort, dir: direction, page: seite, size: proSeite, account });
     rows = result.rows;
     total = result.total;
     order = result.sort;

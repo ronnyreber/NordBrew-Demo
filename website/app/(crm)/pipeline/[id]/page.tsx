@@ -12,9 +12,9 @@ type Props = {
 
 export default async function OpportunityDetailPage({ params }: Props) {
   const { id } = await params;
-  const record = await opportunityRecord(decodeURIComponent(id));
-  if (!record) notFound();
   const account = await currentAccount();
+  const record = await opportunityRecord(decodeURIComponent(id), account);
+  if (!record) notFound();
   if (!account) return null;
   const canAct = account.role_key === "sales" || account.role_key === "teamlead_sales" || account.role_key === "ceo";
   const products = canAct ? await activeOpportunityProducts() : [];

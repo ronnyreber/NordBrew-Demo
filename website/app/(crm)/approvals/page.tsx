@@ -1,6 +1,7 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
 import { listApprovals, type Direction, type ApprovalRow } from "@/lib/crm";
+import { currentAccount } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ type Props = {
 
 export default async function ApprovalsPage({ searchParams }: Props) {
   const { q = "", sort, dir, page, size } = await searchParams;
+  const account = await currentAccount();
 
   let rows: ApprovalRow[] | null = null;
   let total: number | null = null;
@@ -31,7 +33,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
   let order = sort ?? "";
   let direction: Direction = dir === "desc" ? "desc" : "asc";
   try {
-    const result = await listApprovals({ q, sort, dir: direction, page: seite, size: proSeite });
+    const result = await listApprovals({ q, sort, dir: direction, page: seite, size: proSeite, account });
     rows = result.rows;
     total = result.total;
     order = result.sort;

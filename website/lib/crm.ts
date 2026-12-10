@@ -1,6 +1,8 @@
 import { query } from "./db";
 import type { EntityKey } from "./entities";
 import { DEFAULT_SIZE, SIZES } from "./paging";
+import { ownerReadScope } from "./access";
+import type { Account } from "./session";
 
 /**
  * Read access to the business data.
@@ -15,6 +17,8 @@ import { DEFAULT_SIZE, SIZES } from "./paging";
 export type Direction = "asc" | "desc";
 
 export type ListQuery = {
+  /** Server-side session context; never populated from query-string input. */
+  account?: Account | null;
   q?: string;
   sort?: string;
   dir?: Direction;
@@ -301,6 +305,14 @@ async function list<T extends Record<string, unknown>>(
     parameters.push(`%${term}%`);
     conditions.push(`(${spec.search.map((column) => `${column} ILIKE $1`).join(" OR ")})`);
   }
+  const scope = entity === "products"
+    ? "TRUE"
+    : ownerReadScope(
+      entity === "contacts" || entity === "accounts" ? "a" : entity === "contracts" ? "c" : "o",
+      request.account,
+      parameters,
+    );
+  conditions.push(`(${scope})`);
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // An unknown key silently falls back, so a hand-written URL cannot reach a
