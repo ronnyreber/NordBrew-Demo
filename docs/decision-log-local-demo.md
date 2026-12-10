@@ -27,6 +27,7 @@ manuellen Importen.
 | Secrets | Compose hatte Demo-Fallbackwerte | `.env` wird mit zufälligen Werten erzeugt; Compose verlangt sie | Fehlerhafte oder öffentlich bekannte Defaults werden nicht als echte Konfiguration akzeptiert. |
 | Images | teils `latest` | n8n, PostgreSQL und Mailpit über Digest gepinnt | Reproduzierbarkeit und planbare Updates; Image-Updates brauchen einen neuen Audit. |
 | MCP | lokal standardmäßig aktiv | standardmäßig deaktiviert | Kein zusätzlicher lokaler API-Angriffsvektor, solange MCP nicht ausdrücklich getestet wird. |
+| Kundenmodell | `crm.customers` als eigene Tabelle neben `crm.accounts` | Tabelle aufgeloest; `accounts.parent_account_id` zeigt auf den Hauptstandort, beim Hauptstandort auf sich selbst | Die Tabelle trug Firma, Status und Zustaendigkeit des Hauptstandorts ein zweites Mal - bei allen 127 Kunden identisch. Die Kundennummer `customer_id` bleibt als fachliche Nummer ohne Fremdschluessel, weil `crm.orders` und `crm.tickets` nur an ihr haengen. |
 | Dokumentation | mehrere Readbacks/Handover mit altem Zielbild | ein kanonisches Runbook plus Decision Log | Agenten und Vorführer erhalten einen eindeutigen Installationspfad. Alte Aussagen bleiben im Archiv nachvollziehbar. |
 
 ## Bewusst nicht geändert

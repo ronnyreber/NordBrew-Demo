@@ -23,8 +23,12 @@ evaluator = next(node for node in workflow["nodes"] if node["name"] == "Evaluate
 assert "needs_approval" in evaluator
 assert "customer_name" in evaluator
 assert "valid_until" in evaluator
-assert "NORDBREW_APPROVAL_ROLE_IDS" in evaluator
-assert "NORDBREW_APPROVAL_CHANNEL_IDS" in evaluator
+assert "roleIds" in evaluator
+assert "channelIds" in evaluator
+# Konfiguration darf nicht aus Umgebungsvariablen kommen: n8n blockiert den
+# Zugriff, und ein try/catch darum macht aus dem Fehler stillschweigend
+# eine leere Map.
+assert "$env" not in json.dumps(workflow)
 
 reserve = next(node for node in workflow["nodes"] if node["name"] == "Reserve Approval Notification")
 assert "ON CONFLICT (offer_id, revision_id) DO NOTHING" in reserve["parameters"]["query"]

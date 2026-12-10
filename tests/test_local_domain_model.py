@@ -9,7 +9,6 @@ PROVIDER = (ROOT / "backend/local-provider/app.py").read_text()
 
 def test_normalized_domain_tables_and_relationships_exist() -> None:
     for table in (
-        "crm.customers",
         "crm.accounts",
         "crm.contacts",
         "crm.products",
@@ -32,7 +31,8 @@ def test_normalized_domain_tables_and_relationships_exist() -> None:
         assert f"CREATE TABLE IF NOT EXISTS {table}" in SQL, table
 
     for relation in (
-        "REFERENCES crm.customers(customer_id)",
+        # crm.customers ist aufgeloest: der Hauptstandort ist der Kunde.
+        "parent_account_id TEXT REFERENCES crm.accounts(account_id)",
         "REFERENCES crm.accounts(account_id)",
         "REFERENCES crm.opportunities(opportunity_id)",
         "REFERENCES crm.products(product_id)",

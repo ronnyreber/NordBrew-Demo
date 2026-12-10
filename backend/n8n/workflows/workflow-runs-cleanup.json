@@ -32,7 +32,7 @@
         "operation": "executeQuery",
         "query": "DELETE FROM governance.workflow_runs WHERE started_at IS NOT NULL AND started_at < now() - make_interval(days => $1::integer) RETURNING execution_id;",
         "options": {
-          "queryReplacement": "={{ [Math.max(1, Number($env.NORDBREW_WORKFLOW_RUN_RETENTION_DAYS || 90))] }}"
+          "queryReplacement": "={{ [Math.max(1, 90)] }}"
         }
       },
       "id": "workflow-runs-cleanup-delete",
