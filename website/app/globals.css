@@ -1904,6 +1904,33 @@ a:focus-visible {
   justify-content: flex-end;
 }
 
+.satzaktionen--opportunity {
+  min-width: min(100%, 520px);
+}
+
+.satzaktionen__hinweis {
+  margin: 8px 0 0;
+  color: var(--text-leise);
+  font-size: 12px;
+}
+
+.satzaktionen__positionen {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.satzaktionen__positionszeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
 .satzaktionen__formular {
   display: grid;
   gap: 10px;

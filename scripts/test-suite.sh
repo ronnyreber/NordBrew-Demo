@@ -22,6 +22,7 @@ python_files=(
   tests/test_website_chat_widget_contract.py
   tests/test_website_crm_detail_contract.py
   tests/test_website_dashboard_admin_contract.py
+  tests/test_website_opportunity_actions_contract.py
 )
 
 for test_file in "${python_files[@]}"; do
