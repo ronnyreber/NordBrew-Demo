@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AccountMenu } from "@/components/AccountMenu";
 import { CrmNav } from "@/components/CrmNav";
+import { NotificationInbox } from "@/components/NotificationInbox";
 import { currentAccount, listAccounts } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
             NordBrew <span>intern</span>
           </a>
           <CrmNav />
+          <NotificationInbox />
           <AccountMenu account={account} accounts={accounts} />
         </div>
       </header>
