@@ -41,7 +41,7 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | Adminsicht und Mailpit-Ansicht | teilweise integriert | Session 06B |
 | Rollen-Dashboards | offen | Session 07A |
 | Sprachschicht | offen | Session 07B |
-| Template-Editor | offen | Session 07C |
+| Template-Editor | integriert / Render-Abnahme offen | Session 07C |
 | Department-Gruppenchat | bewusst später | Session 07D |
 | finale Abnahme und Dev-Merge | offen | Session 08 |
 

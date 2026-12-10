@@ -27,7 +27,7 @@ Felder wie `customer_id` bleiben unverändert.
 | `[~]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
 | `[~]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
 | `[ ]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel | Ronny |
-| `[ ]` | 07C | lokaler Template-Editor mit Rechte- und Versionsmodell | Ronny + Basti |
+| `[~]` | 07C | lokaler Template-Editor mit Rechte- und Versionsmodell; lokaler UI-/Rollback-Abnahmelauf grün, Dokument-Renderlauf noch offen | Ronny + Basti |
 | `[ ]` | 07D | Department-Gruppenchat mit gemeinsamer Historie; späterer Ausbau | Ronny + Basti |
 | `[ ]` | 08 | frische Installation, Rollen-/Dokument-/Flow-Abnahme, Security-Checks und Dev-Merge | Basti + Ronny |
 
@@ -183,6 +183,13 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   erzeugte eine einmalige `escalation`-Notification für `admin-01`. Die
   Testzeilen wurden jeweils entfernt. Die Discord-Eskalation des n8n-Error-
   Workflows bleibt davon getrennt und wartet auf die Connector-Abnahme.
+- Session 07C ist als lokaler Editor integriert: Sales kann die beiden
+  Repo-Vorlagen lesen, Teamleitung Sales/CEO/Admin dürfen neue Versionen
+  speichern und auf eine alte Version zurückrollen. Versionen sind im lokalen
+  `crm.template_versions` unveränderlich, der Schreibpfad auditierbar und der
+  Editor zeigt Vorschau links sowie HTML rechts. Der isolierte Rechte-/Save- /
+  Rollback-Test war grün und wurde vollständig bereinigt; die Verwendung im
+  UC-04/UC-05-Dokumentlauf ist als eigener Nachweis noch offen.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
   Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
 - Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den
