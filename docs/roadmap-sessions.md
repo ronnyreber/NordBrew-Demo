@@ -100,7 +100,10 @@ Vertragserstellung erst nach gültiger Freigabe.
 
 - Adminsicht für Audit Events, Workflow-Runs, Due Items und Fehler.
 - Schwere und wiederholte Workflowfehler an die Adminrolle eskalieren.
-- Read-only Mailpit-Ansicht mit Draft-Liste und Nachrichtenpreview.
+- Read-only Mailpit-Ansicht mit Draft-Liste und Nachrichtenpreview; Sales sieht
+  eigene Drafts, Teamleitung Team-Drafts, Geschäftsführung alle Sales-Drafts.
+- Admin sieht standardmäßig technische Metadaten; vollständiger Mailtext und
+  Anhänge bleiben bis zur expliziten Rechtebestätigung gesperrt.
 - Kein Senden, Löschen oder Antworten aus der CRM-Ansicht.
 
 ## Session 07A–07D – sichtbarer Ausbau
@@ -123,7 +126,10 @@ Vertragserstellung erst nach gültiger Freigabe.
 - `crm.templates.content_html` als lokales Inhaltsfeld ergänzen;
 - 3:2-Ansicht mit HTML-Editor rechts und Vorschau links;
 - lokale Dokument-/PDF-Erzeugung aus gespeicherter Vorlage;
-- Version und Änderungszeit nachvollziehbar speichern.
+- Sales darf lesen und verwenden; Teamleitung Sales, Geschäftsführung und
+  Admin dürfen neue Versionen anlegen und aktivieren;
+- Versionen unveränderlich halten; Rollback als neue Version mit Grund,
+  Ausgangsversion und Audit-Ereignis; kein Löschen.
 
 ### 07D Department-Gruppenchat
 
