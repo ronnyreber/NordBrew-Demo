@@ -183,8 +183,14 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   speichern und auf eine alte Version zurückrollen. Versionen sind im lokalen
   `crm.template_versions` unveränderlich, der Schreibpfad auditierbar und der
   Editor zeigt Vorschau links sowie HTML rechts. Der isolierte Rechte-/Save- /
-  Rollback-Test war grün und wurde vollständig bereinigt; die Verwendung im
-  UC-04/UC-05-Dokumentlauf ist als eigener Nachweis noch offen.
+  Rollback-Test war grün und wurde vollständig bereinigt. Ein anschließender
+  lokaler UC-04/UC-05-Renderlauf erzeugte aus einer markierten aktiven Vorlage
+  eine Angebotsrevision und daraus nach Freigabe einen Vertragsentwurf; beide
+  HTML-Dokumente enthielten den Marker und alle geprüften Platzhalter waren
+  ersetzt. Die temporären Revisionen, Vorlagen, Governance-Zeilen und Dateien
+  wurden danach vollständig entfernt. Dabei wurde der Revise-Pfad korrigiert,
+  sodass Account, Opportunity, Positionen, Netto-Wert und Rabatt ebenfalls an
+  den Renderer übergeben werden.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
   Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
 - Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den

@@ -19,6 +19,10 @@ assert "change_reason" in MIGRATION
 assert "ensure_template_schema(connection)" in PROVIDER
 assert "ensure_template_seed(connection, records)" in PROVIDER
 assert "render_template_text" in PROVIDER
+assert "account_company" in PROVIDER
+assert '"company": offer.get("account_company")' in PROVIDER
+assert '"opportunity_id": offer.get("opportunity_id")' in PROVIDER
+assert '"positions": ", ".join(' in PROVIDER
 assert "14-template-editor.sql" in DOCKERFILE
 assert "canWriteTemplates" in API
 assert "template_rollback" in API
