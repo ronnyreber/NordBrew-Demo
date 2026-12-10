@@ -19,8 +19,10 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
             NordBrew <span>intern</span>
           </a>
           <CrmNav />
-          <NotificationInbox />
-          <AccountMenu account={account} accounts={accounts} />
+          <div className="intern__werkzeuge">
+            <NotificationInbox />
+            <AccountMenu account={account} accounts={accounts} />
+          </div>
         </div>
       </header>
       <main className="intern__inhalt">{children}</main>
