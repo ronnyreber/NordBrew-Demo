@@ -46,8 +46,8 @@ export async function GET() {
               n.kind, n.title, n.body, n.entity, n.entity_id, n.read_at, n.metadata
          FROM governance.notifications n
          LEFT JOIN governance.roles r ON r.role_key = n.role_key
-        WHERE n.fixture_user = $1
-        ORDER BY n.read_at NULLS FIRST, n.created_at DESC, n.notification_id DESC`,
+        WHERE fixture_user = $1
+        ORDER BY read_at NULLS FIRST, created_at DESC, notification_id DESC`,
       [account.fixture_key],
     );
 
