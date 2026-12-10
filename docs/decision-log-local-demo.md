@@ -3,6 +3,21 @@
 Stand: 2026-12-10
 Status: verbindlich für den lokalen Portfolio-Demo-Pfad
 
+## Aktuelle Fortschreibung: Session-Planung
+
+Diese Entscheidungen vom 10. Dezember 2026 ergänzen ältere Einträge und
+überschreiben sie dort, wo sie dem aktuellen Integrationsbranch widersprechen.
+
+| Thema | Verbindliche Entscheidung | Folge für die Sessions |
+| --- | --- | --- |
+| Begrifflichkeit | UI- und Business-Texte verwenden `Account/Accounts`; technische Felder wie `customer_id` bleiben unverändert. | Terminologie wird in Session 04 und der Sprachschicht geprüft. |
+| Mailpit | Eigene read-only CRM-Ansicht mit Draft-Liste und Nachrichtenpreview. Kein Senden, Löschen oder Antworten. | Session 06B statt bloßem Link. |
+| Rollen-Dashboards | Rollen-Kernset: Sales eigene Vorgänge/Fristen, Teamleitung Team-Pipeline/Freigaben/Eskalationen, Geschäftsführung Gesamtpipeline/Werte/Eskalationen, Admin Runs/Fehler/Audit/Due Items. | Session 07A. |
+| Chat | Persönliches Chat-Widget bleibt eigenständig; Department-Gruppenchat mit gemeinsamer Historie wird separat geplant. | Session 03b abgeschlossen, Session 07D später. |
+| Templates | Lokaler `content_html`-Inhalt mit 3:2-Editor, Vorschau links und HTML rechts. | Session 07C. |
+| Grafikreferenzen | Die angekündigte ZIP wurde in `/home/pommelz/Downloads` nicht gefunden. Die vorhandene NordBrew-PNG bleibt vorerst Referenz. | Kein Blocker für die Dokumentations- und Backend-Sessions. |
+| Session-Quelle | `docs/roadmap-sessions.md` ist die kanonische Reihenfolge; `docs/tasks.md` enthält Status und historische Nachweise. | Vor jedem Code-Claim zuerst Dokumente aktualisieren. |
+
 ## Ausgangspunkt
 
 Der ursprüngliche Stand war ein Connector-orientierter Prozessnachweis mit
@@ -29,7 +44,7 @@ manuellen Importen.
 | MCP | lokal standardmäßig aktiv | standardmäßig deaktiviert | Kein zusätzlicher lokaler API-Angriffsvektor, solange MCP nicht ausdrücklich getestet wird. |
 | Kundenmodell | `crm.customers` als eigene Tabelle neben `crm.accounts` | Tabelle aufgeloest; `accounts.parent_account_id` zeigt auf den Hauptstandort, beim Hauptstandort auf sich selbst | Die Tabelle trug Firma, Status und Zustaendigkeit des Hauptstandorts ein zweites Mal - bei allen 127 Kunden identisch. Die Kundennummer `customer_id` bleibt als fachliche Nummer ohne Fremdschluessel, weil `crm.orders` und `crm.tickets` nur an ihr haengen. |
 | Projektsprache | Code englisch, Vertragsfelder und Knotennamen deutsch | Backend durchgaengig englisch: Vertrag als `lead-intake.v3`, Knotennamen des Workflows `lead-intake`, Spalten und Statuswerte von `intake.lead_requests`. Frontend wird mehrsprachig gebaut | Entscheidung von Ronny am 10. Dezember 2026. Ausgenommen sind die fachlichen Wertelisten der Kundendatenbank (`status`, `phase`, `product_type`, `source`), die Discord-Meldungen an den Vertrieb und der Prompt an das lokale Modell, der deutsche Websites liest. Die acht noch an Google haengenden Workflows folgen mit ihrer Umstellung. |
-| Chatoberflaeche (Fortschreibung) | Website primaer, Discord optional | Discord entfaellt vollstaendig; Gruppenchats je Abteilung in der Website uebernehmen die Meldelogik | Entscheidung von Ronny am 10. Dezember 2026. Sieben Discord-Knoten in fuenf Workflows, der Adapter unter `backend/discord/`, das Compose-Profil, die Tokens und die Guild- und Kanal-IDs gehen damit aus dem Projekt. Die Demo startet danach ohne einen einzigen Token, was die Veroeffentlichung des Repos erst moeglich macht. Ersetzt die Zeile `Chat-Oberflaeche` oben. |
+| Chatoberflaeche (Fortschreibung) | Website primaer, Discord optional | Website bleibt die lokale Hauptoberfläche; Discord bleibt als optionaler Adapter und Command-Pfad im Repo; Department-Gruppenchat wird separat geplant | Diese aktuelle Fassung ersetzt die zwischenzeitliche Planung eines vollständigen Discord-Abbaus. Der lokale Standardpfad benötigt weiterhin keinen Discord-Token. |
 | Externe Rollenabbildung | `governance.external_role_mappings` mit `provider = discord` und echter Guild-ID | `provider = company-chat`, Guild- und Rollen-IDs werden zu Abteilungs- und Rollenschluesseln | Entscheidung von Ronny am 10. Dezember 2026. Die Schicht ist der Nachweis, dass eine externe Rolle auf eine interne abgebildet wird, bevor etwas passiert; sie faellt deshalb nicht mit Discord weg. Die acht Zeilen tragen heute den privaten Identifier `1574750896322125925`. `tests/test_role_matrix.py` wird mit der Umstellung gruen. |
 | Benachrichtigungen | je Funktion gedacht, Discord als Senke | eine Schleife fuer alles: `governance.notifications` mit einer Zeile je Empfaenger, `governance.due_items` fuer Fristen, Reminder und Eskalation | Entscheidung von Ronny am 10. Dezember 2026. Je Empfaenger statt je Ereignis, damit der Indicator ein `count` bleibt und keine Zuordnungstabelle und kein Join noetig werden. Nach der letzten Eskalationsstufe wird nicht weiter gemeldet; die Frist bleibt offen und erscheint als ueberfaellig. Kein Workflow entscheidet von selbst ueber ein Kundenangebot. |
 | Rollensichten | acht Fixture-Rollen ohne eigene Sichten | vier Dashboard-Zuschnitte (Sales, Teamleitung Sales, Geschaeftsfuehrung, Admin); die vier Rollen ausserhalb des Sales-Flows behalten die Listen-Startseite | Entscheidung von Ronny am 10. Dezember 2026. Audit-Log und Workflow-Laeufe bleiben bei Admin und Geschaeftsfuehrung; die Teamleitung sieht die Vorgaenge, Angebote und Freigaben ihres Teams, nicht die Audit-Events. Das erspart eine Filterung der Audit-Events nach Owner, die es noch nicht gibt. |

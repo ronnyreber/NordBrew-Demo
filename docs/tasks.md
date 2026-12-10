@@ -1,6 +1,11 @@
 # Aufgaben und Umsetzungsplan
 
-Stand: 9. Dezember 2026. Offene Aufgaben sind mit `[ ]` markiert und werden erst nach überprüfter Erfüllung abgehakt. Jeder Eintrag ist ein Stichpunkt; Einzelheiten stehen als Unterpunkte darunter, mit `Erledigt` und `Offen` ausgewiesen. Sortiert nach Kennung. Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende Grundsätze in [constitutions.md](constitutions.md).
+Stand: 10. Dezember 2026. Diese Datei enthält historische Task-Nachweise und
+die aktuelle Umsetzungsübersicht. Für die Session-Reihenfolge ist
+[roadmap-sessions.md](roadmap-sessions.md) kanonisch. `[x]` bedeutet geprüft
+erledigt, `[~]` teilweise erledigt oder mit Abnahme offen, `[ ]` offen.
+Fachliche Anforderungen stehen in [specs.md](specs.md), übergreifende
+Grundsätze in [constitutions.md](constitutions.md).
 
 **Aktuelles lokales Ausführungsprofil (9. Dezember 2026):** Für die
 Portfolio-Demo sind Website, n8n, PostgreSQL, lokaler Provider und Mailpit der
@@ -10,6 +15,79 @@ Voraussetzung für den lokalen Demo-Start behauptet. Siehe
 [`local-demo.md`](local-demo.md) und [`decision-log-local-demo.md`](decision-log-local-demo.md).
 
 ## Aufgaben
+
+## Kanonischer aktueller Arbeitsstand
+
+Die folgenden Einträge bündeln die aktuellen Planungsstände. Die ausführlichen
+historischen Nachweise darunter bleiben zur Rückverfolgbarkeit erhalten.
+
+### Erledigt und integriert
+
+- `[x]` Notifications-Tabelle, Provider-API, Website-API, Indicator und Inbox
+  (Sessions 01 und 03).
+- `[x]` Rollencontext über serverseitige Demo-Accounts und Account-Menü.
+- `[x]` `expected_value` aus Opportunity-Positionen und Owner-Zuweisung mit
+  Lastgrenze (Session 02).
+- `[x]` persönliches Chat-Widget mit Preview, Quellen und Aktualisierungszeit
+  (Session 03b).
+- `[x]` CRM-Listen und Navigation für Accounts, Pipeline, Angebote, Freigaben,
+  Kontakte, Verträge und Produkte.
+
+### Teilweise erledigt – Abnahme oder Ausbau fehlt
+
+- `[~]` Freigabenliste und Notifications vorhanden; Angebotsdetail, Aktionen
+  und Feedback fehlen noch (Session 04/05).
+- `[~]` lokale Admin- und Fehlergrundlage vorhanden; vollständige Adminsicht,
+  Due-Übersicht und Mailpit-Ansicht fehlen (Session 06B).
+- `[~]` Owner- und Lead-Pfade existieren; vollständiger End-to-End-Nachweis
+  über alle Rollen und Quellen fehlt (Session 08).
+- `[~]` `/nb-approve`, `/nb-reject` und `/nb-revise` sind als lokale bzw.
+  Connector-Pfade vorhanden; UC-04/UC-05-Abnahme und Statuskette fehlen.
+
+### Offen nach Sessions
+
+- `[ ]` Session 04: Positionen bearbeiten, Parent-Accounts verlinken,
+  Kontakte und Angebots-/Freigabe-Detailflächen vervollständigen.
+- `[ ]` Session 05: Angebotserstellung, Revisionen, Statuskette, Vertrag und
+  lokale Dokument-/PDF-Rückgabe end-to-end schließen.
+- `[ ]` Session 06A: alle vier Reminder-Arten, Eskalationsstufen und Due-
+  Idempotenz abschließen.
+- `[ ]` Session 07A: Rollen-Dashboards mit dem Rollen-Kernset bauen.
+- `[ ]` Session 07B: sichtbare Texte in eine DE/EN-Sprachschicht überführen.
+- `[ ]` Session 07C: `crm.templates.content_html` und den 3:2-Template-Editor
+  ergänzen.
+- `[ ]` Session 07D: Department-Gruppenchat mit gemeinsamer Historie später
+  separat umsetzen.
+- `[ ]` Session 08: lokale Gesamt-Abnahme, Security-/Dependency-/Image-Checks
+  und Vorbereitung des Dev-Merges.
+
+### Begriffsregel
+
+UI- und Business-Texte verwenden `Account/Accounts`. Technische Felder wie
+`customer_id` bleiben unverändert; eine Anzeige dieses technischen Feldes wird
+nicht stillschweigend in eine andere Datenbedeutung umbenannt.
+
+### Zuordnung der neuen Planungsstände
+
+| Planpunkt | Status | Session |
+| --- | --- | --- |
+| Notifications und New-Indicator | erledigt | 01/03 |
+| Mail-/Draft-Ansicht | offen | 06B |
+| Angebote abrufen, ändern und neu versenden | teilweise/offen | 04/05 |
+| Freigabenansicht, Notification und Feedback | teilweise/offen | 04/05 |
+| Kontakte | Liste vorhanden, Abnahme offen | 04 |
+| Adminview mit Logs und Audit | technische Grundlage vorhanden | 06B |
+| Rollen-Dashboards | offen | 07A |
+| Lead-Notification | Providerpfad vorhanden, E2E-Nachweis offen | 05/08 |
+| Notification-Inbox mit Beschreibungen | erledigt | 03 |
+| automatische und faire Owner-Zuweisung | erledigt, E2E-Nachweis offen | 02/08 |
+| persönliches Chat-Widget | erledigt | 03b |
+| Department-Gruppenchat | bewusst später | 07D |
+| Opportunity-Nettowert | erledigt, UI-Änderungspfad offen | 02/04 |
+| Opportunity-Positionen und „Angebot erstellen“ | Positionen offen, Button offen | 04/05 |
+| Opportunity-/Log-Sichten für Rollen | Grundlage vorhanden, Dashboard offen | 06B/07A |
+| Reminder und Eskalationsstufen | teilweise/offen | 06A |
+| Revise mit Kommentar und neuer Revision | Backendpfad vorhanden, E2E offen | 05/08 |
 
 - [x] T-00: Compliance-Prüfung möglicher Neukunden (UC-11) festlegen. @Basti @Ronny
   - Vertagt von Basti und Ronny: untergeordnet gegenüber den Workflows des Tagesgeschäfts. Prüfkriterien, Datenquellen und die Wirkung eines negativen Ergebnisses sind bei Wiederaufnahme nach specs.md UC-11 zu entscheiden.

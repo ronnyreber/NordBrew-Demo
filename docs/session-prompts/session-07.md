@@ -1,14 +1,13 @@
-# Session 07 — Dashboards, Sprache und Vorlagen
+# Session 07 — sichtbarer Ausbau
 
-Ziel: Schließe die verbleibenden sichtbaren Demo-Funktionen.
+Diese Session ist in 07A bis 07D aufgeteilt. Das persönliche Chat-Widget aus
+03b bleibt bestehen; der Department-Gruppenchat wird separat behandelt.
 
-Umsetzen:
+- 07A: Rollen-Dashboards mit dem verbindlichen Rollen-Kernset;
+- 07B: DE/EN-Sprachschicht ohne Änderung technischer Schlüssel;
+- 07C: lokaler Template-Editor mit `content_html`, Vorschau und Version;
+- 07D: Department-Gruppenchat mit gemeinsamer Historie.
 
-- Dashboards für Sales, Teamleitung, Geschäftsführung und Admin
-- DE/EN-Sprachschicht
-- NB Ask über das bestehende Chat-Widget-Backend weiterführen
-- Inhaltsfeld und Editor für lokale Templates
-- lokale Dokument-/PDF-Erzeugung und Rückspeicherung
-- keine Secrets im Browser und keine clientseitige Rechteerhöhung
-
-Teste jede Rolle mit mindestens einer erlaubten und einer verweigerten Anfrage.
+Die verbindlichen Einzelprompts stehen in `session-07a.md` bis
+`session-07d.md`. Keine Session darf Secrets in den Browser geben oder Rollen
+clientseitig erhöhen.

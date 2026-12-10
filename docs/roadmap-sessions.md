@@ -1,186 +1,158 @@
-# NordBrew-Abschlussfahrplan
+# NordBrew – kanonischer Session-Fahrplan
 
-Stand: 10. Dezember 2026  
-Basis: `origin/dev` plus `feature/notifications-contract`  
-Ziel: vollständiger lokaler Demo-Betrieb ohne externe Demo-Secrets
+Stand: 10. Dezember 2026
+Basis: `integration/stable-local-demo`
+Ziel: vollständige lokale Demo aus dem Repository, ohne externe Demo-Secrets.
+
+## Dokumentationsregel
+
+Dieser Fahrplan ist die aktuelle Arbeitsquelle. Historische Nachweise in
+`docs/tasks.md`, alten Handovern und `docs/archive/` bleiben erhalten, ersetzen
+aber nicht den hier dokumentierten Status.
+
+Die Umsetzung erfolgt sessionweise auf eigenen Branches. Jede Session prüft
+Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 
 ## Zielbild
 
-Die lokale Demo startet aus dem Repository mit Docker Compose. Rollen, Daten,
-Notifications, Angebots-/Vertragsfluss, Reminder, Dashboards und Fehlerpfad
-sind anhand synthetischer Daten reproduzierbar. Google Drive, Gmail und Discord
-bleiben optionale Connector-Pfade; der Day-One-Demo-Pfad ist lokal.
+- Website und CRM sind die primäre lokale Oberfläche.
+- Rollen werden serverseitig aus dem ausgewählten Demo-Account aufgelöst.
+- `governance.notifications`, `governance.due_items` und Audit-Daten bilden die
+  gemeinsame technische Grundlage.
+- Accounts sind der UI- und Business-Begriff. Technische Felder wie
+  `customer_id` bleiben aus Kompatibilitätsgründen unverändert.
+- Chat-Widget und späterer Department-Gruppenchat sind getrennte Ausbaustufen.
+- Google Drive, Gmail und Discord bleiben optionale Connector-Abnahmen; der
+  lokale Demo-Pfad läuft mit PostgreSQL, n8n, Local Provider und Mailpit.
 
 ## Aktueller Stand
 
-Bereits im Branch `feature/notifications-contract` vorhanden:
-
-- `governance.notifications`, `governance.due_items` und Business-Idempotenz
-- versionierte Provider-Routen für Notifications und Due Items
-- fünf Sales-Fixture-Accounts mit Owner-Mapping
-- rollenabhängige Eskalation `sales → teamlead_sales → ceo`
-- lokaler Due-Scheduler in n8n
-- lokale Offer-Aktionen und Vertragsentwurf-Erzeugung
-- statische Contract- und Logic-Tests
-
-Noch offen sind vor allem die Website-Inbox, die berechneten Opportunity-Werte,
-die vollständige Statuskette, die übrigen Reminder, die Admin-/Rollenansichten
-und die finale End-to-End-Abnahme.
+| Bereich | Status | Nachweis / Einordnung |
+| --- | --- | --- |
+| Notifications, Indicator und Inbox | integriert | Session 01/03, Rollenfilter und Als-gelesen-Markieren vorhanden |
+| Rollencontext und Demo-Accounts | integriert | serverseitige Session plus Account-Menü |
+| Nettowert und Owner-Zuweisung | integriert | Session 02, Positionssumme und Lastgrenze |
+| Persönliches Chat-Widget | integriert | Session 03b, Quellen- und Standanzeige |
+| CRM-Listen und Navigation | integriert | Accounts, Pipeline, Angebote, Freigaben, Kontakte, Verträge, Produkte |
+| Positionen bearbeiten und Parent-Accounts | offen/teilweise | Session 04 |
+| Angebotsdetail und Freigabeaktionen | offen/teilweise | Session 04/05 |
+| UC-04 und UC-05 lokal end-to-end | offen | Session 05 |
+| vollständige Reminder-Kette | offen/teilweise | Session 06A |
+| Adminsicht und Mailpit-Ansicht | offen/teilweise | Session 06B |
+| Rollen-Dashboards | offen | Session 07A |
+| Sprachschicht | offen | Session 07B |
+| Template-Editor | offen | Session 07C |
+| Department-Gruppenchat | bewusst später | Session 07D |
+| finale Abnahme und Dev-Merge | offen | Session 08 |
 
 ## Session-Reihenfolge
 
 | Session | Ziel | Verantwortlich | Abhängigkeit |
 | --- | --- | --- | --- |
-| 01 | Gemeinsamer Vertrag und Website-Notification-API | Basti + Ronny | keine |
-| 02 | Nettowert, Positionssummen und Owner-Zuweisung | Basti | 01 |
-| 03 | Inbox, Indicator und Rollenfilter | Ronny | 01 |
-| 03b | Isoliertes Chat-Widget-Preview | Ronny | 01; parallel zu 02–06 |
-| 04 | CRM-Daten, Positionen, Angebote, Freigaben, Parent-Accounts | Ronny | 01, 02 |
-| 05 | Angebotserstellung und Statuskette bis Vertrag | Basti + Ronny | 02, 04 |
-| 06 | Alle Reminder, Adminsicht und Fehlereskalation | Basti | 01, 05 |
-| 07 | Dashboards, Sprachschicht, Chat und Vorlagen | Ronny + Basti | 05, 06 |
-| 08 | Finale Abnahme und Merge nach `dev` | Basti + Ronny | 01–07 |
+| 01 | gemeinsamer Notifications-Vertrag und Website-API | Basti + Ronny | keine |
+| 02 | Datenqualität, Nettowert und Owner-Zuweisung | Basti | 01 |
+| 03 | Inbox, Indicator und Rollencontext | Ronny | 01 |
+| 03b | isoliertes persönliches Chat-Widget | Ronny | 01; parallel möglich |
+| 04 | CRM-Datenoberflächen und Navigation vervollständigen | Ronny | 01, 02, 03 |
+| 05 | UC-04/UC-05 und lokale Angebots-/Vertragskette | Basti + Ronny | 02, 04 |
+| 06A | Reminder, Due-Stufen und Übergangsauflösung | Basti | 05 |
+| 06B | Adminsicht, Fehlerpfad und Mailpit-Ansicht | Basti + Ronny | 06A |
+| 07A | Rollen-Dashboards | Ronny + Basti | 05, 06B |
+| 07B | DE/EN-Sprachschicht | Ronny | 07A |
+| 07C | lokaler Template-Editor | Ronny + Basti | 05, 07A |
+| 07D | Department-Gruppenchat und gemeinsame Historie | Ronny + Basti | 06B, 07A; späterer Block |
+| 08 | finale lokale Abnahme und Vorbereitung des Dev-Merges | Basti + Ronny | 01–07C |
 
-## Session 01 — gemeinsamer Vertrag
+## Session 04 – CRM-Daten und Navigation
 
-- `GET /api/notifications` liefert Notifications des aktuellen Fixture-Users.
-- `POST /api/notifications/:id/read` ist idempotent.
-- Rollen werden serverseitig aus der Session gelesen.
-- Angebote, Freigaben und Kontakte werden als gemeinsame Website-Entitäten
-  vorbereitet.
-- Keine UI-Doppelimplementierung und keine fremden aktiven Claims anfassen.
+- Positionen auf der Pipeline-Detailseite hinzufügen, ändern und entfernen.
+- `expected_value` ausschließlich lesend anzeigen.
+- Haupt- und Nebenstandorte aus `parent_account_id` verlinken.
+- Kontakte, Angebote und Freigaben als rollenabhängige Listen vervollständigen.
+- Angebotsdetailseite mit PDF-/Dokument-Link vorbereiten.
+- Begriffe in UI und Business-Text auf Account/Accounts vereinheitlichen.
 
-Abnahme: Rollen sehen nur ihren Empfängerkreis; Lesen und Als-gelesen-markieren
-funktionieren mit Contract- und TypeScript-Tests.
+Nicht enthalten: neue Workflowlogik, direkte Drive-/Gmail-Anbindung oder
+Freigabeentscheidungen im Browser ohne serverseitige Prüfung.
 
-## Session 02 — Datenqualität
+## Session 05 – Angebots- und Vertragsfluss
 
-- `expected_value` wird ausschließlich als Summe von
-  `opportunity_positions.net_total` geführt.
-- Bestehende leere Werte werden migriert.
-- Positionsänderungen aktualisieren den Opportunity-Wert.
-- Manuelle `expected_value`-Schreibpfade verschwinden aus der Website.
-- Accounts ohne Owner werden deterministisch verteilt.
-- `NORDBREW_OWNER_MAX_ACCOUNTS` begrenzt die Last; Standardwert ist 50.
-- Wenn alle Owner voll sind, bleibt der Account bewusst offen und wird
-  auditiert.
+- Angebotserstellung aus einer Opportunity anstoßen.
+- Statuskette von `Angebot angefordert` bis `Closed` umsetzen.
+- Immutable Revisionen sowie idempotentes Approve, Reject und Revise sichern.
+- Vertragsnummern im Format `VT-xxxx` erzeugen.
+- Lokale Dokument-/PDF-Artefakte und Statuslinks zurückgeben.
+- Jede Statusänderung erzeugt passende Notifications und Due-Events.
 
-Abnahme: Mehrfachpositionen, mehrere Standorte, leere Owner und parallele
-Zuweisungen liefern reproduzierbare Ergebnisse.
+Abnahme: Happy Path, Reject mit Begründung, Revise mit Rücksetzung und
+Vertragserstellung erst nach gültiger Freigabe.
 
-## Session 03 — Website-Inbox
+## Session 06A – Reminder und Due Items
 
-- Topbar-Indicator mit Unread-Zähler.
-- Notification-Liste mit Titel, Beschreibung, Zeit, Rolle und Entity-Link.
-- Als gelesen markieren, ungelesene Einträge zuerst.
-- Leere, unbekannte und nicht mehr erreichbare Entities sicher darstellen.
-- Rollenwechsel bleibt an den bestehenden Burger-Menü-/Session-Mechanismus
-  gebunden.
+- `approval_pending`: zuständige Rolle nach 24 Stunden, Eskalation nach oben.
+- `offer_no_reply`: 48 Stunden nach Angebotsversand.
+- `contract_no_reply`: 48 Stunden nach Vertragsversand.
+- `contract_stale`: 24 Stunden nach Vertragsentwurf.
+- `fired_at`, Empfängerauflösung und Idempotenz für jeden Scheduler-Lauf.
+- Erfolgreiche Übergänge schließen alle offenen Stufen derselben Sache.
 
-Abnahme: Sales, Teamleitung und Geschäftsführung sehen getrennte Inboxen.
+## Session 06B – Adminbetrieb und Mailpit
 
-## Session 03b — isoliertes Chat-Widget
+- Adminsicht für Audit Events, Workflow-Runs, Due Items und Fehler.
+- Schwere und wiederholte Workflowfehler an die Adminrolle eskalieren.
+- Read-only Mailpit-Ansicht mit Draft-Liste und Nachrichtenpreview.
+- Kein Senden, Löschen oder Antworten aus der CRM-Ansicht.
 
-Das vorhandene Prototype-Fundament liegt in `website/app/chat/page.tsx` und
-`website/app/api/chat/route.ts`. Diese Session darf isoliert vorgezogen werden.
+## Session 07A–07D – sichtbarer Ausbau
 
-- wiederverwendbare `ChatWidget`-Komponente bauen
-- Preview-Route für das Widget anlegen, ohne die CRM-Navigation zu verändern
-- bestehende `/api/chat`-Schnittstelle verwenden
-- Nachrichtenverlauf, Ladezustand, Fehlerzustand und Quellen-/Standanzeige
-  darstellen
-- keine neue Rollenprüfung und keinen zweiten Wissensdatenbankpfad bauen
-- keine n8n- oder Provider-Änderung in dieser Session
+### 07A Dashboards
 
-Abnahme: Das Widget kann lokal geöffnet werden, beantwortet eine generische
-Produktkatalogfrage und zeigt Antwort, Quelle und Aktualisierungszeit. Die
-Integration in die eigentliche CRM-Topbar folgt erst nach der Inbox-Session.
+- Sales: eigene Opportunities, Angebote und Fristen.
+- Teamleitung Sales: Team-Pipeline, offene Freigaben und Eskalationen.
+- Geschäftsführung: Gesamtpipeline, Werte und Eskalationen.
+- Admin: Workflow-Runs, Fehler, Audit Events und Due Items.
 
-## Session 04 — Website-Daten und Navigation
+### 07B Sprachschicht
 
-- Listen und Entitäten für Kontakte, Angebote und Freigaben.
-- Pipeline-Detailseite: Position hinzufügen, ändern und entfernen.
-- `expected_value` nur lesend anzeigen.
-- Hauptstandort und Nebenstandorte verlinken.
-- Navigation für Kunden, Kontakte, Pipeline, Angebote, Freigaben, Verträge und
-  Produktkatalog.
+- sichtbare UI-Texte in DE/EN-Sprachschicht überführen;
+- technische Schlüssel und Datenbankwerte nicht umbenennen;
+- Umschalter ohne Rollen- oder Datenzugriffsänderung.
 
-Abnahme: Ein Vorgang führt nachvollziehbar zu seinen Positionen, Angeboten,
-Freigaben und Accounts.
+### 07C Template-Editor
 
-## Session 05 — Angebots-/Vertragsfluss
+- `crm.templates.content_html` als lokales Inhaltsfeld ergänzen;
+- 3:2-Ansicht mit HTML-Editor rechts und Vorschau links;
+- lokale Dokument-/PDF-Erzeugung aus gespeicherter Vorlage;
+- Version und Änderungszeit nachvollziehbar speichern.
 
-Verbindliche Statuskette:
+### 07D Department-Gruppenchat
 
-```text
-Angebot angefordert
-→ Angebot erstellt
-→ Freigabe ausstehend
-→ Freigegeben
-→ Versendet
-→ Kunde nimmt an
-→ Vertrag angefordert
-→ Vertrag erstellt
-→ Vertrag versendet
-→ Unterzeichnet
-→ Closed
-```
+- persönliches Chat-Widget nicht ersetzen;
+- gemeinsame Historie je Department;
+- Notifications und Workflowmeldungen als Chatbeiträge darstellen;
+- Rollen- und Channel-Zugriff serverseitig prüfen.
 
-- Angebotserstellung über lokalen Endpunkt und Website-Aktion.
-- Immutable Angebotsrevisionen.
-- Idempotentes Approve, Reject und Revise.
-- Vertragsnummern im Format `VT-xxxx`.
-- Lokale Dokument- und PDF-Links.
-- Statusübergänge erzeugen Notifications und lösen alte Due Items auf.
+## Session 08 – finale Abnahme
 
-Abnahme: Der vollständige Happy Path und Reject/Revise funktionieren ohne
-Google Drive, Gmail oder Discord.
+1. frische Installation und Upgrade eines bestehenden Volumes;
+2. alle Demo-Accounts und Rollen auswählen;
+3. Lead, Owner-Notification und Opportunity prüfen;
+4. Positionen und berechneten Nettowert prüfen;
+5. Angebot, Freigabe, Reject und Revise prüfen;
+6. alle Reminder künstlich fällig setzen;
+7. Vertrag, lokales PDF und Draft-Mail erzeugen;
+8. Dokument und Angebotsstand über NB Ask abrufen;
+9. Admin-Audit, Workflowfehler und Eskalation prüfen;
+10. Rollen- und Account-Isolation durchlaufen;
+11. Secret-, Dependency- und Image-Checks ausführen;
+12. erst danach Pull Request nach `dev` vorbereiten.
 
-## Session 06 — Reminder und Adminbetrieb
+## Definition of Done
 
-- `approval_pending`: 24h zuständige Rolle, danach Eskalation nach oben.
-- `offer_no_reply`: 48h nach Angebotsversand.
-- `contract_no_reply`: 48h nach Vertragsversand.
-- `contract_stale`: 24h nach Vertragsentwurf ohne Versand.
-- `fired_at` verhindert Wiederholungen.
-- Erfolgreiche Übergänge schließen alle offenen Due-Stufen.
-- Adminsicht für `audit_events`, `workflow_runs` und offene Due Items.
-- Schwere und dauerhafte Workflowfehler pingen die Admins.
-- Mailpit bleibt die lokale Draft-Sicht, nicht der Notification-Provider.
-
-Abnahme: Due Items können im Test fällig gesetzt werden und erzeugen genau eine
-Notification je Empfänger.
-
-## Session 07 — Dashboards, Sprache und Vorlagen
-
-- Rollen-Dashboards für Sales, Teamleitung, Geschäftsführung und Admin.
-- DE/EN-Sprachschicht für sichtbare Website-Texte.
-- NB Ask bleibt über das bestehende Widget-/Chat-Backend erreichbar.
-- Inhaltsfeld und Editor für lokale Templates.
-- Neue Dokument-/PDF-Versionen werden in die lokale Wissensstruktur übernommen.
-- Browser erhält keine Secrets und kann keine Rolle selbst erhöhen.
-
-Abnahme: Jede Rolle erhält mindestens eine erlaubte und eine verweigerte
-Abfrage.
-
-## Session 08 — finale Abnahme
-
-1. Frische Installation aus dem Repository.
-2. Upgrade eines bestehenden named volume.
-3. Alle fünf Sales-Accounts auswählen.
-4. Lead, Owner-Notification und Opportunity prüfen.
-5. Positionen und berechneten Nettowert prüfen.
-6. Angebot, Freigabe, Reject und Revise prüfen.
-7. Reminder künstlich fällig setzen.
-8. Vertrag und lokales PDF erzeugen.
-9. Dokument über NB Ask abrufen.
-10. Mail-Draft in Mailpit prüfen.
-11. Schweren Workflowfehler erzeugen und Admin-Eskalation prüfen.
-12. Rollenmatrix und Zugriffstrennung durchlaufen.
-13. Secret-, Dependency- und Image-Checks ausführen.
-14. PR nach `dev` erstellen.
-
-## Übergabeformat
+Alle geplanten Sessions bis 07C sind dokumentiert, getestet und integriert.
+07D darf als späterer Ausbau offen bleiben. Der lokale Phase-1-Pfad muss frisch
+aus dem Repository ohne externe Demo-Secrets startbar sein; Connectoren werden
+separat als optionaler Nachweis ausgewiesen.
 
 Jede Session endet mit:
 
@@ -193,8 +165,3 @@ Commit:
 Branch:
 Nächster Schritt:
 ```
-
-Die vollständige Definition of Done ist erreicht, wenn alle Backend-Punkte
-1, 2, 5, 8, 12, 13 und 15 sowie Website-Punkte 3, 4, 6, 7, 9, 10, 11, 14,
-16 und 17 abgenommen sind und die Demo frisch ohne externe Demo-Secrets
-startet.

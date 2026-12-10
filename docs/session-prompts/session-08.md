@@ -1,7 +1,8 @@
-# Session 08 — finale Abnahme und Merge
+# Session 08 — finale Abnahme und Vorbereitung des Dev-Merges
 
-Ziel: Führe die vollständige lokale Abnahme durch und bereite den Merge nach
-`dev` vor.
+Ziel: Führe die vollständige lokale Abnahme des integrierten lokalen Pfades
+durch. Ein Merge nach `dev` wird nur vorbereitet, nicht stillschweigend
+ausgeführt.
 
 Durchführen:
 
@@ -18,7 +19,9 @@ Durchführen:
 11. schweren Workflowfehler und Admin-Eskalation prüfen
 12. Rollenmatrix durchlaufen
 13. Secret-, Dependency- und Image-Checks ausführen
-14. PR nach `dev` erstellen
+14. PR nach `dev` mit Test- und Abnahmebericht vorbereiten
 
 Die Abnahme ist nur grün, wenn Arbeitsbaum, Tests, Docker-Start, Rollen-
-Isolation, Happy Path und Fehlerpfad reproduzierbar sind.
+Isolation, Account-Terminologie, Happy Path, Fehlerpfad und lokaler
+Dokumentenpfad reproduzierbar sind. Der Department-Gruppenchat ist für diese
+Abnahme optional, solange 07D ausdrücklich als späterer Ausbau dokumentiert ist.
