@@ -21,7 +21,14 @@ export type Row = Record<string, unknown>;
 type Props = {
   /** Which list this is; matches the key in lib/entities. */
   entityKey: string;
-  entity: Entity;
+  /**
+   * The entity when this list may be written to, otherwise null. A list
+   * without an entity shows no selection, no buttons and no detail link,
+   * because there is nothing behind them yet.
+   */
+  entity: Entity | null;
+  /** The column that identifies a row. */
+  rowKey: string;
   columns: Column[];
   rows: Row[];
   /** Rows matching the search before the limit. */
@@ -62,6 +69,7 @@ function cellClass(kind: ColumnKind | undefined) {
 export function ListTable({
   entityKey,
   entity,
+  rowKey,
   columns,
   rows,
   total,
@@ -83,7 +91,7 @@ export function ListTable({
   const [message, setMessage] = useState<{ kind: "ok" | "fehler"; text: string } | null>(null);
   const allBox = useRef<HTMLInputElement>(null);
 
-  const ids = useMemo(() => rows.map((row) => String(row[entity.key])), [rows, entity.key]);
+  const ids = useMemo(() => rows.map((row) => String(row[rowKey])), [rows, rowKey]);
   const allSelected = ids.length > 0 && selected.size === ids.length;
   const someSelected = selected.size > 0 && !allSelected;
 
@@ -196,30 +204,34 @@ export function ListTable({
               onChange={(event) => setTerm(event.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className="knopf knopf--klein"
-            onClick={() => setDialog("create")}
-            disabled={busy}
-          >
-            Neu
-          </button>
-          <button
-            type="button"
-            className="knopf knopf--klein knopf--intern"
-            onClick={() => setDialog("edit")}
-            disabled={busy || selected.size === 0}
-          >
-            Bearbeiten
-          </button>
-          <button
-            type="button"
-            className="knopf knopf--klein knopf--gefahr"
-            onClick={() => setConfirming(true)}
-            disabled={busy || selected.size === 0}
-          >
-            Löschen
-          </button>
+          {entity ? (
+            <>
+              <button
+                type="button"
+                className="knopf knopf--klein"
+                onClick={() => setDialog("create")}
+                disabled={busy}
+              >
+                Neu
+              </button>
+              <button
+                type="button"
+                className="knopf knopf--klein knopf--intern"
+                onClick={() => setDialog("edit")}
+                disabled={busy || selected.size === 0}
+              >
+                Bearbeiten
+              </button>
+              <button
+                type="button"
+                className="knopf knopf--klein knopf--gefahr"
+                onClick={() => setConfirming(true)}
+                disabled={busy || selected.size === 0}
+              >
+                Löschen
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -236,16 +248,18 @@ export function ListTable({
         <table className="tabelle">
           <thead>
             <tr>
-              <th className="tabelle__wahl">
-                <input
-                  ref={allBox}
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={toggleAll}
-                  disabled={ids.length === 0}
-                  aria-label="Alle Einträge auswählen"
-                />
-              </th>
+              {entity ? (
+                <th className="tabelle__wahl">
+                  <input
+                    ref={allBox}
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    disabled={ids.length === 0}
+                    aria-label="Alle Einträge auswählen"
+                  />
+                </th>
+              ) : null}
               {columns.map((column) => {
                 const canSort = sortable.includes(column.key);
                 const active = sort === column.key;
@@ -277,21 +291,23 @@ export function ListTable({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const id = String(row[entity.key]);
+              const id = String(row[rowKey]);
               const picked = selected.has(id);
               return (
                 <tr key={id} className={picked ? "tabelle__zeile--gewaehlt" : undefined}>
-                  <td className="tabelle__wahl">
-                    <input
-                      type="checkbox"
-                      checked={picked}
-                      onChange={() => toggle(id)}
-                      aria-label={`${id} auswählen`}
-                    />
-                  </td>
+                  {entity ? (
+                    <td className="tabelle__wahl">
+                      <input
+                        type="checkbox"
+                        checked={picked}
+                        onChange={() => toggle(id)}
+                        aria-label={`${id} auswählen`}
+                      />
+                    </td>
+                  ) : null}
                   {columns.map((column) => (
                     <td key={column.key} className={cellClass(column.kind)}>
-                      {column.key === entity.key ? (
+                      {entity && column.key === rowKey ? (
                         <Link href={`/${entityKey}/${encodeURIComponent(id)}`}>
                           {cell(row[column.key], column.kind)}
                         </Link>
@@ -318,7 +334,7 @@ export function ListTable({
         disabled={busy}
       />
 
-      {dialog === "create" ? (
+      {entity && dialog === "create" ? (
         <RecordDialog
           title={`Neuer ${entity.singular}`}
           intro="Pflichtfelder sind mit einem Stern markiert."
@@ -334,7 +350,7 @@ export function ListTable({
         />
       ) : null}
 
-      {dialog === "edit" ? (
+      {entity && dialog === "edit" ? (
         <RecordDialog
           title={`${selected.size} ${selected.size === 1 ? "Eintrag" : "Einträge"} bearbeiten`}
           intro="Nur ausgefüllte Felder werden übernommen. Alle übrigen bleiben, wie sie sind."
@@ -351,7 +367,7 @@ export function ListTable({
         />
       ) : null}
 
-      {confirming ? (
+      {entity && confirming ? (
         <div className="dialog" role="dialog" aria-modal="true" aria-label="Löschen bestätigen">
           <div className="dialog__karte">
             <h2>
