@@ -21,11 +21,11 @@ Felder wie `customer_id` bleiben unverändert.
 
 | Status | Session | Ergebnis | Verantwortlich |
 | --- | --- | --- | --- |
-| `[ ]` | 04 | CRM-Datenflächen, Positionen, Parent-Accounts, Kontakte, Angebots-/Freigabe-Details | Ronny |
+| `[~]` | 04 | CRM-Datenflächen, Positionen, Parent-Accounts, Kontakte, Angebots-/Freigabe-Details | Ronny |
 | `[ ]` | 05 | UC-04/UC-05 lokal end-to-end: Angebot, Freigabe, Revision, Vertrag, PDF und Draft | Basti + Ronny |
 | `[ ]` | 06A | Reminder, Due-Stufen, Empfängerauflösung und Idempotenz | Basti |
-| `[ ]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
-| `[ ]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
+| `[~]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
+| `[~]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
 | `[ ]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel | Ronny |
 | `[ ]` | 07C | lokaler Template-Editor mit Rechte- und Versionsmodell | Ronny + Basti |
 | `[ ]` | 07D | Department-Gruppenchat mit gemeinsamer Historie; späterer Ausbau | Ronny + Basti |
@@ -33,7 +33,10 @@ Felder wie `customer_id` bleiben unverändert.
 
 Bereits integriert und nicht erneut als offene Arbeit zu planen: Notifications,
 Indicator/Inbox, Demo-Rollencontext, `expected_value`, faire Owner-Zuweisung,
-persönliches Chat-Widget sowie die grundlegenden CRM-Listen und die Navigation.
+persönliches Chat-Widget, grundlegende CRM-Listen und Navigation sowie die
+Kontakt-, Angebots- und Freigabe-Detailseiten. Die Rollen-Dashboards und die
+technische Adminsicht sind implementiert; für 06B/07A fehlen noch die
+Abnahmefälle mit laufendem Mailpit und der vollständige Rollentest.
 
 ## Offene historische Tasks und Restarbeiten
 
@@ -110,6 +113,21 @@ Die vier [Designreferenzen](design-references/2026-12-10/) zeigen Angebot, Vertr
 Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
 
 ## Definition of Done
+
+## Aktueller Implementierungsstand – 10. Dezember 2026
+
+- Commit `68c0407` enthält die CRM-Detailseiten für Kontakte, Angebote und
+  Freigaben inklusive rollenabhängiger Aktionen.
+- Der aktuelle Arbeitsblock ergänzt die vier Dashboard-Zuschnitte, die
+  Adminseite mit Audit-/Workflow-/Due-Ansichten sowie einen admin-only
+  Mailpit-Draft-Viewer. Die Werte werden serverseitig aus PostgreSQL geladen;
+  Nicht-Admin-Rollen erhalten keinen Zugriff auf die technische Adminsicht.
+- Verifiziert: `npx tsc --noEmit`, `scripts/test-suite.sh`, sichtbarer Chrome-
+  Test für `/home` und `/admin` mit Admin-Konto. Die lokale API lieferte dabei
+  100 Audit-Events, 25 Workflow-Läufe und 0 offene Due Items.
+- Nicht verifiziert: Mailpit-Inhalte/Anhänge. Der Mailpit-Dienst war während des
+  Tests nicht auf `localhost:8025` erreichbar; die Website zeigt dafür eine
+  sichere Fehlermeldung und bleibt read-only.
 
 - Alle Sessions 04–08 sind dokumentiert, getestet und mit Commit/Branch
   übergeben; 07D darf bewusst als späterer Ausbau offen bleiben.

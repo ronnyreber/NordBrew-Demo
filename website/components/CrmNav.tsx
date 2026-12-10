@@ -13,11 +13,14 @@ const entries = [
   { href: "/products", label: "Katalog" },
 ];
 
-export function CrmNav() {
+export function CrmNav({ roleKey }: { roleKey?: string }) {
   const path = usePathname();
+  const visibleEntries = roleKey === "admin_ai_ops"
+    ? [...entries, { href: "/admin", label: "Admin" }]
+    : entries;
   return (
     <nav className="intern__navigation">
-      {entries.map((entry) => {
+      {visibleEntries.map((entry) => {
         const active = path === entry.href || path.startsWith(`${entry.href}/`);
         return (
           <a

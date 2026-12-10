@@ -1910,7 +1910,7 @@ a:focus-visible {
   padding: 12px;
   border: 1px solid var(--rahmen);
   border-radius: var(--radius);
-  background: var(--sand-hell);
+  background: var(--weiss);
   text-align: left;
 }
 
@@ -1930,6 +1930,50 @@ a:focus-visible {
   background: var(--weiss);
   color: var(--text);
   font: inherit;
+}
+
+.dashboard-karten {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dashboard-karte {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+}
+
+.dashboard-karte p,
+.dashboard-karte span {
+  margin: 0;
+  color: var(--text-leise);
+  font-size: 13px;
+}
+
+.dashboard-karte strong {
+  font-size: 26px;
+  color: var(--dunkelgruen);
+  font-variant-numeric: tabular-nums;
+}
+
+.mailpit__inhalt {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.admin__mailpit-link {
+  margin: 16px 0;
 }
 
 .dialogfeld__eingabe--lang {

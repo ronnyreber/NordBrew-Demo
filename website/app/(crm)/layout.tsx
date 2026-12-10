@@ -19,7 +19,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
           <a className="intern__marke" href="/home">
             NordBrew <span>intern</span>
           </a>
-          <CrmNav />
+          <CrmNav roleKey={account.role_key} />
           <div className="intern__werkzeuge">
             <NotificationInbox />
             <AccountMenu account={account} accounts={accounts} />
