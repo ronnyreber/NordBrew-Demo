@@ -16,3 +16,26 @@ export function ownerReadScope(alias: string, account: Account | null | undefine
    WHERE fixture_key = $${parameters.length} AND active
    ORDER BY owner_key LIMIT 1)`;
 }
+
+const GENERIC_WRITE_ENTITIES = new Set(["accounts", "pipeline"]);
+
+/**
+ * Generic CRM writes are deliberately narrower than reads. Business writes
+ * are only valid for Accounts and Pipeline; Sales is restricted to its mapped
+ * owner rows, while the Sales lead and CEO may work the wider Sales scope.
+ */
+export function genericWriteScope(
+  entity: string,
+  alias: string,
+  account: Account | null | undefined,
+  parameters: unknown[],
+): string {
+  if (!account || !GENERIC_WRITE_ENTITIES.has(entity)) return "FALSE";
+  if (["teamlead_sales", "ceo"].includes(account.role_key)) return "TRUE";
+  return account.role_key === "sales" ? ownerReadScope(alias, account, parameters) : "FALSE";
+}
+
+export function canCreateGenericRow(entity: string, account: Account | null | undefined): boolean {
+  return Boolean(account && ["accounts", "pipeline"].includes(entity)
+    && ["teamlead_sales", "ceo"].includes(account.role_key));
+}
