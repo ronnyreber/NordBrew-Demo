@@ -11,11 +11,11 @@ Diese Entscheidungen vom 10. Dezember 2026 ergänzen ältere Einträge und
 | Thema | Verbindliche Entscheidung | Folge für die Sessions |
 | --- | --- | --- |
 | Begrifflichkeit | UI- und Business-Texte verwenden `Account/Accounts`; technische Felder wie `customer_id` bleiben unverändert. | Terminologie wird in Session 04 und der Sprachschicht geprüft. |
-| Mailpit | Eigene read-only CRM-Ansicht mit Draft-Liste und Nachrichtenpreview. Kein Senden, Löschen oder Antworten. | Session 06B statt bloßem Link. |
+| Mailpit | Eigene read-only CRM-Ansicht mit Draft-Liste und Nachrichtenpreview. Kein Senden, Löschen oder Antworten. Sichtbarkeit wird nach Rolle gefiltert; Admin-Volltextzugriff bleibt eine offene Bestätigung. | Session 06B statt bloßem Link. Empfehlung: Sales eigene Drafts, Teamleitung Team-Drafts, Geschäftsführung alle Sales-Drafts, Admin standardmäßig Metadaten. |
 | Rollen-Dashboards | Rollen-Kernset: Sales eigene Vorgänge/Fristen, Teamleitung Team-Pipeline/Freigaben/Eskalationen, Geschäftsführung Gesamtpipeline/Werte/Eskalationen, Admin Runs/Fehler/Audit/Due Items. | Session 07A. |
 | Chat | Persönliches Chat-Widget bleibt eigenständig; Department-Gruppenchat mit gemeinsamer Historie wird separat geplant. | Session 03b abgeschlossen, Session 07D später. |
-| Templates | Lokaler `content_html`-Inhalt mit 3:2-Editor, Vorschau links und HTML rechts. | Session 07C. |
-| Grafikreferenzen | Die angekündigte ZIP wurde in `/home/pommelz/Downloads` nicht gefunden. Die vorhandene NordBrew-PNG bleibt vorerst Referenz. | Kein Blocker für die Dokumentations- und Backend-Sessions. |
+| Templates | Lokaler `content_html`-Inhalt mit 3:2-Editor, Vorschau links und HTML rechts. Sales darf lesen/verwenden; Teamleitung Sales, Geschäftsführung und Admin dürfen neue Versionen anlegen. Versionen sind unveränderlich; Rollback erzeugt eine neue Version mit Grund und Audit. | Session 07C. Kein Löschen und kein öffentlicher HTML-Editor. |
+| Grafikreferenzen | Die ZIP liegt versioniert unter `docs/design-references/2026-12-10/nordbrew-detailseiten-entwuerfe.zip`; sechs PNGs sind zusätzlich entpackt abgelegt. | UI-Referenz, keine Implementierungsanweisung. |
 | Session-Quelle | `docs/roadmap-sessions.md` ist die kanonische Reihenfolge; `docs/tasks.md` enthält Status und historische Nachweise. | Vor jedem Code-Claim zuerst Dokumente aktualisieren. |
 
 ## Ausgangspunkt
