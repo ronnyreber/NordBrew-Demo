@@ -9,12 +9,12 @@ CREATE SCHEMA IF NOT EXISTS crm;
 
 CREATE TABLE IF NOT EXISTS crm.accounts (
     account_id TEXT PRIMARY KEY,
-    -- Der Hauptstandort des Kunden. Beim Hauptstandort selbst zeigt die
-    -- Spalte auf die eigene account_id, damit jeder Standort einen Parent
-    -- hat und ein Join nie ins Leere laeuft.
+    -- The customer's main site. On the main site itself the column points at
+    -- its own account_id, so every site has a parent and a join never runs
+    -- into nothing.
     parent_account_id TEXT REFERENCES crm.accounts(account_id),
-    -- Fachliche Kundennummer. Bewusst ohne Fremdschluessel: crm.orders und
-    -- crm.tickets haengen nur an ihr und kennen keinen Standort.
+    -- The business customer number. Deliberately without a foreign key:
+    -- crm.orders and crm.tickets hang off it alone and know no site.
     customer_id TEXT NOT NULL,
     company TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'aktiv',

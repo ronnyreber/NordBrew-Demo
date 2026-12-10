@@ -11,18 +11,20 @@ import {
   recommendationFor,
 } from "@/lib/recommendation";
 
+// The values follow lead-intake.v3; the labels are what the form shows
+// and move into the language switch with the website's i18n layer.
 const interests = [
-  { value: "kauf", label: "Kauf" },
-  { value: "miete", label: "Miete" },
-  { value: "bohnen", label: "Bohnen" },
-  { value: "wartung", label: "Regelmäßige Wartung" },
+  { value: "purchase", label: "Kauf" },
+  { value: "rental", label: "Miete" },
+  { value: "beans", label: "Bohnen" },
+  { value: "service", label: "Regelmäßige Wartung" },
 ] as const;
 
 type ApiResponse = {
   ok: boolean;
-  zugestellt: boolean;
-  hinweis?: string;
-  fehler?: string;
+  delivered: boolean;
+  hint?: string;
+  error?: string;
 };
 
 export function RequestForm() {
@@ -32,7 +34,7 @@ export function RequestForm() {
 
   const headcount = useMemo(() => parseHeadcount(headcountInput), [headcountInput]);
   const recommendation = useMemo(() => recommendationFor(headcount), [headcount]);
-  const mehrereGeraete = needsMultipleMachines(headcount);
+  const multipleMachines = needsMultipleMachines(headcount);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,29 +42,29 @@ export function RequestForm() {
     const data = new FormData(form);
 
     const request = {
-      firma: String(data.get("firma") ?? "").trim(),
-      strasse: String(data.get("strasse") ?? "").trim(),
-      hausnummer: String(data.get("hausnummer") ?? "").trim(),
-      plz: String(data.get("plz") ?? "").trim(),
-      ort: String(data.get("ort") ?? "").trim(),
-      anrede: String(data.get("anrede") ?? ""),
-      vorname: String(data.get("vorname") ?? "").trim(),
-      nachname: String(data.get("nachname") ?? "").trim(),
+      company: String(data.get("company") ?? "").trim(),
+      street: String(data.get("street") ?? "").trim(),
+      houseNumber: String(data.get("houseNumber") ?? "").trim(),
+      postalCode: String(data.get("postalCode") ?? "").trim(),
+      city: String(data.get("city") ?? "").trim(),
+      salutation: String(data.get("salutation") ?? ""),
+      firstName: String(data.get("firstName") ?? "").trim(),
+      lastName: String(data.get("lastName") ?? "").trim(),
       email: String(data.get("email") ?? "").trim(),
-      telefon: String(data.get("telefon") ?? "").trim(),
-      mitarbeitende: headcount,
-      webseite: String(data.get("webseite") ?? "").trim(),
-      interesse: data.getAll("interesse").map(String),
-      nachricht: String(data.get("nachricht") ?? "").trim(),
-      einwilligung: data.get("einwilligung") === "on",
-      empfehlung: recommendation?.productId ?? null,
+      phone: String(data.get("phone") ?? "").trim(),
+      employees: headcount,
+      website: String(data.get("website") ?? "").trim(),
+      interests: data.getAll("interests").map(String),
+      message: String(data.get("message") ?? "").trim(),
+      consent: data.get("consent") === "on",
+      recommendation: recommendation?.productId ?? null,
     };
 
-    if (request.mitarbeitende === null) {
+    if (request.employees === null) {
       setResponse({
         ok: false,
-        zugestellt: false,
-        fehler: `Bitte geben Sie die Anzahl der Mitarbeitenden als ganze Zahl von ${headcountLimits.min} bis ${formatCount(headcountLimits.max)} an.`,
+        delivered: false,
+        error: `Bitte geben Sie die Anzahl der Mitarbeitenden als ganze Zahl von ${headcountLimits.min} bis ${formatCount(headcountLimits.max)} an.`,
       });
       return;
     }
@@ -84,8 +86,8 @@ export function RequestForm() {
     } catch {
       setResponse({
         ok: false,
-        zugestellt: false,
-        fehler: "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+        delivered: false,
+        error: "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
       });
     } finally {
       setSending(false);
@@ -109,37 +111,37 @@ export function RequestForm() {
               <p style={{ marginTop: 6 }}>
                 Wir melden uns innerhalb eines Werktags unter der angegebenen E-Mail-Adresse.
               </p>
-              {!response.zugestellt && (
+              {!response.delivered && (
                 <p className="meldung--technisch">
-                  Technischer Hinweis für die Demo: {response.hinweis}
+                  Technischer Hinweis für die Demo: {response.hint}
                 </p>
               )}
             </div>
           ) : (
             <form className="formular" onSubmit={submit}>
               <div className="feld">
-                <label htmlFor="firma">Name der Firma</label>
-                <input id="firma" name="firma" type="text" placeholder="Muster Handels GmbH" required />
+                <label htmlFor="company">Name der Firma</label>
+                <input id="company" name="company" type="text" placeholder="Muster Handels GmbH" required />
               </div>
 
               <fieldset className="feldgruppe">
                 <legend>Adresse</legend>
                 <div className="feldreihe feldreihe--strasse">
                   <div className="feld">
-                    <label htmlFor="strasse">Straße</label>
-                    <input id="strasse" name="strasse" type="text" placeholder="Torstraße" required />
+                    <label htmlFor="street">Straße</label>
+                    <input id="street" name="street" type="text" placeholder="Torstraße" required />
                   </div>
                   <div className="feld">
-                    <label htmlFor="hausnummer">Nr.</label>
-                    <input id="hausnummer" name="hausnummer" type="text" placeholder="12a" required />
+                    <label htmlFor="houseNumber">Nr.</label>
+                    <input id="houseNumber" name="houseNumber" type="text" placeholder="12a" required />
                   </div>
                 </div>
                 <div className="feldreihe feldreihe--ort">
                   <div className="feld">
-                    <label htmlFor="plz">PLZ</label>
+                    <label htmlFor="postalCode">PLZ</label>
                     <input
-                      id="plz"
-                      name="plz"
+                      id="postalCode"
+                      name="postalCode"
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]{5}"
@@ -148,8 +150,8 @@ export function RequestForm() {
                     />
                   </div>
                   <div className="feld">
-                    <label htmlFor="ort">Ort</label>
-                    <input id="ort" name="ort" type="text" placeholder="Berlin" required />
+                    <label htmlFor="city">Ort</label>
+                    <input id="city" name="city" type="text" placeholder="Berlin" required />
                   </div>
                 </div>
               </fieldset>
@@ -158,20 +160,20 @@ export function RequestForm() {
                 <legend>Ansprechpartner</legend>
                 <div className="feldreihe feldreihe--person">
                   <div className="feld">
-                    <label htmlFor="anrede">Anrede</label>
-                    <select id="anrede" name="anrede" defaultValue="Frau">
+                    <label htmlFor="salutation">Anrede</label>
+                    <select id="salutation" name="salutation" defaultValue="Frau">
                       <option>Frau</option>
                       <option>Herr</option>
                       <option>keine Angabe</option>
                     </select>
                   </div>
                   <div className="feld">
-                    <label htmlFor="vorname">Vorname</label>
-                    <input id="vorname" name="vorname" type="text" placeholder="Lena" required />
+                    <label htmlFor="firstName">Vorname</label>
+                    <input id="firstName" name="firstName" type="text" placeholder="Lena" required />
                   </div>
                   <div className="feld">
-                    <label htmlFor="nachname">Nachname</label>
-                    <input id="nachname" name="nachname" type="text" placeholder="Hansen" required />
+                    <label htmlFor="lastName">Nachname</label>
+                    <input id="lastName" name="lastName" type="text" placeholder="Hansen" required />
                   </div>
                 </div>
                 <div className="feldreihe feldreihe--kontakt">
@@ -186,18 +188,18 @@ export function RequestForm() {
                     />
                   </div>
                   <div className="feld">
-                    <label htmlFor="telefon">Telefon (optional)</label>
-                    <input id="telefon" name="telefon" type="tel" placeholder="030 000000" />
+                    <label htmlFor="phone">Telefon (optional)</label>
+                    <input id="phone" name="phone" type="tel" placeholder="030 000000" />
                   </div>
                 </div>
               </fieldset>
 
               <div className="feldreihe feldreihe--kontakt">
                 <div className="feld">
-                  <label htmlFor="mitarbeitende">Anzahl der Mitarbeiter im Unternehmen</label>
+                  <label htmlFor="employees">Anzahl der Mitarbeiter im Unternehmen</label>
                   <input
-                    id="mitarbeitende"
-                    name="mitarbeitende"
+                    id="employees"
+                    name="employees"
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"
@@ -205,7 +207,7 @@ export function RequestForm() {
                     minLength={1}
                     maxLength={6}
                     placeholder="42"
-                    aria-describedby="mitarbeitende-hinweis"
+                    aria-describedby="employees-hint"
                     value={headcountInput}
                     // Nur Ziffern: alles andere wird bei der Eingabe verworfen, damit
                     // keine Angabe wie "ca. 40" entsteht, die später geparst werden muss.
@@ -214,15 +216,15 @@ export function RequestForm() {
                     }
                     required
                   />
-                  <p className="feld__hinweis" id="mitarbeitende-hinweis">
+                  <p className="feld__hinweis" id="employees-hint">
                     Nur ganze Zahlen, {headcountLimits.min} bis {formatCount(headcountLimits.max)}.
                   </p>
                 </div>
                 <div className="feld">
-                  <label htmlFor="webseite">Website des Unternehmens (optional)</label>
+                  <label htmlFor="website">Website des Unternehmens (optional)</label>
                   <input
-                    id="webseite"
-                    name="webseite"
+                    id="website"
+                    name="website"
                     type="text"
                     inputMode="url"
                     autoComplete="url"
@@ -237,7 +239,7 @@ export function RequestForm() {
                 <div className="auswahl">
                   {interests.map((entry) => (
                     <label className="kaestchen" key={entry.value}>
-                      <input type="checkbox" name="interesse" value={entry.value} />
+                      <input type="checkbox" name="interests" value={entry.value} />
                       {entry.label}
                     </label>
                   ))}
@@ -245,16 +247,16 @@ export function RequestForm() {
               </fieldset>
 
               <div className="feld">
-                <label htmlFor="nachricht">Nachricht (optional)</label>
+                <label htmlFor="message">Nachricht (optional)</label>
                 <textarea
-                  id="nachricht"
-                  name="nachricht"
+                  id="message"
+                  name="message"
                   placeholder="Zwei Standorte, Interesse an einem Wartungsvertrag …"
                 />
               </div>
 
               <label className="kaestchen einwilligung">
-                <input type="checkbox" name="einwilligung" required />
+                <input type="checkbox" name="consent" required />
                 <span>
                   Ich habe die <a href="#datenschutz">Datenschutzhinweise</a> gelesen und bin mit der
                   Verarbeitung meiner Angaben zur Bearbeitung der Anfrage einverstanden.
@@ -263,7 +265,7 @@ export function RequestForm() {
 
               {response && !response.ok && (
                 <p className="meldung meldung--fehler" role="alert">
-                  {response.fehler}
+                  {response.error}
                 </p>
               )}
 
@@ -298,7 +300,7 @@ export function RequestForm() {
                 <span>Mindestlaufzeit</span>
                 <span>{catalog.rentalTermMonths} Monate</span>
               </div>
-              {mehrereGeraete && (
+              {multipleMachines && (
                 <p className="empfehlung__text" style={{ marginTop: 12 }}>
                   Bei dieser Größe sind in der Regel mehrere Geräte oder mehrere Standorte im
                   Spiel. Wie viele es werden, klären wir im Gespräch.

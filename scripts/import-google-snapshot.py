@@ -116,8 +116,8 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
         counts["source_rows"] = source_row_count
 
         account_by_id: dict[str, dict[str, Any]] = {}
-        # Hauptstandort je Kunde: die kleinste account_id. Bewusst nicht die
-        # erste Zeile des Snapshots, damit die Reihenfolge der Quelle egal ist.
+        # Main site per customer: the lowest account_id. Deliberately not the
+        # first row of the snapshot, so the source's order does not matter.
         haupt_by_customer: dict[str, str] = {}
         for row in rows(data, "accounts"):
             customer_id = text(row.get("customer_id"))

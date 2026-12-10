@@ -48,7 +48,7 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-# tr entfernt das CR, das Python unter Windows an die Zeile haengt.
+# tr strips the CR that Python appends to the line on Windows.
 read -r ALLOW_ID DENY_ID < <(python3 - "$ALLOW_FILE" "$DENY_FILE" <<'PY' | tr -d '\r'
 import json
 import sys
