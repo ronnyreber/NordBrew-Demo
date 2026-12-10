@@ -10,6 +10,7 @@ type NotificationRow = {
   correlation_id: string;
   fixture_user: string;
   role_key: string;
+  role_label: string | null;
   kind: string;
   title: string;
   body: string;
@@ -40,11 +41,13 @@ export async function GET() {
 
   try {
     const rows = await query<NotificationRow>(
-      `SELECT notification_id, created_at, correlation_id, fixture_user, role_key,
-              kind, title, body, entity, entity_id, read_at, metadata
-         FROM governance.notifications
-        WHERE fixture_user = $1
-        ORDER BY read_at NULLS FIRST, created_at DESC, notification_id DESC`,
+      `SELECT n.notification_id, n.created_at, n.correlation_id, n.fixture_user, n.role_key,
+              r.display_name AS role_label,
+              n.kind, n.title, n.body, n.entity, n.entity_id, n.read_at, n.metadata
+         FROM governance.notifications n
+         LEFT JOIN governance.roles r ON r.role_key = n.role_key
+        WHERE n.fixture_user = $1
+        ORDER BY n.read_at NULLS FIRST, n.created_at DESC, n.notification_id DESC`,
       [account.fixture_key],
     );
 
