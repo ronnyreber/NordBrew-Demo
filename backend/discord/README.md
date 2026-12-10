@@ -46,17 +46,17 @@ Slack-, Teams- oder Website-Adapter die Kernworkflows wiederverwenden können.
 `/nb-approve` und `/nb-reject` ändern selbst keine Daten. Der n8n-Workflow
 `backend/n8n/workflows/offer-approval.json` lädt Angebot, Revision, externe Discord-Rollen
 und Policies serverseitig. Erst bei einer erlaubten Entscheidung wird der Status im Blatt
-`Angebote` aktualisiert und ein minimiertes Audit-Ereignis geschrieben. Eine Discord-Meldung
-für die Entscheidung wird nur erzeugt, wenn die lokale Allowlist
-`NORDBREW_APPROVAL_ROLE_IDS` und `NORDBREW_APPROVAL_CHANNEL_IDS` einen passenden Eintrag enthält.
-Die Mention wird nie aus Benutzereingaben übernommen.
+`Angebote` aktualisiert und ein minimiertes Audit-Ereignis geschrieben. Im gehärteten
+Self-contained-Profil werden Discord-Ziel-IDs nicht aus `$env` gelesen: Ohne serverseitige
+Connector-Zuordnung bleibt die Entscheidung zwar prüfbar, aber jede Benachrichtigung wird
+fail-closed unterdrückt. Mentions werden nie aus Benutzereingaben übernommen.
 
 Die Public-Chat-Channel- und Rollen-IDs werden ausschließlich lokal über
 `DISCORD_PUBLIC_CHAT_CHANNEL_IDS` und `DISCORD_PUBLIC_CHAT_ROLE_IDS` gesetzt.
 
-Für persönliche `own`- und `assigned`-Scopes muss n8n die Discord-User-ID über
-`NORDBREW_OWNER_ALIAS_MAP` auf den Owner-/Techniker-Schlüssel in den Tabellen abbilden.
-Fehlt diese Zuordnung, verweigert die Wissensabfrage den persönlichen Trefferzugriff.
+Für persönliche `own`- und `assigned`-Scopes muss n8n die Discord-User-ID über eine
+serverseitige Zuordnung auf den Owner-/Techniker-Schlüssel in den Tabellen abbilden. Fehlt
+diese Zuordnung, verweigert die Wissensabfrage bzw. Sales-Aktion den persönlichen Zugriff.
 
 Die Datei `discord-role-map.example.json` enthält nur Platzhalter. Echte Discord-IDs
 und der Bot-Token bleiben vom Repository ausgeschlossen.
