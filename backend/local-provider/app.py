@@ -23,7 +23,7 @@ from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parent
@@ -45,13 +45,25 @@ DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
 DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "nordbrew_dev_only")
 
 ROLES = {"sales", "teamlead_sales", "ceo"}
-ROLE_LABELS = {"sales": "Sales", "teamlead_sales": "Team Lead Sales", "ceo": "Geschäftsführung"}
+ROLE_LABELS = {"sales": "Sales", "teamlead_sales": "Teamleitung Sales", "ceo": "Geschäftsführung"}
 DEMO_USERS = {
     "sales-01": {"fixture_key": "sales-01", "display_name": "Demo Sales", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
+    "sales-02": {"fixture_key": "sales-02", "display_name": "Demo Sales 02", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
+    "sales-03": {"fixture_key": "sales-03", "display_name": "Demo Sales 03", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
+    "sales-04": {"fixture_key": "sales-04", "display_name": "Demo Sales 04", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
+    "sales-05": {"fixture_key": "sales-05", "display_name": "Demo Sales 05", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
     "sales-lead-01": {"fixture_key": "sales-lead-01", "display_name": "Demo Teamleitung Sales", "role_key": "teamlead_sales", "role_label": "Teamleitung Sales", "department": "Sales"},
     "ceo-01": {"fixture_key": "ceo-01", "display_name": "Demo Geschäftsführung", "role_key": "ceo", "role_label": "Geschäftsführung", "department": "Management"},
 }
 SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
+NOTIFICATION_KINDS = {
+    "lead_assigned", "approval_requested", "approval_granted", "approval_revised",
+    "approval_rejected", "offer_sent", "offer_accepted", "contract_created",
+    "reminder", "escalation",
+}
+NOTIFICATION_ENTITIES = {"accounts", "pipeline", "offers", "contracts"}
+APPROVAL_CHAIN = ("sales", "teamlead_sales", "ceo")
+APPROVAL_ROLE_RANK = {role: index for index, role in enumerate(APPROVAL_CHAIN)}
 
 
 def now() -> str:
@@ -83,6 +95,23 @@ def connect_normalized_database():
             last_error = error
         time.sleep(1)
     raise RuntimeError(f"Postgres normalized schema did not become ready: {last_error}")
+
+
+def ensure_notification_schema(connection: Any) -> None:
+    """Apply the versioned notification migration to existing demo volumes.
+
+    Postgres init scripts only run on a new named volume. The local provider
+    therefore also applies this small migration at startup, keeping an
+    existing portfolio checkout self-contained and upgradeable.
+    """
+    migration = ROOT / "10-notifications.sql"
+    if not migration.is_file():
+        migration = ROOT.parent / "admin" / "db" / "10-notifications.sql"
+    if not migration.is_file():
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(migration.read_text(encoding="utf-8"))
+    connection.commit()
 
 
 def read_json(path: Path, default: Any) -> Any:
@@ -135,7 +164,7 @@ NORMALIZED_QUERIES = {
     "offers": """
         SELECT offer_id AS reference, opportunity_id, customer_id, account_id,
                title, status, revision, owner, approval_status,
-               approved_by, approved_at, approval_note, discount_percent,
+               approval_role, approved_by, approved_at, approval_note, discount_percent,
                discount_rule, document_link, pdf_link
         FROM crm.offers ORDER BY offer_id, revision
     """,
@@ -214,6 +243,348 @@ def db_rows(kind: str) -> list[dict[str, Any]]:
                 return [row[0] for row in cursor.fetchall()]
     except Exception:
         return []
+
+
+def _db_connection(dict_rows: bool = True):
+    import psycopg
+
+    if dict_rows:
+        from psycopg.rows import dict_row
+        return psycopg.connect(
+            host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+            password=DB_PASSWORD, connect_timeout=3, row_factory=dict_row,
+        )
+    return psycopg.connect(
+        host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+        password=DB_PASSWORD, connect_timeout=3,
+    )
+
+
+def approval_role_key(cursor: Any, value: Any) -> str | None:
+    """Resolve German CRM labels through the canonical governance role list."""
+    label = str(value or "").strip()
+    if not label:
+        return None
+    cursor.execute(
+        """
+        SELECT role_key FROM governance.roles
+        WHERE display_name = %s OR role_key = %s
+        LIMIT 1
+        """,
+        (label, label),
+    )
+    row = cursor.fetchone()
+    return str(row["role_key"] if isinstance(row, dict) else row[0]) if row else None
+
+
+def _recipient_union(target: dict[str, dict[str, str]], rows: list[Any]) -> None:
+    for row in rows:
+        fixture_key = str(row["fixture_key"] if isinstance(row, dict) else row[0])
+        role_key = str(row["role_key"] if isinstance(row, dict) else row[1])
+        target[fixture_key] = {"fixture_user": fixture_key, "role_key": role_key}
+
+
+def resolve_recipients(cursor: Any, recipients: dict[str, Any]) -> list[dict[str, str]]:
+    """Expand role, fixture-user and account selectors to active demo users."""
+    if not isinstance(recipients, dict):
+        raise ValueError("recipients must be an object")
+    resolved: dict[str, dict[str, str]] = {}
+
+    roles = recipients.get("roles") or []
+    if roles:
+        if not isinstance(roles, list) or any(not str(role).strip() for role in roles):
+            raise ValueError("recipients.roles must be a non-empty list of role keys")
+        cursor.execute(
+            """
+            SELECT fixture_key, role_key FROM governance.fixture_users
+            WHERE active AND role_key = ANY(%s::text[])
+            ORDER BY fixture_key
+            """,
+            ([str(role).strip() for role in roles],),
+        )
+        _recipient_union(resolved, cursor.fetchall())
+
+    fixture_users = recipients.get("fixture_users") or []
+    if fixture_users:
+        if not isinstance(fixture_users, list) or any(not str(user).strip() for user in fixture_users):
+            raise ValueError("recipients.fixture_users must be a non-empty list")
+        cursor.execute(
+            """
+            SELECT fixture_key, role_key FROM governance.fixture_users
+            WHERE active AND fixture_key = ANY(%s::text[])
+            ORDER BY fixture_key
+            """,
+            ([str(user).strip() for user in fixture_users],),
+        )
+        rows = cursor.fetchall()
+        _recipient_union(resolved, rows)
+        if len(rows) != len(set(str(user).strip() for user in fixture_users)):
+            raise ValueError("one or more fixture_users are unknown or inactive")
+
+    account_ids = recipients.get("account_ids") or []
+    if account_ids:
+        if not isinstance(account_ids, list) or any(not str(account).strip() for account in account_ids):
+            raise ValueError("recipients.account_ids must be a non-empty list")
+        requested = [str(account).strip() for account in account_ids]
+        cursor.execute(
+            """
+            SELECT a.account_id, fu.fixture_key, fu.role_key
+            FROM crm.accounts a
+            JOIN governance.fixture_user_owner_map m
+              ON m.owner_key = a.owner AND m.active
+            JOIN governance.fixture_users fu
+              ON fu.fixture_key = m.fixture_key AND fu.active
+            WHERE a.account_id = ANY(%s::text[])
+            ORDER BY a.account_id, fu.fixture_key
+            """,
+            (requested,),
+        )
+        rows = cursor.fetchall()
+        found_accounts = {str(row["account_id"] if isinstance(row, dict) else row[0]) for row in rows}
+        missing = [account for account in requested if account not in found_accounts]
+        if missing:
+            raise ValueError("owner mapping missing for account_ids: " + ", ".join(missing))
+        for row in rows:
+            fixture_key = str(row["fixture_key"] if isinstance(row, dict) else row[1])
+            role_key = str(row["role_key"] if isinstance(row, dict) else row[2])
+            resolved[fixture_key] = {"fixture_user": fixture_key, "role_key": role_key}
+
+    if not resolved:
+        raise ValueError("at least one recipient selector is required")
+    return sorted(resolved.values(), key=lambda row: row["fixture_user"])
+
+
+def _selector_to_recipients(kind: str, key: str) -> dict[str, list[str]]:
+    if kind == "role":
+        return {"roles": [key]}
+    if kind == "fixture_user":
+        return {"fixture_users": [key]}
+    if kind == "account_owner":
+        return {"account_ids": [key]}
+    raise ValueError(f"unknown recipient_kind: {kind}")
+
+
+def _approval_due_stages(cursor: Any, due: dict[str, Any], approval_role: Any) -> list[dict[str, Any]]:
+    role_key = approval_role_key(cursor, approval_role)
+    if not role_key or role_key not in APPROVAL_ROLE_RANK:
+        raise ValueError(f"unknown approval_role: {approval_role}")
+    raw_hours = due.get("after_hours", [24, 48, 72])
+    if not isinstance(raw_hours, list) or not raw_hours:
+        raise ValueError("due.after_hours must be a non-empty list")
+    start = APPROVAL_ROLE_RANK[role_key]
+    chain = APPROVAL_CHAIN[start:]
+    return [
+        {"stage": index + 1, "after_hours": raw_hours[index], "recipient_kind": "role", "recipient_key": role}
+        for index, role in enumerate(chain)
+        if index < len(raw_hours)
+    ]
+
+
+def _generic_due_stages(due: dict[str, Any]) -> list[dict[str, Any]]:
+    stages = due.get("stages")
+    if not isinstance(stages, list) or not stages:
+        raise ValueError("due.stages must be a non-empty list")
+    result = []
+    for index, stage in enumerate(stages, start=1):
+        if not isinstance(stage, dict):
+            raise ValueError("each due stage must be an object")
+        recipient = stage.get("recipient") or {}
+        selectors = [
+            ("role", recipient.get("roles") or []),
+            ("fixture_user", recipient.get("fixture_users") or []),
+            ("account_owner", recipient.get("account_ids") or []),
+        ]
+        selected = [(kind, values) for kind, values in selectors if values]
+        if len(selected) != 1 or len(selected[0][1]) != 1:
+            raise ValueError("each due stage needs exactly one recipient selector")
+        try:
+            after_hours = float(stage["after_hours"])
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("each due stage needs numeric after_hours")
+        if after_hours < 0:
+            raise ValueError("after_hours must not be negative")
+        result.append({
+            "stage": index,
+            "after_hours": after_hours,
+            "recipient_kind": selected[0][0],
+            "recipient_key": str(selected[0][1][0]).strip(),
+        })
+    return result
+
+
+def insert_notification(cursor: Any, *, correlation_id: str, event_key: str,
+                        recipient: dict[str, str], kind: str, title: str, body: str,
+                        entity: str, entity_id: str, metadata: dict[str, Any]) -> int:
+    cursor.execute(
+        """
+        INSERT INTO governance.notifications
+            (correlation_id, event_key, fixture_user, role_key, kind, title, body,
+             entity, entity_id, metadata)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+        ON CONFLICT (event_key, fixture_user) DO NOTHING
+        RETURNING notification_id
+        """,
+        (correlation_id, event_key, recipient["fixture_user"], recipient["role_key"],
+         kind, title, body, entity, entity_id, json.dumps(metadata, ensure_ascii=False)),
+    )
+    row = cursor.fetchone()
+    if row:
+        return int(row["notification_id"] if isinstance(row, dict) else row[0])
+    cursor.execute(
+        """SELECT notification_id FROM governance.notifications
+           WHERE event_key = %s AND fixture_user = %s""",
+        (event_key, recipient["fixture_user"]),
+    )
+    row = cursor.fetchone()
+    return int(row["notification_id"] if isinstance(row, dict) else row[0])
+
+
+def create_notification_event(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Create a deduplicated event and optional role-derived due stages."""
+    event_key = str(body.get("event_key") or "").strip()
+    kind = str(body.get("kind") or "").strip()
+    title = str(body.get("title") or "").strip()
+    message = str(body.get("body") or "").strip()
+    entity = str(body.get("entity") or "").strip()
+    entity_id = str(body.get("entity_id") or "").strip()
+    correlation_id = str(body.get("correlation_id") or "").strip()
+    try:
+        uuid.UUID(correlation_id)
+    except (ValueError, AttributeError):
+        return 422, {"status": "invalid", "reason": "correlation_id must be a UUID"}
+    if not event_key or not title or not message or kind not in NOTIFICATION_KINDS:
+        return 422, {"status": "invalid", "reason": "event_key, kind, title and body are required"}
+    if entity not in NOTIFICATION_ENTITIES or not entity_id:
+        return 422, {"status": "invalid", "reason": "entity and entity_id are required"}
+
+    try:
+        with _db_connection() as connection:
+            with connection.cursor() as cursor:
+                recipients = resolve_recipients(cursor, body.get("recipients") or {})
+                notification_ids = [insert_notification(
+                    cursor, correlation_id=correlation_id, event_key=event_key,
+                    recipient=recipient, kind=kind, title=title, body=message,
+                    entity=entity, entity_id=entity_id, metadata=body.get("metadata") or {},
+                ) for recipient in recipients]
+                due_ids: list[int] = []
+                due = body.get("due")
+                if due is not None:
+                    if not isinstance(due, dict) or not due.get("kind"):
+                        raise ValueError("due.kind is required")
+                    if due["kind"] == "approval_pending":
+                        stages = _approval_due_stages(cursor, due, due.get("approval_role"))
+                    else:
+                        stages = _generic_due_stages(due)
+                    current = datetime.now(timezone.utc)
+                    for stage in stages:
+                        due_at = current + timedelta(hours=float(stage["after_hours"]))
+                        cursor.execute(
+                            """
+                            INSERT INTO governance.due_items
+                                (due_at, entity, entity_id, kind, stage,
+                                 recipient_kind, recipient_key, correlation_id, metadata)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                            ON CONFLICT DO NOTHING
+                            RETURNING due_id
+                            """,
+                            (due_at, entity, entity_id, due["kind"], stage["stage"],
+                             stage["recipient_kind"], stage["recipient_key"], correlation_id,
+                             json.dumps({"event_key": event_key, "title": title, "body": message,
+                                         "metadata": body.get("metadata") or {}}, ensure_ascii=False)),
+                        )
+                        row = cursor.fetchone()
+                        if row:
+                            due_ids.append(int(row["due_id"] if isinstance(row, dict) else row[0]))
+            connection.commit()
+        return 201, {"status": "created", "idempotent": False,
+                     "notification_ids": notification_ids, "due_ids": due_ids,
+                     "event_key": event_key, "updated_at": now()}
+    except ValueError as error:
+        return 422, {"status": "invalid", "reason": str(error)}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
+def process_due_items(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    try:
+        limit = max(1, min(int(body.get("limit") or 100), 500))
+    except (TypeError, ValueError):
+        return 422, {"status": "invalid", "reason": "limit must be an integer"}
+    processed: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    try:
+        with _db_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT due_id, entity, entity_id, kind, stage, recipient_kind,
+                           recipient_key, correlation_id, metadata
+                    FROM governance.due_items
+                    WHERE due_at <= now() AND fired_at IS NULL AND resolved_at IS NULL
+                    ORDER BY due_at, due_id
+                    FOR UPDATE SKIP LOCKED LIMIT %s
+                    """,
+                    (limit,),
+                )
+                due_rows = cursor.fetchall()
+                for due in due_rows:
+                    due_id = int(due["due_id"])
+                    try:
+                        recipients = resolve_recipients(cursor, _selector_to_recipients(
+                            due["recipient_kind"], due["recipient_key"]
+                        ))
+                        metadata = due.get("metadata") or {}
+                        source = metadata.get("metadata") or {}
+                        event_key = f"due:{due_id}"
+                        title = metadata.get("title") or ("Erinnerung" if due["stage"] == 1 else "Eskalation")
+                        message = metadata.get("body") or "Ein Vorgang wartet auf Bearbeitung."
+                        kind = "reminder" if due["stage"] == 1 else "escalation"
+                        ids = [insert_notification(
+                            cursor, correlation_id=str(due["correlation_id"]), event_key=event_key,
+                            recipient=recipient, kind=kind, title=title, body=message,
+                            entity=due["entity"], entity_id=due["entity_id"],
+                            metadata={"due_id": due_id, "stage": due["stage"], **source},
+                        ) for recipient in recipients]
+                        cursor.execute(
+                            "UPDATE governance.due_items SET fired_at = now() WHERE due_id = %s",
+                            (due_id,),
+                        )
+                        processed.append({"due_id": due_id, "notification_ids": ids, "stage": due["stage"]})
+                    except (ValueError, KeyError) as error:
+                        errors.append({"due_id": due_id, "reason": str(error)})
+            connection.commit()
+        return 200, {"status": "processed", "processed": processed, "errors": errors,
+                     "updated_at": now()}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
+def resolve_due_items(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    entity = str(body.get("entity") or "").strip()
+    entity_id = str(body.get("entity_id") or "").strip()
+    kind = str(body.get("kind") or "").strip()
+    if entity not in NOTIFICATION_ENTITIES or not entity_id or not kind:
+        return 422, {"status": "invalid", "reason": "entity, entity_id and kind are required"}
+    try:
+        with _db_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE governance.due_items
+                    SET resolved_at = COALESCE(resolved_at, now()),
+                        resolved_reason = COALESCE(%s, resolved_reason)
+                    WHERE entity = %s AND entity_id = %s AND kind = %s
+                      AND resolved_at IS NULL
+                    RETURNING due_id
+                    """,
+                    (str(body.get("reason") or "") or None, entity, entity_id, kind),
+                )
+                due_ids = [int(row["due_id"] if isinstance(row, dict) else row[0]) for row in cursor.fetchall()]
+            connection.commit()
+        return 200, {"status": "resolved", "entity": entity, "entity_id": entity_id,
+                     "kind": kind, "due_ids": due_ids, "updated_at": now()}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
 def catalog_rows() -> list[dict[str, Any]]:
@@ -312,18 +683,23 @@ def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dic
                 """
                 INSERT INTO crm.offers
                     (offer_id, revision, opportunity_id, customer_id, account_id, title,
-                     status, owner, pdf_link, approval_status)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     status, owner, pdf_link, approval_status, approval_role,
+                     discount_percent, discount_rule)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (offer_id, revision) DO UPDATE SET
                     opportunity_id = EXCLUDED.opportunity_id, customer_id = EXCLUDED.customer_id,
                     account_id = EXCLUDED.account_id, title = EXCLUDED.title,
                     status = EXCLUDED.status, owner = EXCLUDED.owner,
                     pdf_link = EXCLUDED.pdf_link, approval_status = EXCLUDED.approval_status,
+                    approval_role = EXCLUDED.approval_role,
+                    discount_percent = EXCLUDED.discount_percent,
+                    discount_rule = EXCLUDED.discount_rule,
                     updated_at = now()
                 """,
                 (offer_id, revision, row.get("opportunity_id"), row.get("customer_id"),
                  row.get("account_id"), row.get("title") or offer_id, row.get("status") or "Entwurf",
-                 row.get("owner"), row.get("pdf_link"), row.get("approval_status")),
+                 row.get("owner"), row.get("pdf_link"), row.get("approval_status"),
+                 row.get("approval_role"), row.get("discount_percent"), row.get("discount_rule")),
             )
 
         for row in records.get("contracts", []):
@@ -723,6 +1099,58 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
+def claim_approval_action(cursor: Any, *, action_key: str, entity_id: str,
+                          revision: int, resource: str, decision: str,
+                          fixture_user: str) -> tuple[str, dict[str, Any] | None]:
+    cursor.execute(
+        """
+        INSERT INTO governance.approval_actions
+            (action_key, entity, entity_id, revision, resource, decision, fixture_user, status)
+        VALUES (%s, 'offers', %s, %s, %s, %s, %s, 'processing')
+        ON CONFLICT (action_key) DO NOTHING
+        RETURNING action_key
+        """,
+        (action_key, entity_id, revision, resource, decision, fixture_user),
+    )
+    inserted = cursor.fetchone()
+    if inserted:
+        return "claimed", None
+    cursor.execute(
+        "SELECT status, result FROM governance.approval_actions WHERE action_key = %s",
+        (action_key,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return "claimed", None
+    status = row["status"] if isinstance(row, dict) else row[0]
+    result = row["result"] if isinstance(row, dict) else row[1]
+    return ("completed" if status == "completed" else "processing"), result or {}
+
+
+def complete_approval_action(cursor: Any, action_key: str, result: dict[str, Any]) -> None:
+    cursor.execute(
+        """
+        UPDATE governance.approval_actions
+        SET status = 'completed', result = %s::jsonb, completed_at = now()
+        WHERE action_key = %s
+        """,
+        (json.dumps(result, ensure_ascii=False), action_key),
+    )
+
+
+def emit_event_after_commit(event: dict[str, Any]) -> dict[str, Any] | None:
+    """Best-effort event emission after a business commit.
+
+    The event key makes a retry safe. A failed event must not roll back the
+    already committed CRM state; the caller exposes the failure for workflow
+    escalation and can retry the same event later.
+    """
+    status, result = create_notification_event(event)
+    if status >= 400:
+        return {"status": "failed", "http_status": status, "reason": result.get("reason")}
+    return result
+
+
 def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Apply local revise/approve/reject actions with deterministic role checks."""
     principal = body.get("principal") or {}
@@ -771,15 +1199,23 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     needs_approval = discount >= 5
                     status = "Freigabe ausstehend" if needs_approval else "Entwurf"
                     approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
+                    approval_role = str(body.get("approval_role") or offer.get("approval_role") or "").strip() or None
+                    if needs_approval and not approval_role:
+                        approval_role = "Teamleitung Sales"
+                    event_role = approval_role_key(cursor, approval_role) if needs_approval else None
+                    if needs_approval and not event_role:
+                        return 409, {"status": "blocked", "reason": f"Die approval_role ist unbekannt: {approval_role}"}
                     cursor.execute(
                         """
                         INSERT INTO crm.offers
                             (offer_id, revision, opportunity_id, customer_id, account_id, title,
-                             status, approval_status, owner, discount_percent, document_link, pdf_link)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                             status, approval_status, approval_role, owner, discount_percent,
+                             document_link, pdf_link)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
                         (offer_id, next_revision, offer.get("opportunity_id"), offer.get("customer_id"),
                          offer.get("account_id"), offer.get("title"), status, approval_status,
+                         approval_role,
                          offer.get("owner") or fixture_user, discount,
                          f"/v1/documents/{offer_id}-r{next_revision}.docx",
                          f"/v1/documents/{offer_id}-r{next_revision}.pdf"),
@@ -790,17 +1226,54 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         "text": f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
                     })
                     connection.commit()
-                    return 201, {"status": "revised", "offer_id": offer_id, "revision": next_revision,
-                                  "approval_status": approval_status, "discount_percent": discount,
-                                  "files": rendered["files"], "updated_at": now()}
+                    result = {"status": "revised", "offer_id": offer_id, "revision": next_revision,
+                              "approval_status": approval_status, "approval_role": approval_role,
+                              "discount_percent": discount, "files": rendered["files"], "updated_at": now()}
+                    if needs_approval:
+                        result["notification"] = emit_event_after_commit({
+                            "correlation_id": str(uuid.uuid4()),
+                            "event_key": f"offer:{offer_id}:revision:{next_revision}:approval_requested",
+                            "kind": "approval_requested",
+                            "title": f"Freigabe für {offer_id} Revision {next_revision} angefordert",
+                            "body": f"Rabatt {discount:g}% wartet auf die Freigabe durch {approval_role}.",
+                            "entity": "offers", "entity_id": offer_id,
+                            "recipients": {"roles": [event_role]},
+                            "due": {"kind": "approval_pending", "approval_role": approval_role,
+                                    "after_hours": [24, 48, 72]},
+                            "metadata": {"revision": next_revision, "approval_role": approval_role},
+                        })
+                    return 201, result
 
                 if operation in {"approve", "reject"}:
                     pending = approval in {"ausstehend", "freigabe_ausstehend", "pending"}
+                    terminal_approval = approval in {"freigegeben", "approved", "abgelehnt", "rejected"}
+                    if terminal_approval and ((operation == "approve" and approval in {"freigegeben", "approved"})
+                                               or (operation == "reject" and approval in {"abgelehnt", "rejected"})):
+                        return 200, {"status": "already_applied", "idempotent": True,
+                                     "offer_id": offer_id, "revision": revision,
+                                     "approval_status": approval}
+                    required_role = approval_role_key(cursor, offer.get("approval_role")) if pending else None
+                    if pending and not required_role:
+                        return 409, {"status": "blocked", "reason": "Die approval_role ist unbekannt oder fehlt."}
                     if pending and role not in {"teamlead_sales", "ceo"}:
                         return 403, {"status": "denied", "reason": "Rabattfreigaben dürfen nur Teamleitung Sales oder Geschäftsführung entscheiden."}
+                    if pending and APPROVAL_ROLE_RANK.get(role, -1) < APPROVAL_ROLE_RANK.get(required_role, 99):
+                        return 403, {"status": "denied", "reason": f"Diese Freigabe ist der Rolle {required_role} zugewiesen."}
                     if not pending and role == "sales" and str(offer.get("owner") or "") != fixture_user:
                         return 403, {"status": "denied", "reason": "Sales darf nur eigene Angebote freigeben."}
                     approved = operation == "approve"
+                    resource = "discounts" if pending else "offer_dispatch"
+                    action_key = str(body.get("action_key") or f"offer:{offer_id}:revision:{revision}:{resource}:{operation}").strip()
+                    action_state, prior_result = claim_approval_action(
+                        cursor, action_key=action_key, entity_id=offer_id, revision=revision,
+                        resource=resource, decision=operation, fixture_user=fixture_user,
+                    )
+                    if action_state == "completed":
+                        connection.commit()
+                        return 200, {**(prior_result or {}), "idempotent": True, "action_key": action_key}
+                    if action_state == "processing":
+                        connection.rollback()
+                        return 409, {"status": "already_processing", "action_key": action_key}
                     next_status = "Freigegeben" if approved else "Abgelehnt"
                     next_approval = "freigegeben" if approved else "abgelehnt"
                     cursor.execute(
@@ -815,10 +1288,23 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                          None if approved else str(body.get("reason") or "Keine Begründung angegeben."),
                          offer_id, revision),
                     )
+                    result = {"status": "approved" if approved else "rejected", "offer_id": offer_id,
+                              "revision": revision, "approval_status": next_approval,
+                              "decided_by": fixture_user, "action_key": action_key, "updated_at": now()}
+                    complete_approval_action(cursor, action_key, result)
                     connection.commit()
-                    return 200, {"status": "approved" if approved else "rejected", "offer_id": offer_id,
-                                  "revision": revision, "approval_status": next_approval,
-                                  "decided_by": fixture_user, "updated_at": now()}
+                    result["notification"] = emit_event_after_commit({
+                        "correlation_id": str(uuid.uuid4()),
+                        "event_key": f"offer:{offer_id}:revision:{revision}:approval_{'granted' if approved else 'rejected'}",
+                        "kind": "approval_granted" if approved else "approval_rejected",
+                        "title": f"{offer_id} Revision {revision}: {next_status}",
+                        "body": f"Die Freigabe wurde durch {fixture_user} entschieden.",
+                        "entity": "offers", "entity_id": offer_id,
+                        "recipients": {"account_ids": [str(offer.get("account_id") or "")]}
+                        if offer.get("account_id") else {"roles": ["sales"]},
+                        "metadata": {"revision": revision, "action_key": action_key},
+                    })
+                    return 200, result
     except Exception as error:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
@@ -1145,7 +1631,7 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 positions = lead_positions(cursor, opportunity_id, interests, headcount)
             connection.commit()
 
-        return 201, {
+        result = {
             "status": "created",
             "account_id": account_id,
             "customer_id": customer_id,
@@ -1158,6 +1644,17 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             "positions": positions,
             "updated_at": now(),
         }
+        result["notification"] = emit_event_after_commit({
+            "correlation_id": str(uuid.uuid4()),
+            "event_key": f"lead:{opportunity_id}:assigned",
+            "kind": "lead_assigned",
+            "title": f"Lead {opportunity_id} zugewiesen",
+            "body": f"Die Opportunity {opportunity_id} wurde dem zuständigen Sales-Account zugewiesen.",
+            "entity": "pipeline", "entity_id": opportunity_id,
+            "recipients": {"account_ids": [account_id]},
+            "metadata": {"account_id": account_id, "customer_id": customer_id, "owner": owner},
+        })
+        return 201, result
     except Exception as error:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
@@ -1259,13 +1756,51 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self) -> None:
-        if self.path == "/health":
+        path = urlsplit(self.path).path
+        query = parse_qs(urlsplit(self.path).query)
+        if path == "/health":
             self.send_json(200, {"ok": True, "service": "local-provider", "mode": "deterministic"})
-        elif self.path == "/v1/catalog":
+        elif path == "/v1/catalog":
             self.send_json(200, {"ok": True, "records": catalog_rows(), "updated_at": now()})
-        elif self.path == "/v1/demo/users":
+        elif path == "/v1/demo/users":
             self.send_json(200, {"ok": True, "users": list(DEMO_USERS.values())})
-        elif self.path == "/v1/mail/drafts":
+        elif path == "/v1/notifications":
+            fixture_user = str((query.get("fixture_user") or [""])[0]).strip()
+            if not fixture_user:
+                self.send_json(422, {"status": "invalid", "reason": "fixture_user is required"})
+                return
+            try:
+                with _db_connection() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            """
+                            SELECT notification_id, created_at, event_key, role_key, kind, title,
+                                   body, entity, entity_id, read_at, metadata
+                            FROM governance.notifications
+                            WHERE fixture_user = %s
+                            ORDER BY read_at NULLS FIRST, created_at DESC, notification_id DESC
+                            """,
+                            (fixture_user,),
+                        )
+                        rows = [
+                            {
+                                key: value.isoformat() if hasattr(value, "isoformat") else value
+                                for key, value in dict(row).items()
+                            }
+                            for row in cursor.fetchall()
+                        ]
+                        cursor.execute(
+                            "SELECT count(*) AS unread_count FROM governance.notifications "
+                            "WHERE fixture_user = %s AND read_at IS NULL",
+                            (fixture_user,),
+                        )
+                        unread = cursor.fetchone()["unread_count"]
+                self.send_json(200, {"ok": True, "fixture_user": fixture_user,
+                                     "unread_count": int(unread), "notifications": rows,
+                                     "updated_at": now()})
+            except Exception as error:
+                self.send_json(503, {"status": "connector_unavailable", "reason": str(error)})
+        elif path == "/v1/mail/drafts":
             MAIL_DIR.mkdir(parents=True, exist_ok=True)
             self.send_json(200, {"ok": True, "drafts": sorted(p.name for p in MAIL_DIR.glob("*.eml"))})
         elif self.path.startswith("/v1/documents/"):
@@ -1309,6 +1844,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, handle_document(body))
         elif self.path == "/v1/mail/drafts":
             self.send_json(201, handle_draft(body))
+        elif self.path == "/v1/notifications":
+            status, result = create_notification_event(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/due-items/process":
+            status, result = process_due_items(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/due-items/resolve":
+            status, result = resolve_due_items(body)
+            self.send_json(status, result)
         else:
             self.send_json(404, {"error": "not_found"})
 
@@ -1345,6 +1889,7 @@ if __name__ == "__main__":
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
         with connect_normalized_database() as connection:
+            ensure_notification_schema(connection)
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
                 bootstrap_repo_snapshot(connection)

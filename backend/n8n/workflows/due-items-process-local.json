@@ -1,0 +1,39 @@
+{
+  "id": "nordbrew-due-items-process-local-v1",
+  "name": "NordBrew · Local Due Items v1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "timezone": "Europe/Berlin"
+  },
+  "nodes": [
+    {
+      "parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 5}]}},
+      "id": "due-schedule",
+      "name": "Due Items Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-260, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://local-provider:8090/v1/due-items/process",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ limit: 100 }) }}",
+        "options": {"timeout": 15000, "response": {"response": {"neverError": true}}}
+      },
+      "id": "process-due-items",
+      "name": "Process Due Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 0]
+    }
+  ],
+  "connections": {
+    "Due Items Schedule": {"main": [[{"node": "Process Due Items", "type": "main", "index": 0}]]}
+  }
+}

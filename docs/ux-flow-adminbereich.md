@@ -205,3 +205,31 @@ Die sechs Fragen, die der Plan offen gelassen hatte, sind mit Ronny geklärt. Di
 
 - Die acht Workflows, die noch an Google hängen. Sie sind Punkt 7 des Tagesplans und Vorbedingung für den Vorlagen-Editor.
 - Das Entfernen privater Identifier und das Public-Schalten. Punkt 4 des Tagesplans, zuletzt.
+
+## Vertragsstand v1.1 — umgesetzt auf `feature/notifications-contract`
+
+Der ursprüngliche Entwurf oben ist als Entscheidungsprotokoll erhalten. Für die
+Implementierung gilt dieser korrigierte Vertrag:
+
+- Provider-Routen sind versioniert: `/v1/notifications`, `/v1/due-items/process`
+  und `/v1/due-items/resolve`.
+- Notifications tragen einen stabilen `event_key`; die Eindeutigkeit ist
+  `(event_key, fixture_user)`. `role_key` bleibt der Snapshot zum Zeitpunkt der
+  Erzeugung. `approval_rejected` ist ein gültiger Notification-Typ.
+- Due Items speichern `recipient_kind`/`recipient_key` und `fired_at`. Dadurch
+  wird die heutige Rolle beim Auslösen aufgelöst und eine fällige, noch offene
+  Stufe nicht bei jedem Scheduler-Lauf erneut gemeldet.
+- `approval_role` bleibt als deutsches CRM-Label erhalten und wird über
+  `governance.roles.display_name` in einen Rollenschlüssel aufgelöst. Die
+  Eskalation beginnt bei dieser Rolle und geht nur nach oben: `sales` →
+  `teamlead_sales` → `ceo`.
+- Die fünf CRM-Owner werden über
+  `governance.fixture_user_owner_map` auf `sales-01` bis `sales-05` verteilt.
+- Freigabeentscheidungen erhalten zusätzlich einen stabilen `action_key`.
+  Wiederholungen überspringen den Geschäftsentscheid und den Drive-Anhang;
+  Notifications dürfen unabhängig davon mit demselben `event_key` wiederholt
+  werden.
+- Mailpit bleibt der E-Mail-Test-Sink und ist kein Notification-Provider.
+
+Die Website-Routen und Inbox bleiben Ronny zugeordnet; dieser Branch enthält
+deren Backend-Vertrag, aber keine UI-Doppelimplementierung.
