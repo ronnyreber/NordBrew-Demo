@@ -12,6 +12,25 @@ import { DEFAULT_SIZE, SIZES } from "./paging";
  */
 
 
+/**
+ * Lists that exist without being writable.
+ *
+ * `entities` is the whitelist of the write endpoint. Offers carry the
+ * composite key (offer_id, revision), so a WHERE on offer_id alone would
+ * hit every revision of an offer and quietly destroy the approval history.
+ * Approvals are offers in one state, not a table of their own. Both are
+ * therefore listed here and not registered as entities.
+ */
+export type ListOnlyKey = "offers" | "approvals" | "contacts";
+
+export type ListKey = EntityKey | ListOnlyKey;
+
+const LIST_ONLY: readonly ListOnlyKey[] = ["offers", "approvals", "contacts"];
+
+export function isListOnlyKey(value: string): value is ListOnlyKey {
+  return (LIST_ONLY as readonly string[]).includes(value);
+}
+
 export type Direction = "asc" | "desc";
 
 export type ListQuery = {
@@ -48,6 +67,13 @@ type ListSpec = {
   search: string[];
   /** Appended to every order, so equal values keep a stable order. */
   tiebreak: string;
+  /** The column that identifies a row; the detail link uses it. */
+  rowKey: string;
+  /**
+   * A fixed condition of the list itself, never a value from the request.
+   * It is combined with the search term, not replaced by it.
+   */
+  where?: string;
 };
 
 export type AccountRow = {
@@ -95,7 +121,50 @@ export type ProductRow = {
   active: boolean;
 };
 
-const specs: Record<EntityKey, ListSpec> = {
+export type OfferRow = {
+  offer_id: string;
+  revision: number;
+  company: string | null;
+  title: string | null;
+  status: string;
+  approval_status: string | null;
+  net_total: string | null;
+  discount_percent: string | null;
+  valid_until: string | null;
+  owner: string | null;
+};
+
+export type ApprovalRow = {
+  offer_id: string;
+  revision: number;
+  company: string | null;
+  approval_role: string | null;
+  discount_percent: string | null;
+  max_discount_percent: string | null;
+  net_total: string | null;
+  created_on: string | null;
+  owner: string | null;
+};
+
+export type ContactRow = {
+  contact_id: string;
+  company: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  role_title: string | null;
+  is_primary: boolean | null;
+};
+
+// Only the newest revision of an offer belongs in a list. Without this the
+// same offer appears once per revision and offer_id stops identifying a row.
+const LATEST_OFFERS =
+  "(SELECT DISTINCT ON (src.offer_id) src.* FROM crm.offers src" +
+  " ORDER BY src.offer_id, src.revision DESC) o" +
+  " LEFT JOIN crm.accounts a ON a.account_id = o.account_id";
+
+const specs: Record<ListKey, ListSpec> = {
   accounts: {
     select: "a.account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
     from: "crm.accounts a",
@@ -112,6 +181,7 @@ const specs: Record<EntityKey, ListSpec> = {
     defaultDir: "asc",
     search: ["a.account_id", "a.customer_id", "a.company", "a.city", "a.status", "a.owner"],
     tiebreak: "a.account_id",
+    rowKey: "account_id",
   },
   pipeline: {
     select:
@@ -131,6 +201,7 @@ const specs: Record<EntityKey, ListSpec> = {
     defaultDir: "asc",
     search: ["o.opportunity_id", "o.title", "a.company", "o.phase", "o.owner"],
     tiebreak: "o.opportunity_id",
+    rowKey: "opportunity_id",
   },
   contracts: {
     select:
@@ -151,6 +222,7 @@ const specs: Record<EntityKey, ListSpec> = {
     defaultDir: "desc",
     search: ["c.contract_id", "a.company", "c.contract_type", "c.status", "c.owner"],
     tiebreak: "c.contract_id",
+    rowKey: "contract_id",
   },
   products: {
     select:
@@ -170,26 +242,103 @@ const specs: Record<EntityKey, ListSpec> = {
     defaultDir: "asc",
     search: ["p.product_id", "p.name", "p.category", "p.unit"],
     tiebreak: "p.product_id",
+    rowKey: "product_id",
+  },
+  offers: {
+    select:
+      "o.offer_id, o.revision, a.company, o.title, o.status, o.approval_status," +
+      " o.net_total, o.discount_percent, o.valid_until, o.owner",
+    from: LATEST_OFFERS,
+    sort: {
+      offer_id: "o.offer_id",
+      revision: "o.revision",
+      company: "a.company",
+      title: "o.title",
+      status: "o.status",
+      approval_status: "o.approval_status",
+      net_total: "o.net_total",
+      discount_percent: "o.discount_percent",
+      valid_until: "o.valid_until",
+      owner: "o.owner",
+    },
+    defaultSort: "offer_id",
+    defaultDir: "desc",
+    search: ["o.offer_id", "a.company", "o.title", "o.status", "o.approval_status", "o.owner"],
+    tiebreak: "o.offer_id",
+    rowKey: "offer_id",
+  },
+  approvals: {
+    select:
+      "o.offer_id, o.revision, a.company, o.approval_role, o.discount_percent," +
+      " o.max_discount_percent, o.net_total, o.created_on, o.owner",
+    from: LATEST_OFFERS,
+    sort: {
+      offer_id: "o.offer_id",
+      revision: "o.revision",
+      company: "a.company",
+      approval_role: "o.approval_role",
+      discount_percent: "o.discount_percent",
+      net_total: "o.net_total",
+      created_on: "o.created_on",
+      owner: "o.owner",
+    },
+    defaultSort: "created_on",
+    defaultDir: "asc",
+    search: ["o.offer_id", "a.company", "o.approval_role", "o.owner"],
+    tiebreak: "o.offer_id",
+    rowKey: "offer_id",
+    // The German value list of crm.offers.approval_status; it is customer
+    // data and stays German (constitutions 8.1).
+    where: "o.approval_status = 'ausstehend'",
+  },
+  contacts: {
+    select:
+      "k.contact_id, a.company, k.first_name, k.last_name, k.email, k.phone," +
+      " k.role_title, k.is_primary",
+    from: "crm.contacts k LEFT JOIN crm.accounts a ON a.account_id = k.account_id",
+    sort: {
+      contact_id: "k.contact_id",
+      company: "a.company",
+      last_name: "k.last_name",
+      first_name: "k.first_name",
+      email: "k.email",
+      role_title: "k.role_title",
+      is_primary: "k.is_primary",
+    },
+    defaultSort: "last_name",
+    defaultDir: "asc",
+    search: ["k.contact_id", "a.company", "k.first_name", "k.last_name", "k.email", "k.role_title"],
+    tiebreak: "k.contact_id",
+    rowKey: "contact_id",
   },
 };
 
-export function sortableKeys(entity: EntityKey): string[] {
+export function sortableKeys(entity: ListKey): string[] {
   return Object.keys(specs[entity].sort);
 }
 
+/** The column that identifies a row of this list. */
+export function rowKeyOf(entity: ListKey): string {
+  return specs[entity].rowKey;
+}
+
 async function list<T extends Record<string, unknown>>(
-  entity: EntityKey,
+  entity: ListKey,
   request: ListQuery,
 ): Promise<ListResult<T>> {
   const spec = specs[entity];
 
   const term = request.q?.trim() ?? "";
   const parameters: unknown[] = [];
-  let where = "";
+  // The list condition and the search term are joined with AND, so a search
+  // inside the approvals list cannot reach a row of another state.
+  const conditions: string[] = [];
+  if (spec.where) conditions.push(`(${spec.where})`);
   if (term !== "") {
     parameters.push(`%${term}%`);
-    where = `WHERE (${spec.search.map((column) => `${column} ILIKE $1`).join(" OR ")})`;
+    conditions.push(`(${spec.search.map((column) => `${column} ILIKE $1`).join(" OR ")})`);
   }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // An unknown key silently falls back, so a hand-written URL cannot reach a
   // column that is not listed above.
@@ -234,4 +383,17 @@ export function listContracts(request: ListQuery = {}) {
 
 export function listProducts(request: ListQuery = {}) {
   return list<ProductRow>("products", request);
+}
+
+export function listOffers(request: ListQuery = {}) {
+  return list<OfferRow>("offers", request);
+}
+
+/** Offers waiting for a decision, newest revision only. */
+export function listApprovals(request: ListQuery = {}) {
+  return list<ApprovalRow>("approvals", request);
+}
+
+export function listContacts(request: ListQuery = {}) {
+  return list<ContactRow>("contacts", request);
 }

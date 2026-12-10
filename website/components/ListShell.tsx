@@ -1,9 +1,9 @@
 import { ListTable, type Column, type Row } from "./ListTable";
-import { entities, type EntityKey } from "@/lib/entities";
-import { sortableKeys, type Direction } from "@/lib/crm";
+import { entities, isEntityKey } from "@/lib/entities";
+import { rowKeyOf, sortableKeys, type Direction, type ListKey } from "@/lib/crm";
 
 type Props = {
-  entityKey: EntityKey;
+  entityKey: ListKey;
   title: string;
   description: string;
   columns: Column[];
@@ -55,7 +55,8 @@ export function ListShell({
         ) : (
           <ListTable
             entityKey={entityKey}
-            entity={entities[entityKey]}
+            entity={isEntityKey(entityKey) ? entities[entityKey] : null}
+            rowKey={rowKeyOf(entityKey)}
             columns={columns}
             rows={rows}
             total={total}

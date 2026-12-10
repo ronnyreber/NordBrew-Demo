@@ -6,7 +6,10 @@ const entries = [
   { href: "/home", label: "Start" },
   { href: "/accounts", label: "Kunden" },
   { href: "/pipeline", label: "Pipeline" },
+  { href: "/offers", label: "Angebote" },
+  { href: "/approvals", label: "Freigaben" },
   { href: "/contracts", label: "Verträge" },
+  { href: "/contacts", label: "Kontakte" },
   { href: "/products", label: "Katalog" },
 ];
 
