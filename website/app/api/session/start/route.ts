@@ -13,7 +13,13 @@ const DEFAULT_ACCOUNT = process.env.NORDBREW_DEFAULT_ACCOUNT ?? "admin-01";
  */
 export async function GET(request: Request) {
   const account = await findAccount(DEFAULT_ACCOUNT).catch(() => null);
-  const target = new URL(account ? "/home" : "/?anmeldung=fehlgeschlagen", request.url);
+  // The container's internal URL can differ from the browser-facing port
+  // (the local demo maps container port 3000 to host port 3100). Keep the
+  // redirect on the configured public origin instead of sending the browser
+  // to another local application that happens to own port 3000.
+  const configuredOrigin = process.env.NORDBREW_PUBLIC_ORIGIN?.replace(/\/$/, "");
+  const origin = configuredOrigin || new URL(request.url).origin;
+  const target = new URL(account ? "/home" : "/?anmeldung=fehlgeschlagen", origin);
   const response = NextResponse.redirect(target);
   if (account) {
     response.cookies.set(SESSION_COOKIE, account.fixture_key, {

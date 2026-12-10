@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Die Seite läuft dann auf `http://localhost:3000`. `npm run build` erzeugt den Produktionsbuild.
+Die Seite läuft dann auf `http://localhost:3100`. `npm run build` erzeugt den Produktionsbuild.
 
 ## Anfrageformular
 

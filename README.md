@@ -81,7 +81,7 @@ After startup:
 
 | Surface | Address |
 | --- | --- |
-| Website and chat | [http://localhost:3000/chat](http://localhost:3000/chat) |
+| Website and chat | [http://localhost:3100/chat](http://localhost:3100/chat) |
 | n8n | [http://localhost:4269](http://localhost:4269) |
 | Mailpit | [http://localhost:8025](http://localhost:8025) |
 
