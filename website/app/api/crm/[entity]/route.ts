@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { currentAccount } from "@/lib/session";
+import { currentAccount, type Account } from "@/lib/session";
 import { entities, isEntityKey, type Entity, type Field } from "@/lib/entities";
+import { canCreateGenericRow, genericWriteScope } from "@/lib/access";
 
 export const runtime = "nodejs";
 
@@ -58,6 +59,14 @@ function rejectReadOnly(entity: { readOnly?: boolean }) {
   return entity.readOnly ? fail("Diese Liste wird über einen eigenen Fachprozess geändert.", 405) : null;
 }
 
+function rejectGenericWrite(entityKey: string, account: Account | null) {
+  if (!account) return fail("Nicht angemeldet.", 401);
+  if (entityKey !== "accounts" && entityKey !== "pipeline") {
+    return fail("Diese Liste wird über einen eigenen Fachprozess geändert.", 405);
+  }
+  return null;
+}
+
 function idList(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   const ids = value.filter((entry): entry is string => typeof entry === "string" && entry.trim() !== "");
@@ -67,11 +76,16 @@ function idList(value: unknown): string[] | null {
 
 /** Create one row. */
 export async function POST(request: Request, context: Context) {
-  if (!(await currentAccount().catch(() => null))) return fail("Nicht angemeldet.", 401);
+  const account = await currentAccount().catch(() => null);
+  if (!account) return fail("Nicht angemeldet.", 401);
   const entity = await resolve(context);
   if (!entity) return fail("Unbekannte Liste.", 404);
+  const entityKey = (await context.params).entity;
   const readOnly = rejectReadOnly(entity);
   if (readOnly) return readOnly;
+  if (!canCreateGenericRow(entityKey, account)) {
+    return fail("Neue Accounts und Vorgänge werden in der Demo nur durch Teamleitung Sales oder Geschäftsführung angelegt.", 403);
+  }
 
   const body = await request.json().catch(() => null);
   const values = body?.values;
@@ -105,9 +119,13 @@ export async function POST(request: Request, context: Context) {
 
 /** Set the same values on every selected row. */
 export async function PATCH(request: Request, context: Context) {
-  if (!(await currentAccount().catch(() => null))) return fail("Nicht angemeldet.", 401);
+  const account = await currentAccount().catch(() => null);
+  if (!account) return fail("Nicht angemeldet.", 401);
   const entity = await resolve(context);
   if (!entity) return fail("Unbekannte Liste.", 404);
+  const entityKey = (await context.params).entity;
+  const writeError = rejectGenericWrite(entityKey, account);
+  if (writeError) return writeError;
   const readOnly = rejectReadOnly(entity);
   if (readOnly) return readOnly;
 
@@ -140,13 +158,16 @@ export async function PATCH(request: Request, context: Context) {
   }
   if (assignments.length === 0) return fail("Es wurde kein Feld geändert.", 422);
 
+  const idsParameter = parameters.length + 1;
   parameters.push(ids);
+  const writeScope = genericWriteScope(entityKey, "crm_entity", account, parameters);
   try {
     const rows = await query<{ id: string }>(
-      `UPDATE crm.${entity.table}
+      `UPDATE crm.${entity.table} AS crm_entity
           SET ${assignments.join(", ")}, updated_at = now()
-        WHERE ${entity.key} = ANY($${parameters.length})
-        RETURNING ${entity.key} AS id`,
+        WHERE crm_entity.${entity.key} = ANY($${idsParameter})
+          AND (${writeScope})
+        RETURNING crm_entity.${entity.key} AS id`,
       parameters,
     );
     return NextResponse.json({ ok: true, updated: rows.length });
@@ -157,9 +178,13 @@ export async function PATCH(request: Request, context: Context) {
 
 /** Delete the selected rows. */
 export async function DELETE(request: Request, context: Context) {
-  if (!(await currentAccount().catch(() => null))) return fail("Nicht angemeldet.", 401);
+  const account = await currentAccount().catch(() => null);
+  if (!account) return fail("Nicht angemeldet.", 401);
   const entity = await resolve(context);
   if (!entity) return fail("Unbekannte Liste.", 404);
+  const entityKey = (await context.params).entity;
+  const writeError = rejectGenericWrite(entityKey, account);
+  if (writeError) return writeError;
   const readOnly = rejectReadOnly(entity);
   if (readOnly) return readOnly;
 
@@ -167,10 +192,15 @@ export async function DELETE(request: Request, context: Context) {
   const ids = idList(body?.ids);
   if (!ids) return fail("Keine oder zu viele Zeilen ausgewählt.", 400);
 
+  const parameters: unknown[] = [ids];
+  const writeScope = genericWriteScope(entityKey, "crm_entity", account, parameters);
   try {
     const rows = await query<{ id: string }>(
-      `DELETE FROM crm.${entity.table} WHERE ${entity.key} = ANY($1) RETURNING ${entity.key} AS id`,
-      [ids],
+      `DELETE FROM crm.${entity.table} AS crm_entity
+        WHERE crm_entity.${entity.key} = ANY($1)
+          AND (${writeScope})
+        RETURNING crm_entity.${entity.key} AS id`,
+      parameters,
     );
     return NextResponse.json({ ok: true, deleted: rows.length });
   } catch (error) {

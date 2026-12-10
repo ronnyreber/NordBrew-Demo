@@ -151,6 +151,12 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   generische Wissensquelle für jede angemeldete Demo-Rolle lesbar. Ein
   Live-Test mit einem fremden Account lieferte für Sales `404`, für die
   Teamleitung `200`.
+- Der generische CRM-Schreibpfad ist nun ebenfalls serverseitig begrenzt:
+  Sales darf nur eigene Account-/Pipeline-Zeilen ändern, Teamleitung Sales und
+  Geschäftsführung den Sales-Scope; neue Zeilen dürfen nur diese beiden
+  Rollen anlegen. Kontakte, Angebote, Freigaben und der Produktkatalog bleiben
+  über Fachprozesse bzw. read-only geschützt. Live geprüft mit `sales-04` und
+  `sales-lead-01`; der Test-Account wurde entfernt.
 - Lead-Intake, faire Owner-Zuweisung und Lead-Notification sind live gegen
   den lokalen Provider geprüft: Ein neuer Lead wurde dem am wenigsten
   ausgelasteten Owner zugewiesen, als `lead_assigned` an den zugehörigen

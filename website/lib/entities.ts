@@ -173,6 +173,7 @@ export const entities = {
     key: "product_id",
     singular: "Produkt",
     plural: "Produkte",
+    readOnly: true,
     create: [
       { name: "product_id", label: "Produktnummer", kind: "text", required: true, hint: "Muster PR-001" },
       { name: "name", label: "Bezeichnung", kind: "text", required: true },
