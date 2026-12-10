@@ -34,7 +34,8 @@ for required in (
 assert "request.discount" in next(node for node in workflow["nodes"] if node["name"] == "Validate Revision Request")["parameters"]["jsCode"]
 evaluate = next(node for node in workflow["nodes"] if node["name"] == "Evaluate Offer Revision")["parameters"]["jsCode"]
 assert "offers" in evaluate and "source_document_id" in evaluate and "approval_required" in evaluate
-assert "N8N_OFFER_APPROVAL_REQUIRED_URL" in json.dumps(workflow)
+assert "nordbrew/offer-approval-required" in json.dumps(workflow)
+assert "$env" not in json.dumps(workflow)
 assert "nordbrew-offer-revise" in json.dumps(workflow)
 
 print("offer revise contract: PASS")

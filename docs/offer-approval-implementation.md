@@ -45,20 +45,18 @@ The submitted Discord role IDs are only evidence. The workflow resolves them thr
 `governance.external_role_mappings` and checks `governance.policies`; a user cannot submit
 `role_key` or a mention to self-escalate.
 
-## Local configuration
+## Current hardened local profile
 
-Keep the real values in the ignored local `.env`, never in Git:
+The self-contained demo runs n8n with `N8N_BLOCK_ENV_ACCESS_IN_NODE=true`. The approval
+workflows therefore do not read Discord target IDs or owner aliases from `$env`. They still
+evaluate approval and authorization, but without a persisted connector mapping they fail
+closed: no Discord notification is sent and a Sales `own` decision is denied.
 
-```dotenv
-NORDBREW_APPROVAL_ROLE_IDS={"sales":"<discord-role-id>","teamlead_sales":"<discord-role-id>","ceo":"<discord-role-id>"}
-NORDBREW_APPROVAL_CHANNEL_IDS={"sales":"<sales-channel-id>","management":"<management-channel-id>"}
-NORDBREW_OWNER_ALIAS_MAP={"<discord-user-id>":"s.mertens"}
-```
-
-Role mappings for authorization belong in `governance.external_role_mappings`, not in the
-request body. The channel and role allowlists are only used for an optional decision notice.
-The workflow never allows `@everyone` or `@here`; it constructs a mention only from the
-configured role ID.
+The external role mapping used for authorization belongs in
+`governance.external_role_mappings`, not in the request body. A future connector activation
+must add a server-side, guild-scoped notification-target mapping for channels and roles; it
+must never accept arbitrary mention IDs from a Discord request. The workflow never allows
+`@everyone` or `@here`.
 
 For an approved discount, the workflow additionally resolves the account name from the
 existing `Accounts` sheet and includes the offer reference, revision, customer, creation
@@ -73,7 +71,8 @@ against the synthetic `Rabatte` sheet, resolves the customer from `Accounts`, an
 management notice only when approval is required. The table
 `governance.approval_notifications` deduplicates by `(offer_id, revision_id)`; the workflow
 creates it idempotently on first use so the isolated stack does not require a manual
-container migration step.
+container migration step. The current local profile deliberately stops before the Discord
+send when no server-side notification target is configured.
 
 Repository note: Ronny's UC-04 offer creator is present in the shared history (`e1b5aa4`,
 later runtime fixes `b0287e3` and `b43210f`, currently visible on `origin/dev`). That
