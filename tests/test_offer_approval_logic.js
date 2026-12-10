@@ -42,13 +42,13 @@ const salesDenied = run({ intent: 'approve', roleKey: 'sales', roleId: 'role-sal
 if (salesDenied.authorized || salesDenied.resource !== 'discounts') throw new Error('sales discount approval must be denied');
 
 const teamleadApproved = run({ intent: 'approve', roleKey: 'teamlead_sales', roleId: 'role-teamlead', offer: pendingDiscount });
-if (!teamleadApproved.authorized || teamleadApproved.new_approval_status !== 'freigegeben' || teamleadApproved.notification.role_mention !== '<@&role-teamlead> <@&role-ceo>' || !teamleadApproved.sales_notification?.content.includes('Synthetic Customer GmbH') || !teamleadApproved.sales_notification.content.includes('2026-12-08')) throw new Error('teamlead approval must notify both leadership and sales with offer context');
+if (!teamleadApproved.authorized || teamleadApproved.new_approval_status !== 'freigegeben' || teamleadApproved.notification || teamleadApproved.sales_notification) throw new Error('teamlead approval must work and fail closed without notification targets');
 
 const ceoRejected = run({ intent: 'reject', roleKey: 'ceo', roleId: 'role-ceo', offer: pendingDiscount });
-if (!ceoRejected.authorized || ceoRejected.new_approval_status !== 'abgelehnt' || ceoRejected.notification.role_mention !== '<@&role-teamlead> <@&role-ceo>') throw new Error('ceo rejection must be authorized and mention both approval roles');
+if (!ceoRejected.authorized || ceoRejected.new_approval_status !== 'abgelehnt' || ceoRejected.notification) throw new Error('ceo rejection must be authorized and fail closed without notification targets');
 
 const ownDispatch = run({ intent: 'approve', roleKey: 'sales', roleId: 'role-sales', offer: { angebot_id: 'AN-0001', revision_id: 2, rabatt_prozent: '0,0%', rabatt_regel: 'standard', freigabe_status: 'nicht erforderlich', freigabe_rolle: 'teamlead_sales', owner: 's.mertens' } });
-if (!ownDispatch.authorized || ownDispatch.resource !== 'offer_dispatch' || ownDispatch.notification.role_mention !== '<@&role-sales>') throw new Error('sales own dispatch must be allowed and mention Sales');
+if (ownDispatch.authorized || ownDispatch.resource !== 'offer_dispatch' || ownDispatch.notification) throw new Error('sales own dispatch must fail closed without an owner mapping or notification target');
 
 const wrongRevision = run({ intent: 'approve', roleKey: 'teamlead_sales', roleId: 'role-teamlead', offer: pendingDiscount, revision: 3 });
 if (wrongRevision.authorized || !wrongRevision.reason.includes('nicht gefunden')) throw new Error('wrong revision must fail closed');
