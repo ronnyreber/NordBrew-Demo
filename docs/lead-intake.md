@@ -7,37 +7,41 @@ Ordnet eine abgeschickte Anfrage der Kundendatenbank zu: Account und Kontakt wer
 ```
 Website-Formular
   → /api/lead (Next.js, serverseitige Prüfung)
-  → POST /webhook/nordbrew/lead/anfrage (n8n)
+  → POST /webhook/nordbrew/lead/request (n8n)
   → intake.lead_requests (PostgreSQL, Eingangsprotokoll)
   → POST /v1/leads/intake (lokaler Provider, eine Transaktion)
       Abgleich, Nummern, Standort, Kontakt, Vorgang, Positionen in crm.*
   → Antwort an die Website (mit den vergebenen Kennungen)
   → governance.audit_events (PostgreSQL)
-  → intake.lead_requests auf „verarbeitet“ setzen
+  → intake.lead_requests auf „processed“ setzen
   → Lead-Qualifizierung (optional, nur bei neuem Standort mit Website)
       → POST /v1/accounts/sites für die gefundenen Standorte
 ```
 
 ## Eingangsprotokoll
 
-Vor der Verarbeitung schreibt der Workflow die vollständige Anfrage nach `intake.lead_requests` (`backend/admin/db/03-intake.sql`). Scheitert ein späterer Schritt — Provider nicht erreichbar, Datenbank gesperrt, Fehler im Abgleich — steht die Anfrage trotzdem in der Datenbank und kann erneut verarbeitet werden. Auch abgewiesene Anfragen werden festgehalten, mit `status = 'abgewiesen'` und der Liste der beanstandeten Felder.
+Vor der Verarbeitung schreibt der Workflow die vollständige Anfrage nach `intake.lead_requests` (`backend/admin/db/03-intake.sql`). Scheitert ein späterer Schritt — Provider nicht erreichbar, Datenbank gesperrt, Fehler im Abgleich — steht die Anfrage trotzdem in der Datenbank und kann erneut verarbeitet werden. Auch abgewiesene Anfragen werden festgehalten, mit `status = 'rejected'` und der Liste der beanstandeten Felder.
 
-Nach erfolgreicher Anlage wird derselbe Eintrag auf `verarbeitet` gesetzt und erhält die vergebenen Kennungen. Offene Fälle findet man so:
+Nach erfolgreicher Anlage wird derselbe Eintrag auf `processed` gesetzt und erhält die vergebenen Kennungen. Offene Fälle findet man so:
 
 ```sql
-SELECT request_id, received_at, status, payload->'anfrage'->>'firma' AS firma
+SELECT request_id, received_at, status, payload->'request'->>'company' AS company
 FROM intake.lead_requests
-WHERE status <> 'verarbeitet'
+WHERE status <> 'processed'
 ORDER BY received_at DESC;
 ```
 
-Das Protokoll ist bewusst kein Fachdatenspeicher: Die führende Quelle bleibt die Kundendatenbank, Workflows lesen fachliche Daten nicht aus der Tabelle, und `loeschen_nach` setzt eine Aufbewahrungsfrist von 90 Tagen für verarbeitete Einträge.
+Das Protokoll ist bewusst kein Fachdatenspeicher: Die führende Quelle ist die Kundendatenbank in `crm.*`, Workflows lesen fachliche Daten nicht aus der Tabelle, und `delete_after` setzt eine Aufbewahrungsfrist von 90 Tagen für verarbeitete Einträge.
+
+Mit der Umstellung vom 10. Dezember 2026 heißen die Spalten `external_request_id` und `contact_id` (vorher `anfrage_id` und `kontakt_id`), und die Statuswerte sind `received`, `rejected`, `processed` und `failed`. Die laufende Datenbank ist mit einer Migration nachgezogen worden, zwölf Zeilen.
 
 ## Vertrag
 
-`backend/n8n/contracts/lead-intake.v2.schema.json` beschreibt die Nutzlast, `…examples.json` enthält vier Beispiele. Der erste Knoten des Workflows setzt dieselben Regeln in explizite Prüfungen um; `tests/test_lead_contract.py` hält Schema, Beispiele, Workflow und die Grenzwerte der Website gegeneinander und prüft zusätzlich, dass die Mitarbeiterspannen des Produktkatalogs jede erlaubte Zahl genau einmal abdecken. Der Test braucht weder Docker noch n8n.
+`backend/n8n/contracts/lead-intake.v3.schema.json` beschreibt die Nutzlast, `…examples.json` enthält vier Beispiele. Der erste Knoten des Workflows setzt dieselben Regeln in explizite Prüfungen um; `tests/test_lead_contract.py` hält Schema, Beispiele, Workflow und die Grenzwerte der Website gegeneinander und prüft zusätzlich, dass die Mitarbeiterspannen des Produktkatalogs jede erlaubte Zahl genau einmal abdecken. Der Test braucht weder Docker noch n8n.
 
-**Version 2, seit dem 7. Dezember 2026.** Version 1 schickte die Mitarbeiterzahl als Stufe (`"10-25"`), weil das Formular eine Auswahlliste hatte. Das Formular hat jetzt ein Zahlenfeld, und `mitarbeitende` ist eine ganze Zahl von 1 bis 100000. Neu ist das freiwillige Feld `webseite`. Beide Änderungen sind brechend, deshalb eine neue Vertragsversion statt einer Änderung an v1; die Dateien zu v1 bleiben als Nachweis liegen. Website und Workflow müssen zusammen umgestellt werden: Die Website sendet `version: "2"`, und der Prüfknoten weist alles andere ab.
+**Version 3, seit dem 10. Dezember 2026.** v3 ist eine reine Umbenennung: jedes Feld heißt jetzt englisch, keine Prüfregel hat sich geändert. `anfrage` → `request`, `quelle` → `source` mit dem Wert `website-form`, `eingegangenAm` → `receivedAt`, `anfrageId` → `requestId`, und innerhalb der Anfrage `firma` → `company`, `strasse` → `street`, `hausnummer` → `houseNumber`, `plz` → `postalCode`, `ort` → `city`, `anrede` → `salutation` (mit `ms`/`mr`/`unspecified`), `vorname` → `firstName`, `nachname` → `lastName`, `telefon` → `phone`, `webseite` → `website`, `mitarbeitende` → `employees`, `interesse` → `interests` (mit `purchase`/`rental`/`beans`/`service`), `nachricht` → `message`, `einwilligung` → `consent`, `empfehlung` → `recommendation`. Grund ist Abschnitt 8.1 der Constitutions: Englisch ist seit dem 10. Dezember 2026 verbindliche Sprache des Backends. Umbenennungen sind brechend, deshalb eine neue Version statt einer Änderung an v2; die Dateien zu v1 und v2 bleiben als Nachweis liegen. Website und Workflow sind zusammen umgestellt worden: Die Website sendet `version: "3"`, und der Prüfknoten weist alles andere ab.
+
+**Version 2, vom 7. Dezember 2026.** Version 1 schickte die Mitarbeiterzahl als Stufe (`"10-25"`), weil das Formular eine Auswahlliste hatte. Das Formular hat ein Zahlenfeld bekommen, und die Mitarbeiterzahl ist seitdem eine ganze Zahl von 1 bis 100000; neu war das freiwillige Feld für die Website.
 
 Eine Anfrage, die den Vertrag verletzt, wird mit HTTP 422 und der Liste der beanstandeten Felder abgewiesen. Es wird nichts geschrieben.
 
@@ -208,10 +212,10 @@ anschließend entfernt worden, der Bestand steht wieder bei 168 Standorten,
 
 ## Offene Punkte
 
-- Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `anfrageId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
-- Zwei gleichzeitige Anfragen können dieselbe Kennung ziehen. Für die Demo ausreichend; eine Absicherung bräuchte eine Sperre oder eine Nummernvergabe in der Audit-Datenbank.
+- Doppelte Zustellung derselben Anfrage wird noch nicht erkannt. Das Feld `requestId` ist im Vertrag vorgesehen, die Website erzeugt es aber noch nicht.
+- ~~Zwei gleichzeitige Anfragen können dieselbe Kennung ziehen.~~ Erledigt mit der Umstellung auf den Provider: `pg_advisory_xact_lock` serialisiert die Nummernvergabe innerhalb der Transaktion.
 - Der Freitext aus „Nachricht“ landet unausgewertet in der Notiz der Opportunity.
-- Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Opportunity vorbereiten`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
+- Die Discord-Benachrichtigung läuft parallel zum Audit-Eintrag in den Kanal `leads`; der Nachrichtentext entsteht im Knoten `Map Result`. Scheitert Discord, läuft der Workflow weiter (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md)).
 - Ein Aufräumlauf für abgelaufene Einträge des Eingangsprotokolls fehlt noch.
 - Die Antwort an die Website ist nur eine Empfangsbestätigung. Scheitert ein Schritt hinter ihr, sieht der Interessent trotzdem die Bestätigung; der Fehlschlag steht nur im Eingangsprotokoll und in der Ausführungsliste von n8n. Eine Benachrichtigung darüber fehlt.
 - Eine Anfrage über das Formular nennt genau eine Anschrift und erzeugt deshalb genau eine Pipeline-Zeile. Opportunities über mehrere Standorte legt bisher nur der Vertrieb von Hand an; ein Workflow dafür gibt es nicht.
@@ -220,3 +224,24 @@ anschließend entfernt worden, der Bestand steht wieder bei 168 Standorten,
 - Die Lead-Qualifizierung schreibt kein eigenes Audit-Ereignis. Sie legt Zeilen in der Kundendatenbank an, ohne dass das in `governance.audit_events` steht.
 - Sie läuft nur bei einem neu angelegten Account. Bei einem bekannten Account bleiben die Standorte so, wie sie in der Tabelle stehen.
 - Getestet ist die Prüflogik bisher nur mit nachgestellten Seiten und Modellantworten, nicht gegen eine echte Website: Der Demo-Datenbestand nennt nur Adressen auf `.example`.
+
+## Backend auf Englisch (10. Dezember 2026)
+
+Abschnitt 8.1 der Constitutions macht Englisch zur verbindlichen Sprache des Backends. Für den Lead-Pfad ist das in einem Zug umgesetzt worden, weil Vertrag, Workflow, Provider und Website nur zusammen stimmig sind.
+
+**Umgestellt:**
+
+- **Vertrag** als `lead-intake.v3`, alle Feldnamen englisch (siehe Abschnitt „Vertrag"). v1 und v2 bleiben als Nachweis liegen.
+- **Provider** `backend/local-provider/app.py`: Bezeichner, Kommentare und Docstrings des Lead-Blocks englisch; die Antwort nennt `account_created`, `contact_created` und `positions` statt `account_neu`, `kontakt_neu` und `positionen`.
+- **Workflow** `lead-intake`: alle 23 Knoten englisch benannt (`Anfrage prüfen` → `Validate Request`, `Ergebnis übernehmen` → `Map Result`, `Standorte anlegen` → `Create Sites` und so weiter), der Code in den sieben Code-Knoten englisch, der Webhook-Pfad `nordbrew/lead/request`.
+- **Eingangsprotokoll** `intake.lead_requests`: Spalten `external_request_id` und `contact_id`, Statuswerte `received`/`rejected`/`processed`/`failed`, Migration auf der laufenden Datenbank angewandt.
+- **Website** nur dort, wo der Vertrag es erzwingt: die Feldnamen in `app/api/lead/route.ts` und `components/RequestForm.tsx`, die Formularfelder und die Antwortschlüssel `delivered`/`hint`/`error`. Sichtbare Texte und CSS-Klassen bleiben deutsch; sie gehören in die Sprachschicht.
+
+**Bewusst deutsch geblieben:**
+
+- Die **fachlichen Wertelisten der Kundendatenbank**: `crm.accounts.status` (`Lead`), `crm.opportunities.phase` (`Qualifizierung`), `crm.opportunity_positions.product_type` (`Kauf`, `Miete`, `Service`), `crm.accounts.source` (`Website-Formular`, `Kaltakquise`, …). Das sind Inhalte, keine Bezeichner. Der Provider bildet den Vertrags-Tag `website-form` deshalb auf `Website-Formular` ab, statt ihn durchzureichen — ein erster Durchlauf hatte den Tag geschrieben und die Werteliste damit gebrochen. Ebenso nennt der Titel der Opportunity die Interessen auf Deutsch (`Website-Anfrage: Kauf, Wartung`).
+- Die **Discord-Meldungen** an den Vertrieb und der **Prompt an das lokale Modell** in der Lead-Qualifizierung. Der Prompt liest deutsche Websites und ist in dieser Form gegen `gemma4:e4b` erprobt; er gibt deutsche JSON-Schlüssel zurück, die der Knoten `Verify Sites` an der Grenze auf die englischen Feldnamen des Providers übersetzt.
+
+**Nicht in diesem Schritt:** die Knotennamen und Feldnamen der acht Workflows, die noch an Google hängen (`angebot-erstellen`, `angebot-revidieren`, `knowledge-query`, `offer-approval`, `offer-approval-required`, `offer-revise`, `sales-process`, `sales-triage`), und die deutschen Spalten und Werte von `triage.*`. Sie folgen mit der Umstellung dieser Workflows, damit nichts zweimal importiert und veröffentlicht werden muss.
+
+**Nachweis.** Ein Lead über den Produktions-Webhook ergab in 481 ms `{"ok":true,"accepted":true,"request_id":"19","account_id":"AC-0169","customer_id":"KD-0128","contact_id":"KT-0301","opportunity_id":"OP-0037"}`. In der Datenbank standen `source = 'Website-Formular'`, `status = 'Lead'`, `phase = 'Qualifizierung'`, der Titel `Website-Anfrage: Kauf, Wartung` und zwei Positionen; das Eingangsprotokoll stand auf `processed` mit `contract = 'lead-intake.v3'`. Die Testdaten sind anschließend entfernt worden, der Bestand steht wieder bei 168 Standorten, 300 Kontakten und 38 Vorgängen. Die Audit-Einträge der Testläufe bleiben stehen, wie immer. Von 15 Python-Tests laufen 14 durch; `test_role_matrix.py` scheitert weiter an der fehlenden Rollenzuordnung, das ist vorbestehend.

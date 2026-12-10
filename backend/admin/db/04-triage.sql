@@ -1,18 +1,20 @@
--- Triageprotokoll fuer das gemeinsame Sales-Postfach (UC-01).
+-- Triage log for the shared sales mailbox (UC-01).
 --
--- Zweck: Jede Nachricht, die der Triage-Workflow aus dem Postfach holt, wird
--- hier festgehalten, bevor etwas geschrieben wird. Scheitert ein spaeterer
--- Schritt, ist nachvollziehbar, welche Nachricht in Arbeit war.
+-- Purpose: every message the triage workflow pulls from the mailbox is
+-- recorded here before anything is written. If a later step fails, it stays
+-- traceable which message was being worked on.
 --
--- Die eindeutige message_id macht den Lauf wiederholbar: Eine Nachricht, die
--- schon im Protokoll steht, wird beim naechsten Lauf nicht erneut triagiert.
--- Das Label `triagiert` im Postfach ist die sichtbare, dieses Protokoll die
--- belastbare Absicherung gegen Doppelbearbeitung.
+-- The unique message_id makes a run repeatable: a message already in the log
+-- is not triaged again on the next run. The `triagiert` label in the mailbox
+-- is the visible safeguard against double handling, this log the reliable one.
 --
--- Abgrenzung wie bei intake.lead_requests: Die Google Spreadsheets bleiben
--- Source of Truth fuer das Tagesgeschaeft. Diese Tabelle ist ein Eingangs- und
--- Fehlerprotokoll, kein Fachdatenspeicher. Der Nachrichtentext wird bewusst
--- nicht gespeichert, nur Absender, Betreff und das Ergebnis der Einordnung.
+-- Same boundary as intake.lead_requests: this table is an intake and error
+-- log, not a store of business data. The message body is deliberately not
+-- stored, only sender, subject and the result of the classification.
+--
+-- The column names and values of this table are still German, together with
+-- the sales-triage workflow that writes them. They follow when that workflow
+-- moves off Google.
 
 CREATE SCHEMA IF NOT EXISTS intake;
 
@@ -26,7 +28,7 @@ CREATE TABLE IF NOT EXISTS intake.email_triage (
     sender_email TEXT NOT NULL,
     sender_name TEXT,
     subject TEXT,
-    -- Einordnung aus Regeln, kein Sprachmodell. Siehe docs/sales-triage.md.
+    -- Classified by rules, not by a language model. See docs/sales-triage.md.
     category TEXT NOT NULL
         CHECK (category IN ('vertrieb', 'stoerung', 'werbung', 'newsletter', 'unbekannt')),
     confidence TEXT NOT NULL
@@ -42,7 +44,7 @@ CREATE TABLE IF NOT EXISTS intake.email_triage (
         CHECK (status IN ('empfangen', 'triagiert', 'uebersprungen', 'fehlgeschlagen')),
     processed_at TIMESTAMPTZ,
     note TEXT,
-    -- Aufbewahrungsfrist wie beim Lead-Eingangsprotokoll: 90 Tage.
+    -- Same retention as the lead intake log: 90 days.
     delete_after TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '90 days'
 );
 
