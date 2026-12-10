@@ -29,7 +29,7 @@ Felder wie `customer_id` bleiben unverändert.
 | `[ ]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel | Ronny |
 | `[~]` | 07C | lokaler Template-Editor mit Rechte-, Versions- und Rendernachweis | Ronny + Basti |
 | `[~]` | 07D | lokaler Department-Gruppenchat mit gemeinsamer Historie und systemischen Notification-Posts; Connector-Ausbau offen | Ronny + Basti |
-| `[ ]` | 08 | frische Installation, Rollen-/Dokument-/Flow-Abnahme, Security-Checks und Dev-Merge | Basti + Ronny |
+| `[~]` | 08 | lokale Rollen-/Dokument-/Flow-Abnahme grün; Connector-, Security- und Dev-Merge-Gates offen | Basti + Ronny |
 
 Bereits integriert und nicht erneut als offene Arbeit zu planen: Notifications,
 Indicator/Inbox, Demo-Rollencontext, `expected_value`, faire Owner-Zuweisung,
@@ -204,8 +204,13 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   isolierte Sales-/Teamlead-History-Test, die Management-Sperre und der
   Notification-Post wurden live geprüft und vollständig bereinigt. Eine
   Discord-/externe Connector-Spiegelung ist davon getrennt und bleibt offen.
-- Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
-  Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
+- Der lokale Session-08-Abnahmelauf ist grün: Lead-Intake, Site, Positionen und
+  systemischer Nettowert (`5059`), Angebot, Revision mit Rabatt, Freigabe durch
+  Teamleitung, Versand und idempotenter Wiederholungsversand wurden mit mehreren
+  Rollen durchlaufen. Daraus wurden ein Vertragsentwurf (`VT-0057`), ein
+  idempotenter Vertragsversand, eine fällige Due-Stufe (`19`), NB-Ask sowie die
+  Admin-/Sales-Isolation geprüft. Testdaten, Dokumente, Chat-/Notification-
+  Zeilen und Mailpit wurden danach vollständig bereinigt.
 - Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den
   Angebotskontakt, erhalten eine `VT-xxxx`-Nummer, können über
   `/v1/contracts/action` als Draft versendet/erneut versendet und als
@@ -215,8 +220,9 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   danach entfernt.
 
 - Sessions 04–07D sind dokumentiert und die jeweiligen lokalen Bausteine
-  statisch bzw. isoliert geprüft. Die vollständige Session-08-Abnahme mit
-  Mehrrollenlauf, Connectoren und finalem Dev-Merge bleibt offen.
+  statisch bzw. isoliert geprüft. Die lokale Session-08-Abnahme ist ebenfalls
+  dokumentiert und grün; Connectoren, Security-Gates und der finale Dev-Merge
+  bleiben als separate Abschlussarbeiten offen.
 - Der lokale Start funktioniert aus einem frischen Clone ohne externe Demo-
   Secrets und ohne manuelles Python-Seed-Skript.
 - Rollen, Quellen, Dokumente, Freigaben, Revisionen, Drafts und Due Items sind
