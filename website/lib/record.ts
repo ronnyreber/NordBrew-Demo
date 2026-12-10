@@ -503,6 +503,8 @@ export async function contractRecord(id: string): Promise<Record_ | null> {
       { label: "Rabatt", value: row.discount_percent, kind: "percent" },
       { label: "Nächste Wartung", value: row.maintenance_next, kind: "date" },
       { label: "Aus Angebot", value: row.offer_id },
+      { label: "Versendet am", value: row.sent_at, kind: "date" },
+      { label: "Drafts", value: row.dispatch_count, kind: "number" },
       { label: "Unterschrieben am", value: row.signed_at, kind: "date" },
     ],
     related: [
