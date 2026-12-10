@@ -176,12 +176,31 @@ Abnahme und die UI-Abnahme von Vertrag senden/signieren.
 11. Secret-, Dependency- und Image-Checks ausführen;
 12. erst danach Pull Request nach `dev` vorbereiten.
 
+### Lokaler Abnahmelauf
+
+Der lokale Mehrrollenlauf ist am 10.12.2026 grün durchlaufen und anschließend
+vollständig bereinigt worden. Geprüft wurden Lead-Intake mit Owner-Zuweisung,
+eine zusätzliche Site, Positionen und der berechnete Nettowert `5059`, Angebot,
+Revision mit Rabatt, die Freigabe durch die Teamleitung sowie Angebot- und
+Vertragsversand. Wiederholungen mit identischem Action-Key blieben
+idempotent. Zusätzlich wurden der Vertragsentwurf mit `VT-xxxx`-Nummer, eine
+fällige Due-Stufe, NB-Ask sowie die Admin-/Sales-Isolation geprüft. Der Lauf
+endete mit HTTP `200` für den Adminzugriff und `403` für den Saleszugriff auf
+die Adminroute.
+
+Die verwendeten Test-Accounts, Opportunities, Angebote, Verträge, Due Items,
+Notifications, Chatzeilen und Dokumente wurden entfernt; Mailpit steht wieder
+bei `total=0`, `unread=0`. Das ist ein Nachweis für den lokalen Pfad, nicht für
+Google Drive/Gmail/Discord-Connectoren.
+
 ## Definition of Done
 
-Alle geplanten Sessions bis 07C sind dokumentiert, getestet und integriert.
-07D darf als späterer Ausbau offen bleiben. Der lokale Phase-1-Pfad muss frisch
-aus dem Repository ohne externe Demo-Secrets startbar sein; Connectoren werden
-separat als optionaler Nachweis ausgewiesen.
+Alle geplanten Sessions bis 07D sind dokumentiert, getestet und integriert.
+Der lokale Session-08-Abnahmelauf ist grün. Offen bleiben der DE/EN-Ausbau aus
+07B, die optionalen Google-/Gmail-/Discord-Connector-Nachweise, die
+Security-/Dependency-/Image-Gates und die Vorbereitung des Dev-Merges. Der
+lokale Phase-1-Pfad muss frisch aus dem Repository ohne externe Demo-Secrets
+startbar sein; Connectoren werden separat als optionaler Nachweis ausgewiesen.
 
 Jede Session endet mit:
 
