@@ -64,6 +64,7 @@ NOTIFICATION_KINDS = {
 NOTIFICATION_ENTITIES = {"accounts", "pipeline", "offers", "contracts"}
 APPROVAL_CHAIN = ("sales", "teamlead_sales", "ceo")
 APPROVAL_ROLE_RANK = {role: index for index, role in enumerate(APPROVAL_CHAIN)}
+OWNER_ASSIGNMENT_LOCK = "nordbrew.owner.assignment"
 
 
 def now() -> str:
@@ -109,6 +110,20 @@ def ensure_notification_schema(connection: Any) -> None:
         migration = ROOT.parent / "admin" / "db" / "10-notifications.sql"
     if not migration.is_file():
         return
+    with connection.cursor() as cursor:
+        cursor.execute(migration.read_text(encoding="utf-8"))
+    connection.commit()
+
+
+def ensure_data_quality_schema(connection: Any) -> None:
+    """Apply the data-quality migration to existing named volumes."""
+    candidates = (
+        ROOT / "11-data-quality-owner.sql",
+        ROOT.parent / "admin" / "db" / "11-data-quality-owner.sql",
+    )
+    migration = next((path for path in candidates if path.is_file()), None)
+    if migration is None:
+        raise RuntimeError("data-quality migration is missing")
     with connection.cursor() as cursor:
         cursor.execute(migration.read_text(encoding="utf-8"))
     connection.commit()
@@ -1335,8 +1350,6 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
 # checking, number assignment and every insert run in one transaction, so
 # two concurrent requests cannot get the same number.
 
-LEAD_OWNER_FALLBACK = "s.mertens"
-
 # Maps the form's interests onto the columns of crm.opportunities. The
 # German labels are what crm.opportunities.title shows; they are CRM
 # content and belong to the German value lists of the customer database.
@@ -1429,20 +1442,125 @@ def lead_validate(request: dict[str, Any]) -> str | None:
     return None
 
 
-def lead_owner(cursor: Any, account: dict[str, Any] | None) -> str:
-    """Known customers keep their owner, new ones go to whoever holds the
-    fewest sites."""
-    if account and str(account.get("owner") or "").strip():
-        return str(account["owner"]).strip()
+def owner_capacity() -> int:
+    raw = os.environ.get("NORDBREW_OWNER_MAX_ACCOUNTS", "50").strip()
+    try:
+        value = int(raw)
+    except ValueError as error:
+        raise ValueError("NORDBREW_OWNER_MAX_ACCOUNTS must be a positive integer") from error
+    if value <= 0:
+        raise ValueError("NORDBREW_OWNER_MAX_ACCOUNTS must be a positive integer")
+    return value
+
+
+def owner_loads(cursor: Any) -> dict[str, int]:
     cursor.execute(
         """
-        SELECT owner, count(*) AS sites FROM crm.accounts
-        WHERE owner IS NOT NULL AND btrim(owner) <> ''
-        GROUP BY owner ORDER BY count(*) ASC, owner ASC LIMIT 1
+        SELECT mapping.owner_key, count(account.account_id)::int AS account_count
+          FROM governance.fixture_user_owner_map mapping
+          JOIN governance.fixture_users fixture
+            ON fixture.fixture_key = mapping.fixture_key
+           AND fixture.active
+           AND fixture.role_key = 'sales'
+          LEFT JOIN crm.accounts account ON account.owner = mapping.owner_key
+         WHERE mapping.active
+         GROUP BY mapping.owner_key
+         ORDER BY account_count ASC, mapping.owner_key ASC
         """
     )
-    row = cursor.fetchone()
-    return str(row["owner"]) if row else LEAD_OWNER_FALLBACK
+    return {
+        str(row["owner_key"]): int(row["account_count"])
+        for row in cursor.fetchall()
+    }
+
+
+def audit_owner_capacity(cursor: Any, account_id: str, capacity: int,
+                         loads: dict[str, int]) -> None:
+    cursor.execute(
+        """
+        INSERT INTO governance.audit_events
+            (correlation_id, source, role_key, resource_key, action, decision,
+             visible_fields, reason, metadata)
+        VALUES (%s, 'local-provider-owner-assignment', 'service_account',
+                'accounts', 'assign_owner', 'deny', %s, %s, %s::jsonb)
+        """,
+        (str(uuid.uuid4()), ["account_id", "owner_capacity", "owner_loads"],
+         "Keine aktive Sales-Zustaendigkeit hat mehr Kapazitaet fuer diesen Account.",
+         json.dumps({"account_id": account_id, "max_accounts": capacity,
+                     "owner_loads": loads}, ensure_ascii=False)),
+    )
+
+
+def choose_owner(loads: dict[str, int], capacity: int) -> str | None:
+    available = [
+        (count, owner)
+        for owner, count in loads.items()
+        if count < capacity
+    ]
+    if not available:
+        return None
+    return min(available, key=lambda item: (item[0], item[1]))[1]
+
+
+def assign_unowned_accounts(cursor: Any, limit: int | None = None) -> dict[str, Any]:
+    """Assign unowned accounts under one transaction-wide advisory lock."""
+    capacity = owner_capacity()
+    cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (OWNER_ASSIGNMENT_LOCK,))
+    loads = owner_loads(cursor)
+    query = """
+        SELECT account_id
+          FROM crm.accounts
+         WHERE owner IS NULL OR btrim(owner) = ''
+         ORDER BY account_id
+    """
+    params: tuple[Any, ...] = ()
+    if limit is not None:
+        query += " LIMIT %s"
+        params = (limit,)
+    cursor.execute(query, params)
+    account_ids = [str(row["account_id"]) for row in cursor.fetchall()]
+    assigned: list[dict[str, str]] = []
+    unassigned: list[str] = []
+    for account_id in account_ids:
+        owner = choose_owner(loads, capacity)
+        if owner is None:
+            audit_owner_capacity(cursor, account_id, capacity, loads)
+            unassigned.append(account_id)
+            continue
+        cursor.execute(
+            "UPDATE crm.accounts SET owner = %s, updated_at = now() WHERE account_id = %s",
+            (owner, account_id),
+        )
+        loads[owner] += 1
+        assigned.append({"account_id": account_id, "owner": owner})
+    return {
+        "assigned": assigned,
+        "unassigned": unassigned,
+        "max_accounts": capacity,
+        "owner_loads": loads,
+    }
+
+
+def lead_owner(cursor: Any, account: dict[str, Any] | None) -> str | None:
+    """Keep an existing owner or assign the least-loaded available owner."""
+    existing = str(account.get("owner") or "").strip() if account else ""
+    if existing:
+        return existing
+    capacity = owner_capacity()
+    cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (OWNER_ASSIGNMENT_LOCK,))
+    loads = owner_loads(cursor)
+    owner = choose_owner(loads, capacity)
+    account_id = str(account.get("account_id") or "").strip() if account else ""
+    if owner and account_id:
+        cursor.execute(
+            "UPDATE crm.accounts SET owner = %s, updated_at = now() WHERE account_id = %s",
+            (owner, account_id),
+        )
+    elif owner:
+        loads[owner] += 1
+    elif account_id:
+        audit_owner_capacity(cursor, account_id, capacity, loads)
+    return owner
 
 
 def lead_positions(cursor: Any, opportunity_id: str, interests: set[str], headcount: int) -> list[dict[str, Any]]:
@@ -1494,16 +1612,33 @@ def lead_positions(cursor: Any, opportunity_id: str, interests: set[str], headco
             INSERT INTO crm.opportunity_positions
                 (position_id, opportunity_id, product_id, quantity, unit,
                  purchase_price, rental_price, service_price, rental_months,
-                 source_product_name, product_type, valid_from)
-            VALUES (%s, %s, %s, 1, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE)
+                 net_total, source_product_name, product_type, valid_from)
+            VALUES (%s, %s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE)
             """,
             (position_id, opportunity_id, row["product_id"], row.get("unit"),
              row.get("purchase_price"), row.get("rental_price"), row.get("service_price"),
-             row.get("rental_months"), row.get("name"), row.get("product_type")),
+             row.get("rental_months"), lead_position_total(row), row.get("name"),
+             row.get("product_type")),
         )
         created.append({"position_id": position_id, "product_id": row["product_id"],
                         "name": row.get("name")})
     return created
+
+
+def lead_position_total(row: dict[str, Any]) -> Decimal | None:
+    product_type = str(row.get("product_type") or "")
+    price_key = "purchase_price" if product_type == "Kauf" else (
+        "rental_price" if product_type == "Miete" else "service_price"
+    )
+    price = row.get(price_key)
+    if price is None:
+        return None
+    quantity = Decimal("1")
+    total = Decimal(str(price)) * quantity
+    months = row.get("rental_months")
+    if product_type in {"Miete", "Service"} and months:
+        total *= Decimal(str(months))
+    return total
 
 
 def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -1585,6 +1720,8 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                          # Stored CRM content, shown next to the German data.
                          "Anfrage ueber das Website-Formular."),
                     )
+                    if owner is None:
+                        audit_owner_capacity(cursor, account_id, owner_capacity(), owner_loads(cursor))
 
                 if contact:
                     contact_id = str(contact["contact_id"])
@@ -1743,6 +1880,32 @@ def handle_sites(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
 
+def handle_owner_assignment(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    raw_limit = body.get("limit")
+    limit: int | None = None
+    if raw_limit is not None:
+        try:
+            limit = int(raw_limit)
+        except (TypeError, ValueError):
+            return 422, {"status": "invalid", "reason": "limit must be a positive integer"}
+        if limit <= 0 or limit > 1000:
+            return 422, {"status": "invalid", "reason": "limit must be between 1 and 1000"}
+    try:
+        with _db_connection() as connection:
+            with connection.cursor() as cursor:
+                result = assign_unowned_accounts(cursor, limit)
+            connection.commit()
+        result.update({
+            "status": "completed" if not result["unassigned"] else "completed_with_unassigned",
+            "updated_at": now(),
+        })
+        return 200, result
+    except ValueError as error:
+        return 422, {"status": "invalid", "reason": str(error)}
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         print(f"local-provider: {fmt % args}", flush=True)
@@ -1837,6 +2000,9 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/v1/accounts/sites":
             status, result = handle_sites(body)
             self.send_json(status, result)
+        elif self.path == "/v1/accounts/assign-owners":
+            status, result = handle_owner_assignment(body)
+            self.send_json(status, result)
         elif self.path == "/v1/contracts/create":
             status, result = handle_contract(body)
             self.send_json(status, result)
@@ -1890,6 +2056,7 @@ if __name__ == "__main__":
     try:
         with connect_normalized_database() as connection:
             ensure_notification_schema(connection)
+            ensure_data_quality_schema(connection)
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
                 bootstrap_repo_snapshot(connection)
