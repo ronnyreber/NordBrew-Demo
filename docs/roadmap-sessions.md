@@ -143,6 +143,9 @@ Abnahme und die UI-Abnahme von Vertrag senden/signieren.
   Admin dürfen neue Versionen anlegen und aktivieren;
 - Versionen unveränderlich halten; Rollback als neue Version mit Grund,
   Ausgangsversion und Audit-Ereignis; kein Löschen.
+- UC-04/UC-05-Renderlauf lokal nachgewiesen: aktive Angebots- und
+  Vertragsvorlage wird verwendet, Platzhalter werden vor der Dokumenterzeugung
+  ersetzt; temporäre Abnahmedaten werden bereinigt.
 
 ### 07D Department-Gruppenchat
 

@@ -1858,7 +1858,15 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                              password=DB_PASSWORD, connect_timeout=3,
                              row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
-                cursor.execute("SELECT * FROM crm.offers WHERE offer_id=%s AND revision=%s", (offer_id, revision))
+                cursor.execute(
+                    """
+                    SELECT o.*, a.company AS account_company
+                    FROM crm.offers o
+                    LEFT JOIN crm.accounts a ON a.account_id = o.account_id
+                    WHERE o.offer_id=%s AND o.revision=%s
+                    """,
+                    (offer_id, revision),
+                )
                 offer = cursor.fetchone()
                 if not offer:
                     return 404, {"status": "not_found", "reason": "Angebotsrevision nicht gefunden."}
@@ -1903,21 +1911,6 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                          f"/v1/documents/{offer_id}-r{next_revision}.docx",
                          f"/v1/documents/{offer_id}-r{next_revision}.pdf"),
                     )
-                    rendered = handle_document({
-                        "reference": f"{offer_id}-r{next_revision}",
-                        "title": f"{offer_id} Revision {next_revision}",
-                        "text": render_template_text(
-                            cursor,
-                            "offer",
-                            {
-                                "offer_title": f"{offer_id} Revision {next_revision}",
-                                "positions": "",
-                                "net_total": "",
-                                "discount": f"{discount:g}%",
-                            },
-                            f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
-                        ),
-                    })
                     cursor.execute(
                         """
                         SELECT position_id, product_id, quantity, unit, purchase_price,
@@ -1985,6 +1978,28 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                             ("Freigabe ausstehend" if needs_approval else "Angebot erstellt",
                              discount, offer["opportunity_id"]),
                         )
+                    rendered = handle_document({
+                        "reference": f"{offer_id}-r{next_revision}",
+                        "title": f"{offer_id} Revision {next_revision}",
+                        "text": render_template_text(
+                            cursor,
+                            "offer",
+                            {
+                                "offer_title": f"{offer_id} Revision {next_revision}",
+                                "company": offer.get("account_company") or "",
+                                "opportunity_id": offer.get("opportunity_id") or "",
+                                "offer_id": offer_id,
+                                "offer_revision": next_revision,
+                                "positions": ", ".join(
+                                    str((position.get("source_product_name") or position.get("product_id")))
+                                    for position in source_positions
+                                ),
+                                "net_total": revised_total,
+                                "discount": f"{discount:g}%",
+                            },
+                            f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
+                        ),
+                    })
                     connection.commit()
                     result = {"status": "revised", "offer_id": offer_id, "revision": next_revision,
                               "approval_status": approval_status, "approval_role": approval_role,
