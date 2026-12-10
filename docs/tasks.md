@@ -140,6 +140,10 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
 - Verifiziert: Mailpit-Draft mit PDF-Anhang, Angebotsstatus/Versandzähler,
   Owner-Notification, 48-Stunden-Due-Item und idempotenter Wiederholung mit
   demselben `action_key`; der isolierte Testdatensatz wurde danach entfernt.
+- Die CRM-Draftansicht ist jetzt rollenbezogen: Sales sieht eigene markierte
+  Drafts, Teamleitung Sales den Sales-Scope, Geschäftsführung alle Sales-Drafts
+  und `admin_ai_ops` alles. Lokale Drafts tragen dafür interne Routing-Header;
+  die Ansicht bleibt read-only.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
   Vertragserstellung und dem anschließenden UI-/Mailpit-Rollentest.
 

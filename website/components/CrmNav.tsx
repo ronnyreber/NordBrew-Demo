@@ -11,13 +11,16 @@ const entries = [
   { href: "/contracts", label: "Verträge" },
   { href: "/contacts", label: "Kontakte" },
   { href: "/products", label: "Katalog" },
+  { href: "/mail", label: "Drafts" },
 ];
 
 export function CrmNav({ roleKey }: { roleKey?: string }) {
   const path = usePathname();
-  const visibleEntries = roleKey === "admin_ai_ops"
-    ? [...entries, { href: "/admin", label: "Admin" }]
-    : entries;
+  const canReadMail = roleKey === "sales" || roleKey === "teamlead_sales" || roleKey === "ceo" || roleKey === "admin_ai_ops";
+  const visibleEntries = [
+    ...(canReadMail ? entries : entries.filter((entry) => entry.href !== "/mail")),
+    ...(roleKey === "admin_ai_ops" ? [{ href: "/admin", label: "Admin" }] : []),
+  ];
   return (
     <nav className="intern__navigation">
       {visibleEntries.map((entry) => {

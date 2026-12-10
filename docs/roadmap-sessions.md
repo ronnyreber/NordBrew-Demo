@@ -38,7 +38,7 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | Angebotsdetail und Freigabeaktionen | integriert/Abnahme offen | Session 04/05 |
 | UC-04 und UC-05 lokal end-to-end | teilweise | Session 05 |
 | vollständige Reminder-Kette | teilweise | Session 06A |
-| Adminsicht und Mailpit-Ansicht | offen/teilweise | Session 06B |
+| Adminsicht und Mailpit-Ansicht | teilweise integriert | Session 06B |
 | Rollen-Dashboards | offen | Session 07A |
 | Sprachschicht | offen | Session 07B |
 | Template-Editor | offen | Session 07C |
@@ -108,6 +108,9 @@ der Mehrrollen-Rollentest bleiben offen.
   eigene Drafts, Teamleitung Team-Drafts, Geschäftsführung alle Sales-Drafts.
 - `admin_ai_ops` darf vollständigen Mailtext und Anhänge sehen; die Oberfläche
   markiert diesen Zugriff als lokale Demo-/Diagnosefunktion.
+- Die rollenbezogene CRM-Draftansicht `/mail` filtert lokale Drafts über
+  serverseitig geprüfte Routing-Header; die externe Mailpit-Weboberfläche
+  bleibt als technische Admin-/Diagnoseverknüpfung erhalten.
 - Kein Senden, Löschen oder Antworten aus der CRM-Ansicht.
 
 ## Session 07A–07D – sichtbarer Ausbau
