@@ -129,6 +129,20 @@ def ensure_data_quality_schema(connection: Any) -> None:
     connection.commit()
 
 
+def ensure_offer_dispatch_schema(connection: Any) -> None:
+    """Apply offer-dispatch columns to an existing local demo volume."""
+    candidates = (
+        ROOT / "12-offer-dispatch.sql",
+        ROOT.parent / "admin" / "db" / "12-offer-dispatch.sql",
+    )
+    migration = next((path for path in candidates if path.is_file()), None)
+    if migration is None:
+        raise RuntimeError("offer dispatch migration is missing")
+    with connection.cursor() as cursor:
+        cursor.execute(migration.read_text(encoding="utf-8"))
+    connection.commit()
+
+
 def read_json(path: Path, default: Any) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -1417,6 +1431,44 @@ def complete_approval_action(cursor: Any, action_key: str, result: dict[str, Any
     )
 
 
+def claim_dispatch_action(cursor: Any, *, action_key: str, offer_id: str,
+                          revision: int, operation: str,
+                          fixture_user: str) -> tuple[str, dict[str, Any] | None]:
+    cursor.execute(
+        """
+        INSERT INTO governance.offer_dispatch_actions
+            (action_key, offer_id, revision, operation, fixture_user, status)
+        VALUES (%s, %s, %s, %s, %s, 'processing')
+        ON CONFLICT (action_key) DO NOTHING
+        RETURNING action_key
+        """,
+        (action_key, offer_id, revision, operation, fixture_user),
+    )
+    if cursor.fetchone():
+        return "claimed", None
+    cursor.execute(
+        "SELECT status, result FROM governance.offer_dispatch_actions WHERE action_key = %s",
+        (action_key,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return "claimed", None
+    status = row["status"] if isinstance(row, dict) else row[0]
+    result = row["result"] if isinstance(row, dict) else row[1]
+    return ("completed" if status == "completed" else "processing"), result or {}
+
+
+def complete_dispatch_action(cursor: Any, action_key: str, result: dict[str, Any]) -> None:
+    cursor.execute(
+        """
+        UPDATE governance.offer_dispatch_actions
+        SET status = 'completed', result = %s::jsonb, completed_at = now()
+        WHERE action_key = %s
+        """,
+        (json.dumps(result, ensure_ascii=False), action_key),
+    )
+
+
 def emit_event_after_commit(event: dict[str, Any]) -> dict[str, Any] | None:
     """Best-effort event emission after a business commit.
 
@@ -1443,7 +1495,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         revision = 0
     if role not in {"sales", "teamlead_sales", "ceo"}:
         return 403, {"status": "denied", "reason": "Keine freigegebene Sales-Rolle erkannt."}
-    if operation not in {"revise", "approve", "reject"} or not offer_id or revision < 1:
+    if operation not in {"revise", "approve", "reject", "send", "resend"} or not offer_id or revision < 1:
         return 422, {"status": "invalid", "reason": "operation, offer_id/reference und revision sind erforderlich."}
 
     try:
@@ -1488,14 +1540,14 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         """
                         INSERT INTO crm.offers
                             (offer_id, revision, opportunity_id, customer_id, account_id, title,
-                             status, approval_status, approval_role, approval_note, owner, discount_percent,
+                             status, approval_status, approval_role, approval_note, owner, contact_id, discount_percent,
                              document_link, pdf_link)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
                         (offer_id, next_revision, offer.get("opportunity_id"), offer.get("customer_id"),
                          offer.get("account_id"), offer.get("title"), status, approval_status,
                          approval_role, str(body.get("reason") or "").strip() or None,
-                         offer.get("owner") or fixture_user, discount,
+                         offer.get("owner") or fixture_user, offer.get("contact_id"), discount,
                          f"/v1/documents/{offer_id}-r{next_revision}.docx",
                          f"/v1/documents/{offer_id}-r{next_revision}.pdf"),
                     )
@@ -1504,10 +1556,80 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         "title": f"{offer_id} Revision {next_revision}",
                         "text": f"Lokale Angebotsrevision {next_revision}\nRabatt: {discount:g}%\nStatus: {status}",
                     })
+                    cursor.execute(
+                        """
+                        SELECT position_id, product_id, quantity, unit, purchase_price,
+                               rental_price, service_price, rental_months, net_total,
+                               source_product_name, product_type
+                        FROM crm.offer_positions
+                        WHERE offer_id = %s AND revision = %s
+                        ORDER BY position_id
+                        """,
+                        (offer_id, revision),
+                    )
+                    source_positions = cursor.fetchall()
+                    if not source_positions and offer.get("opportunity_id"):
+                        cursor.execute(
+                            """
+                            SELECT position_id, product_id, quantity, unit, purchase_price,
+                                   rental_price, service_price, rental_months, net_total,
+                                   source_product_name, product_type
+                            FROM crm.opportunity_positions
+                            WHERE opportunity_id = %s
+                            ORDER BY position_id
+                            """,
+                            (offer["opportunity_id"],),
+                        )
+                        source_positions = cursor.fetchall()
+                    revised_total = Decimal("0")
+                    for index, position in enumerate(source_positions, start=1):
+                        base_total = position.get("net_total") if isinstance(position, dict) else position[8]
+                        line_total = None
+                        if base_total is not None:
+                            line_total = (Decimal(str(base_total)) * (Decimal("100") - Decimal(str(discount))) / Decimal("100")).quantize(Decimal("0.01"))
+                            revised_total += line_total
+                        values = position if isinstance(position, dict) else {
+                            "product_id": position[1], "quantity": position[2], "unit": position[3],
+                            "purchase_price": position[4], "rental_price": position[5],
+                            "service_price": position[6], "rental_months": position[7],
+                            "source_product_name": position[9], "product_type": position[10],
+                        }
+                        cursor.execute(
+                            """
+                            INSERT INTO crm.offer_positions
+                                (position_id, offer_id, revision, product_id, quantity, unit,
+                                 purchase_price, rental_price, service_price, rental_months,
+                                 net_total, source_product_name, product_type)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                            """,
+                            (f"{offer_id}-r{next_revision}-{index:02d}", offer_id, next_revision,
+                             values.get("product_id"), values.get("quantity"), values.get("unit"),
+                             values.get("purchase_price"), values.get("rental_price"),
+                             values.get("service_price"), values.get("rental_months"), line_total,
+                             values.get("source_product_name"), values.get("product_type")),
+                        )
+                    if source_positions:
+                        cursor.execute(
+                            "UPDATE crm.offers SET net_total = %s WHERE offer_id = %s AND revision = %s",
+                            (revised_total, offer_id, next_revision),
+                        )
+                    if offer.get("opportunity_id"):
+                        cursor.execute(
+                            """
+                            UPDATE crm.opportunities
+                            SET phase = %s, discount_percent = %s, updated_at = now()
+                            WHERE opportunity_id = %s
+                            """,
+                            ("Freigabe ausstehend" if needs_approval else "Angebot erstellt",
+                             discount, offer["opportunity_id"]),
+                        )
                     connection.commit()
                     result = {"status": "revised", "offer_id": offer_id, "revision": next_revision,
                               "approval_status": approval_status, "approval_role": approval_role,
-                              "discount_percent": discount, "files": rendered["files"], "updated_at": now()}
+                              "discount_percent": discount,
+                              "net_total": float(revised_total) if source_positions else None,
+                              "position_count": len(source_positions),
+                              "files": rendered["files"], "updated_at": now()}
                     if needs_approval:
                         result["notification"] = emit_event_after_commit({
                             "correlation_id": str(uuid.uuid4()),
@@ -1521,6 +1643,113 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                                     "after_hours": [24, 48, 72]},
                             "metadata": {"revision": next_revision, "approval_role": approval_role},
                         })
+                    result["sales_notification"] = emit_event_after_commit({
+                        "correlation_id": str(uuid.uuid4()),
+                        "event_key": f"offer:{offer_id}:revision:{next_revision}:approval_revised",
+                        "kind": "approval_revised",
+                        "title": f"{offer_id} Revision {next_revision} erstellt",
+                        "body": str(body.get("reason") or "Eine neue Angebotsrevision wurde erstellt."),
+                        "entity": "offers", "entity_id": offer_id,
+                        "recipients": {"account_ids": [str(offer.get("account_id"))]}
+                        if offer.get("account_id") else {"fixture_users": [fixture_user]},
+                        "metadata": {"revision": next_revision, "source_revision": revision,
+                                     "discount_percent": discount},
+                    })
+                    return 201, result
+
+                if operation in {"send", "resend"}:
+                    pending = approval in {"ausstehend", "freigabe_ausstehend", "pending"}
+                    rejected = approval in {"abgelehnt", "rejected"} or str(offer.get("status") or "").lower() in {"abgelehnt", "rejected"}
+                    if pending:
+                        return 409, {"status": "blocked", "reason": "Das Angebot muss vor dem Versand freigegeben werden."}
+                    if rejected:
+                        return 409, {"status": "blocked", "reason": "Ein abgelehntes Angebot kann nicht versendet werden."}
+
+                    action_key = str(body.get("action_key") or "").strip()
+                    if not action_key:
+                        next_count = int(offer.get("dispatch_count") or 0) + 1
+                        action_key = f"offer:{offer_id}:revision:{revision}:dispatch:{next_count}"
+                    action_state, prior_result = claim_dispatch_action(
+                        cursor, action_key=action_key, offer_id=offer_id,
+                        revision=revision, operation=operation,
+                        fixture_user=fixture_user,
+                    )
+                    if action_state == "completed":
+                        connection.commit()
+                        return 200, {**(prior_result or {}), "idempotent": True, "action_key": action_key}
+                    if action_state == "processing":
+                        connection.rollback()
+                        return 409, {"status": "already_processing", "action_key": action_key}
+
+                    cursor.execute(
+                        """
+                        SELECT c.email, c.first_name, c.last_name
+                        FROM crm.contacts c
+                        WHERE c.contact_id = %s
+                        """,
+                        (offer.get("contact_id"),),
+                    )
+                    contact = cursor.fetchone() or {}
+                    recipient = str(body.get("to") or contact.get("email") or "customer@example.invalid").strip()
+                    if not recipient:
+                        return 422, {"status": "invalid", "reason": "Für den Versand fehlt eine Kontakt-E-Mail."}
+                    pdf_name = Path(str(offer.get("pdf_link") or f"{offer_id}.pdf")).name
+                    pdf_path = DOC_DIR / pdf_name
+                    if not pdf_path.is_file():
+                        return 409, {"status": "blocked", "reason": f"Das Angebots-PDF fehlt: {pdf_name}"}
+                    dispatch_number = int(offer.get("dispatch_count") or 0) + 1
+                    draft_id = f"{offer_id}-r{revision}-dispatch-{dispatch_number}"
+                    draft = handle_draft({
+                        "draft_id": draft_id,
+                        "from": "sales@nordbrew.local",
+                        "to": recipient,
+                        "subject": f"NordBrew Angebot {offer_id} · Revision {revision}",
+                        "text": (
+                            f"Guten Tag {contact.get('first_name') or ''} {contact.get('last_name') or ''},\n\n"
+                            f"anbei erhalten Sie das Angebot {offer_id} in Revision {revision}.\n"
+                            "Dies ist ein lokaler Demo-Entwurf und wurde nicht versendet."
+                        ).replace("  ", " ").strip(),
+                        "attachment_paths": [pdf_name],
+                    })
+                    cursor.execute(
+                        """
+                        UPDATE crm.offers
+                        SET status = 'Versendet', sent_at = now(), last_draft_id = %s,
+                            dispatch_count = dispatch_count + 1, updated_at = now()
+                        WHERE offer_id = %s AND revision = %s
+                        """,
+                        (draft_id, offer_id, revision),
+                    )
+                    result = {
+                        "status": "resent" if operation == "resend" else "sent",
+                        "offer_id": offer_id, "revision": revision,
+                        "draft_id": draft_id, "to": recipient,
+                        "attachments": draft.get("attachments", []),
+                        "dispatch_count": dispatch_number,
+                        "action_key": action_key, "updated_at": now(),
+                    }
+                    complete_dispatch_action(cursor, action_key, result)
+                    connection.commit()
+                    result["notification"] = emit_event_after_commit({
+                        "correlation_id": str(uuid.uuid4()),
+                        "event_key": f"offer:{offer_id}:revision:{revision}:dispatch:{dispatch_number}",
+                        "kind": "offer_sent",
+                        "title": f"{offer_id} wurde als Draft vorbereitet",
+                        "body": f"Der Angebots-Draft für {recipient} liegt in Mailpit. PDF: {pdf_name}.",
+                        "entity": "offers", "entity_id": offer_id,
+                        "recipients": {"account_ids": [str(offer.get("account_id"))]}
+                        if offer.get("account_id") else {"fixture_users": [fixture_user]},
+                        "due": {
+                            "kind": "offer_no_reply",
+                            "stages": [{
+                                "after_hours": 48,
+                                "recipient": {"account_ids": [str(offer.get("account_id"))]}
+                                if offer.get("account_id") else {"fixture_users": [fixture_user]},
+                            }],
+                        },
+                        "metadata": {"revision": revision, "dispatch_count": dispatch_number,
+                                     "draft_id": draft_id, "pdf_name": pdf_name},
+                    })
                     return 201, result
 
                 if operation in {"approve", "reject"}:
@@ -1567,6 +1796,27 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                          None if approved else str(body.get("reason") or "Keine Begründung angegeben."),
                          offer_id, revision),
                     )
+                    if pending:
+                        cursor.execute(
+                            """
+                            UPDATE governance.due_items
+                            SET resolved_at = COALESCE(resolved_at, now()),
+                                resolved_reason = COALESCE(%s, resolved_reason)
+                            WHERE entity = 'offers' AND entity_id = %s
+                              AND kind = 'approval_pending' AND resolved_at IS NULL
+                            """,
+                            (f"Angebot {next_approval} durch {fixture_user}", offer_id),
+                        )
+                    if offer.get("opportunity_id"):
+                        cursor.execute(
+                            """
+                            UPDATE crm.opportunities
+                            SET phase = %s, updated_at = now()
+                            WHERE opportunity_id = %s
+                            """,
+                            ("Angebot erstellt" if approved else "Angebot angefordert",
+                             offer["opportunity_id"]),
+                        )
                     result = {"status": "approved" if approved else "rejected", "offer_id": offer_id,
                               "revision": revision, "approval_status": next_approval,
                               "decided_by": fixture_user, "action_key": action_key, "updated_at": now()}
@@ -1596,6 +1846,20 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
     message["To"] = body.get("to", "customer@example.invalid")
     message["Subject"] = body.get("subject", "NordBrew Demo")
     message.set_content(body.get("text", "NordBrew Demo-Entwurf"))
+    attachment_names: list[str] = []
+    for raw_path in body.get("attachment_paths") or []:
+        name = Path(str(raw_path)).name
+        path = DOC_DIR / name
+        if path.suffix.lower() not in {".pdf", ".docx", ".html"} or not path.is_file():
+            raise FileNotFoundError(f"draft attachment not found: {name}")
+        if path.suffix.lower() == ".pdf":
+            maintype, subtype = "application", "pdf"
+        elif path.suffix.lower() == ".docx":
+            maintype, subtype = "application", "vnd.openxmlformats-officedocument.document"
+        else:
+            maintype, subtype = "text", "html"
+        message.add_attachment(path.read_bytes(), maintype=maintype, subtype=subtype, filename=name)
+        attachment_names.append(name)
     path = MAIL_DIR / f"{draft_id}.eml"
     path.write_bytes(bytes(message))
     smtp_host = os.environ.get("MAILPIT_HOST")
@@ -1605,7 +1869,8 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
                 smtp.send_message(message)
         except OSError:
             pass
-    return {"status": "drafted", "draft_id": draft_id, "path": str(path.name), "updated_at": now()}
+    return {"status": "drafted", "draft_id": draft_id, "path": str(path.name),
+            "attachments": attachment_names, "updated_at": now()}
 
 
 # --- Lead intake ---------------------------------------------------------
@@ -2324,6 +2589,7 @@ if __name__ == "__main__":
         with connect_normalized_database() as connection:
             ensure_notification_schema(connection)
             ensure_data_quality_schema(connection)
+            ensure_offer_dispatch_schema(connection)
             with connection.cursor() as cursor:
                 cursor.execute("CREATE TABLE IF NOT EXISTS local_knowledge_records (kind TEXT NOT NULL, record_key TEXT NOT NULL, payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (kind, record_key))")
                 bootstrap_repo_snapshot(connection)

@@ -22,8 +22,8 @@ Felder wie `customer_id` bleiben unverändert.
 | Status | Session | Ergebnis | Verantwortlich |
 | --- | --- | --- | --- |
 | `[~]` | 04 | CRM-Datenflächen, Positionen, Parent-Accounts, Kontakte, Angebots-/Freigabe-Details | Ronny |
-| `[ ]` | 05 | UC-04/UC-05 lokal end-to-end: Angebot, Freigabe, Revision, Vertrag, PDF und Draft | Basti + Ronny |
-| `[ ]` | 06A | Reminder, Due-Stufen, Empfängerauflösung und Idempotenz | Basti |
+| `[~]` | 05 | UC-04/UC-05 lokal end-to-end: Angebot, Freigabe, Revision, Vertrag, PDF und Draft | Basti + Ronny |
+| `[~]` | 06A | Reminder, Due-Stufen, Empfängerauflösung und Idempotenz | Basti |
 | `[~]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
 | `[~]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
 | `[ ]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel | Ronny |
@@ -127,13 +127,21 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   Dokument-/PDF-Erzeugung. Die Owner-Prüfung löst CRM-Owner-Schlüssel über
   `fixture_user_owner_map` auf, statt sie mit den Demo-Login-Schlüsseln zu
   verwechseln.
+- Der Angebots-Flow unterstützt jetzt Revisionen mit Positionskopie,
+  Freigabe-/Rejectionschluss der Approval-Due-Items sowie `send`/`resend`.
+  Ein Versand erzeugt einen lokalen Mailpit-Draft mit PDF-Anhang, schreibt
+  `sent_at`, `last_draft_id` und `dispatch_count`, legt die 48-Stunden-
+  Kundenantwortfrist an und ist über `governance.offer_dispatch_actions`
+  retry-sicher.
 - Verifiziert: `npx tsc --noEmit`, `scripts/test-suite.sh`, sichtbarer Chrome-
   Test für `/home` und `/admin` mit Admin-Konto sowie Sales-Session für die
   Opportunity-Aktionsleiste. Die lokale API lieferte dabei 100 Audit-Events,
   25 Workflow-Läufe und 0 offene Due Items.
-- Nicht verifiziert: Mailpit-Inhalte/Anhänge. Der Mailpit-Dienst war während des
-  Tests nicht auf `localhost:8025` erreichbar; die Website zeigt dafür eine
-  sichere Fehlermeldung und bleibt read-only.
+- Verifiziert: Mailpit-Draft mit PDF-Anhang, Angebotsstatus/Versandzähler,
+  Owner-Notification, 48-Stunden-Due-Item und idempotenter Wiederholung mit
+  demselben `action_key`; der isolierte Testdatensatz wurde danach entfernt.
+- Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
+  Vertragserstellung und dem anschließenden UI-/Mailpit-Rollentest.
 
 - Alle Sessions 04–08 sind dokumentiert, getestet und mit Commit/Branch
   übergeben; 07D darf bewusst als späterer Ausbau offen bleiben.

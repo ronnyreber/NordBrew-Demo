@@ -34,7 +34,7 @@ assert 'fetch("/api/offers/action"' in ACTIONS
 assert "currentAccount" in ACTION_ROUTE
 assert "/v1/offers/action" in ACTION_ROUTE
 assert "fixture_user: account.fixture_key" in ACTION_ROUTE
-assert 'operation not in {"revise", "approve", "reject"}' in PROVIDER
+assert 'operation not in {"revise", "approve", "reject", "send", "resend"}' in PROVIDER
 assert "approval_note" in PROVIDER
 assert "emit_event_after_commit" in PROVIDER
 

@@ -7,12 +7,13 @@ type Props = {
   offerId: string;
   revision: number;
   approvalStatus: string | null;
+  status: string | null;
   roleKey: string;
 };
 
-type Operation = "approve" | "reject" | "revise";
+type Operation = "approve" | "reject" | "revise" | "send" | "resend";
 
-export function OfferActions({ offerId, revision, approvalStatus, roleKey }: Props) {
+export function OfferActions({ offerId, revision, approvalStatus, status, roleKey }: Props) {
   const router = useRouter();
   const [operation, setOperation] = useState<Operation | null>(null);
   const [reason, setReason] = useState("");
@@ -23,6 +24,7 @@ export function OfferActions({ offerId, revision, approvalStatus, roleKey }: Pro
   const pending = String(approvalStatus || "").toLowerCase() === "ausstehend";
   const canDecide = roleKey === "teamlead_sales" || roleKey === "ceo";
   const canDispatch = roleKey === "sales" || canDecide;
+  const sent = String(status || "").toLowerCase().includes("versendet");
 
   async function submit() {
     if (!operation) return;
@@ -79,6 +81,11 @@ export function OfferActions({ offerId, revision, approvalStatus, roleKey }: Pro
             Versand freigeben
           </button>
         ) : null}
+        {!pending && canDispatch && (String(status || "").toLowerCase().includes("freigegeben") || sent) ? (
+          <button type="button" className="knopf knopf--klein" onClick={() => setOperation(sent ? "resend" : "send")} disabled={busy}>
+            {sent ? "Erneut als Draft vorbereiten" : "Als Draft vorbereiten"}
+          </button>
+        ) : null}
         <button type="button" className="knopf knopf--klein knopf--intern" onClick={() => setOperation("revise")} disabled={busy}>
           Revision anfordern
         </button>
@@ -88,14 +95,14 @@ export function OfferActions({ offerId, revision, approvalStatus, roleKey }: Pro
 
       {operation ? (
         <div className="satzaktionen__formular">
-          <strong>{operation === "approve" ? "Freigabe bestätigen" : operation === "reject" ? "Angebot ablehnen" : "Neue Revision anfordern"}</strong>
+          <strong>{operation === "approve" ? "Freigabe bestätigen" : operation === "reject" ? "Angebot ablehnen" : operation === "revise" ? "Neue Revision anfordern" : operation === "resend" ? "Angebot erneut als Draft vorbereiten" : "Angebot als Draft vorbereiten"}</strong>
           {operation === "revise" ? (
             <label>
               Neuer Rabatt in Prozent (optional)
               <input value={discount} onChange={(event) => setDiscount(event.target.value)} inputMode="decimal" />
             </label>
           ) : null}
-          {operation !== "approve" ? (
+          {operation !== "approve" && operation !== "send" && operation !== "resend" ? (
             <label>
               Begründung / Feedback
               <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} />

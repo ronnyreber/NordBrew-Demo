@@ -24,6 +24,7 @@ export default async function OfferDetailPage({ params }: Props) {
           offerId={record.id}
           revision={Number(record.values.revision)}
           approvalStatus={String(record.values.approval_status ?? "")}
+          status={String(record.values.status ?? "")}
           roleKey={account.role_key}
         />
       }
