@@ -27,13 +27,13 @@ Felder wie `customer_id` bleiben unverändert.
 | `[~]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
 | `[~]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
 | `[ ]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel | Ronny |
-| `[~]` | 07C | lokaler Template-Editor mit Rechte- und Versionsmodell; lokaler UI-/Rollback-Abnahmelauf grün, Dokument-Renderlauf noch offen | Ronny + Basti |
-| `[ ]` | 07D | Department-Gruppenchat mit gemeinsamer Historie; späterer Ausbau | Ronny + Basti |
+| `[~]` | 07C | lokaler Template-Editor mit Rechte-, Versions- und Rendernachweis | Ronny + Basti |
+| `[~]` | 07D | lokaler Department-Gruppenchat mit gemeinsamer Historie und systemischen Notification-Posts; Connector-Ausbau offen | Ronny + Basti |
 | `[ ]` | 08 | frische Installation, Rollen-/Dokument-/Flow-Abnahme, Security-Checks und Dev-Merge | Basti + Ronny |
 
 Bereits integriert und nicht erneut als offene Arbeit zu planen: Notifications,
 Indicator/Inbox, Demo-Rollencontext, `expected_value`, faire Owner-Zuweisung,
-persönliches Chat-Widget, grundlegende CRM-Listen und Navigation sowie die
+persönliches Chat-Widget, lokaler Department-Gruppenchat, grundlegende CRM-Listen und Navigation sowie die
 Kontakt-, Angebots- und Freigabe-Detailseiten. Die Rollen-Dashboards und die
 technische Adminsicht sind implementiert; für 06B/07A fehlen noch die
 Abnahmefälle mit laufendem Mailpit und der vollständige Rollentest.
@@ -191,6 +191,14 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   wurden danach vollständig entfernt. Dabei wurde der Revise-Pfad korrigiert,
   sodass Account, Opportunity, Positionen, Netto-Wert und Rabatt ebenfalls an
   den Renderer übergeben werden.
+- Session 07D ist lokal integriert: `governance.department_chat_messages`
+  speichert die gemeinsame Historie, `#sales` ist für Sales/Teamleitung und
+  `#management` für Geschäftsführung/Admin sichtbar. Nutzerbeiträge werden
+  serverseitig anhand der Session-Rolle geprüft; deduplizierte Workflow-
+  Notifications erscheinen als Governance-Beiträge im passenden Kanal. Der
+  isolierte Sales-/Teamlead-History-Test, die Management-Sperre und der
+  Notification-Post wurden live geprüft und vollständig bereinigt. Eine
+  Discord-/externe Connector-Spiegelung ist davon getrennt und bleibt offen.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
   Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
 - Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den
@@ -201,10 +209,9 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   Wiederholungsversand wurden geprüft; Testdaten und Mailpit-Nachricht wurden
   danach entfernt.
 
-- Sessions 04–07A sind dokumentiert und die jeweiligen lokalen Bausteine
+- Sessions 04–07D sind dokumentiert und die jeweiligen lokalen Bausteine
   statisch bzw. isoliert geprüft. Die vollständige Session-08-Abnahme mit
-  Mehrrollenlauf, Connectoren und finalem Dev-Merge bleibt offen; 07D darf
-  bewusst als späterer Ausbau offen bleiben.
+  Mehrrollenlauf, Connectoren und finalem Dev-Merge bleibt offen.
 - Der lokale Start funktioniert aus einem frischen Clone ohne externe Demo-
   Secrets und ohne manuelles Python-Seed-Skript.
 - Rollen, Quellen, Dokumente, Freigaben, Revisionen, Drafts und Due Items sind

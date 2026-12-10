@@ -12,6 +12,7 @@ const entries = [
   { href: "/contacts", label: "Kontakte" },
   { href: "/products", label: "Katalog" },
   { href: "/templates", label: "Vorlagen" },
+  { href: "/teamchat", label: "Teamchat" },
   { href: "/mail", label: "Drafts" },
 ];
 

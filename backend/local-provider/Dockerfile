@@ -9,6 +9,7 @@ COPY backend/admin/db/11-data-quality-owner.sql /app/11-data-quality-owner.sql
 COPY backend/admin/db/12-offer-dispatch.sql /app/12-offer-dispatch.sql
 COPY backend/admin/db/13-local-schema-compat.sql /app/13-local-schema-compat.sql
 COPY backend/admin/db/14-template-editor.sql /app/14-template-editor.sql
+COPY backend/admin/db/15-department-chat.sql /app/15-department-chat.sql
 RUN pip install --no-cache-dir -r /app/requirements.txt
 EXPOSE 8090
 CMD ["python", "/app/app.py"]

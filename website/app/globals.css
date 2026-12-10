@@ -692,6 +692,135 @@ a {
   font: inherit;
 }
 
+.teamchat {
+  display: grid;
+  gap: 18px;
+}
+
+.teamchat__kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rahmen);
+}
+
+.teamchat__kopf h1 {
+  margin: 4px 0 8px;
+}
+
+.teamchat__kopf p:not(.hero__auge) {
+  margin: 0;
+  color: var(--text-leise);
+}
+
+.teamchat__status {
+  border: 1px solid var(--rahmen);
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--text-leise);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.teamchat__tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.teamchat__tab {
+  border: 1px solid var(--rahmen);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  padding: 9px 14px;
+}
+
+.teamchat__tab--aktiv {
+  background: var(--dunkelgruen);
+  color: var(--text-invers);
+}
+
+.teamchat__beschreibung {
+  margin: 0;
+  color: var(--text-leise);
+  font-size: 0.9rem;
+}
+
+.teamchat__nachrichten {
+  display: grid;
+  gap: 10px;
+  max-height: 52vh;
+  overflow: auto;
+  padding: 4px 2px;
+}
+
+.teamchat__nachricht {
+  border: 1px solid var(--rahmen);
+  border-radius: 14px;
+  background: var(--sand);
+  padding: 14px 16px;
+}
+
+.teamchat__nachricht--system {
+  border-color: color-mix(in srgb, var(--rost) 45%, var(--rahmen));
+}
+
+.teamchat__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-leise);
+  font-size: 0.78rem;
+}
+
+.teamchat__meta strong {
+  color: var(--text);
+}
+
+.teamchat__nachricht h2 {
+  font-size: 0.95rem;
+  margin: 10px 0 5px;
+}
+
+.teamchat__nachricht p {
+  white-space: pre-wrap;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.teamchat__nachricht small {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--rost);
+}
+
+.teamchat__formular {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.teamchat__formular textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+}
+
+@media (max-width: 720px) {
+  .teamchat__kopf {
+    display: grid;
+  }
+
+  .teamchat__meta {
+    display: grid;
+    gap: 4px;
+  }
+}
+
 .chat-widget-preview__hint {
   font-size: 14px;
 }
