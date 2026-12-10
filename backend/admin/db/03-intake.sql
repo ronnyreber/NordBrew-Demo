@@ -1,14 +1,14 @@
--- Eingangsprotokoll fuer Anfragen aus dem Website-Formular.
+-- Intake log for requests from the website form.
 --
--- Zweck: Jede eingehende Anfrage wird hier festgehalten, bevor der Workflow sie
--- verarbeitet. Scheitert ein spaeterer Schritt, steht die vollstaendige Anfrage
--- trotzdem in der Datenbank und kann erneut verarbeitet werden.
+-- Purpose: every incoming request is recorded here before the workflow
+-- processes it. If a later step fails, the complete request is still in the
+-- database and can be processed again.
 --
--- Abgrenzung zu constitutions.md Abschnitt 7: Die Google Spreadsheets bleiben
--- Source of Truth fuer das Tagesgeschaeft. Diese Tabelle ist ein Eingangs- und
--- Fehlerprotokoll, kein Fachdatenspeicher: Workflows lesen fachliche Daten nicht
--- aus ihr, und Eintraege werden nach erfolgreicher Verarbeitung begrenzt
--- aufbewahrt (siehe delete_after).
+-- Boundary, see constitutions.md section 7: this table is an intake and error
+-- log, not a store of business data. Workflows do not read business data from
+-- it, and entries are kept only for a limited time after successful
+-- processing (see delete_after). The customer database itself lives in crm.*,
+-- written by the local provider.
 
 CREATE SCHEMA IF NOT EXISTS intake;
 
@@ -17,28 +17,30 @@ CREATE TABLE IF NOT EXISTS intake.lead_requests (
     received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     source TEXT NOT NULL,
     contract TEXT NOT NULL,
-    anfrage_id UUID,
+    -- The request id the website sends along. Not the primary key above:
+    -- that one is ours, this one belongs to the sender.
+    external_request_id UUID,
     valid BOOLEAN NOT NULL,
     validation_errors TEXT[] NOT NULL DEFAULT '{}',
     payload JSONB NOT NULL,
-    status TEXT NOT NULL DEFAULT 'empfangen'
-        CHECK (status IN ('empfangen', 'abgewiesen', 'verarbeitet', 'fehlgeschlagen')),
+    status TEXT NOT NULL DEFAULT 'received'
+        CHECK (status IN ('received', 'rejected', 'processed', 'failed')),
     account_id TEXT,
-    kontakt_id TEXT,
+    contact_id TEXT,
     opportunity_id TEXT,
     processed_at TIMESTAMPTZ,
     note TEXT,
-    -- Aufbewahrungsfrist: 90 Tage nach Eingang. Ein spaeterer Aufraeumlauf
-    -- loescht alles, was verarbeitet ist und dieses Datum ueberschritten hat.
+    -- Retention: 90 days after intake. A later cleanup run deletes everything
+    -- that is processed and past this date.
     delete_after TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '90 days'
 );
 
 CREATE INDEX IF NOT EXISTS lead_requests_status_idx ON intake.lead_requests (status, received_at DESC);
-CREATE INDEX IF NOT EXISTS lead_requests_anfrage_idx ON intake.lead_requests (anfrage_id) WHERE anfrage_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS lead_requests_external_idx ON intake.lead_requests (external_request_id) WHERE external_request_id IS NOT NULL;
 
 COMMENT ON TABLE intake.lead_requests IS
-    'Eingangsprotokoll der Website-Anfragen. Kein Fachdatenspeicher; fuehrende Quelle bleibt die Kundendatenbank in Google Sheets.';
+    'Intake log of the website requests. Not a store of business data; the customer database is crm.*.';
 COMMENT ON COLUMN intake.lead_requests.payload IS
-    'Vollstaendige Nutzlast nach lead-intake.v1, einschliesslich personenbezogener Angaben des Formulars.';
+    'Complete payload per lead-intake.v3, including the personal details from the form.';
 COMMENT ON COLUMN intake.lead_requests.delete_after IS
-    'Fruehester Zeitpunkt fuer die Loeschung nach erfolgreicher Verarbeitung.';
+    'Earliest point in time for deletion after successful processing.';

@@ -4,10 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# MSYS_NO_PATHCONV verhindert, dass Git Bash unter Windows Argumente wie
-# --input=/tmp/... in Windows-Pfade umschreibt. Es steht bewusst nicht vor
-# "docker compose cp": dort muss der Quellpfad umgeschrieben werden, das Ziel
-# hinter "n8n:" laesst Git Bash ohnehin unangetastet. Auf Linux und macOS ohne Wirkung.
+# MSYS_NO_PATHCONV stops Git Bash on Windows from rewriting arguments such as
+# --input=/tmp/... into Windows paths. It is deliberately absent in front of
+# "docker compose cp": there the source path must be rewritten, and Git Bash
+# leaves the target after "n8n:" alone anyway. No effect on Linux and macOS.
 
 POSTGRES_DB="${POSTGRES_DB:-nordbrew}"
 POSTGRES_USER="${POSTGRES_USER:-nordbrew}"

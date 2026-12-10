@@ -69,10 +69,13 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 
 ## 8.1 Sprache im Code
 
-- Code wird durchgängig in Englisch geschrieben: Variablen, Funktionen, Typen, Parameter, Dateinamen, Verzeichnisse, Datenbankobjekte und Kommentare im Code.
-- Deutsch bleibt die Sprache für alles, was Menschen außerhalb des Codes lesen: Oberflächentexte der Website, Dokumentation in `docs/`, Commit-Beschreibungen in den Projektunterlagen und die Beschriftungen in n8n.
-- Feldnamen fachlicher Daten folgen der führenden Quelle. Die Spalten der Google Spreadsheets und die Felder der veröffentlichten Verträge in `backend/n8n/contracts/` bleiben deshalb auf Deutsch; eine Umstellung wäre eine eigene, abgestimmte Änderung an Schema, Workflow und Tabellen.
-- Bestehender Code wird bei Berührung angeglichen, nicht in einem großen Zug umgeschrieben. Ausnahme war die Umstellung vom 25. November 2026, die den vorhandenen Bestand vereinheitlicht hat.
+Englisch ist die verbindliche Projektsprache im Backend. Maßgeblich ist die Trennung zwischen Backend und Frontend:
+
+- **Backend durchgängig Englisch.** Variablen, Funktionen, Typen, Parameter, Dateinamen, Verzeichnisse, Datenbankobjekte, Kommentare, Docstrings, die Feldnamen der veröffentlichten Verträge in `backend/n8n/contracts/`, die Knotennamen der n8n-Workflows und die Statuswerte der Betriebstabellen (`intake.*`, `governance.*`).
+- **Frontend mehrsprachig gebaut.** Die Website wird so gebaut, dass zwischen Deutsch und Englisch umgeschaltet werden kann. Sichtbare Texte stehen dafür in der Sprachschicht, nicht fest im Code; die Bezeichner des Codes bleiben englisch.
+- **Ausgenommen sind die Kundendaten selbst.** Firmennamen, Anschriften, Notizen und die fachlichen Wertelisten der Kundendatenbank (`crm.accounts.status`, `crm.opportunities.phase`, `crm.opportunity_positions.product_type`, `crm.tickets.priority`) bleiben deutsch. Sie sind Inhalt, nicht Code. Neue Inhalte, die neben diese Daten geschrieben werden, folgen ihnen.
+- **Deutsch bleibt auch** die Sprache der Dokumentation in `docs/`, der Projektunterlagen und der Discord-Meldungen an den Vertrieb; ebenso der Prompt an das lokale Modell in der Lead-Qualifizierung, weil er deutsche Websites liest und in dieser Form erprobt ist. Wo ein solcher Prompt deutsche Schlüssel zurückgibt, werden sie an der Grenze zum Backend auf englische Feldnamen übersetzt.
+- Bestehender Code wird bei Berührung angeglichen, nicht in einem großen Zug umgeschrieben. Ausnahmen waren die Umstellungen vom 25. November 2026 und vom 10. Dezember 2026; letztere hat Provider, Schemata, Skripte, den Vertrag als `lead-intake.v3` und den Workflow `lead-intake` umgestellt. Die Knotennamen und Feldnamen der acht Workflows, die noch an Google hängen, folgen mit deren Umstellung.
 
 ## 9. Änderungen an den Grundsätzen
 

@@ -1,28 +1,25 @@
--- Ausfuehrungsprotokoll der n8n-Workflows (Betrieb, nicht Fachdaten).
+-- Run log of the n8n workflows (operations, not business data).
 --
--- Zweck: Jede Ausfuehrung eines Workflows steht mit Status in der
--- Governance-Datenbank, Fehlschlaege zusaetzlich mit Begruendung. Der Admin
--- bekommt die Meldung im Discord-Kanal `ci` und holt sich die Einzelheiten
--- hier ueber die execution_id.
+-- Purpose: every workflow run is recorded with its status in the governance
+-- database, failures additionally with a reason. The admin gets the message in
+-- the Discord channel `ci` and looks up the details here by execution_id.
 --
--- Abgrenzung zu governance.audit_events: Dort stehen Zugriffsentscheidungen
--- (allow oder deny) zu einer Ressource. Ein abgestuerzter Workflow ist keine
--- Zugriffsentscheidung, deshalb eine eigene Tabelle.
+-- Boundary against governance.audit_events: that table holds access decisions
+-- (allow or deny) on a resource. A crashed workflow is not an access decision,
+-- hence a table of its own.
 --
--- Zwei Schreibwege, bewusst getrennt:
---   1. Der Workflow `NordBrew · Workflow-Fehler melden v1` schreibt bei jedem
---      Fehlschlag sofort eine Zeile mit Knoten, Meldung und Protokoll.
---   2. Der Workflow `NordBrew · Ausführungen erfassen v1` traegt im Zeitplan
---      alle Ausfuehrungen nach, auch die erfolgreichen, und ergaenzt Zeiten
---      und Endstatus. Er ueberschreibt eine bereits erfasste Begruendung
---      nicht.
--- Die execution_id ist deshalb eindeutig: beide Wege treffen sich auf
--- derselben Zeile.
+-- Two write paths, deliberately separate:
+--   1. The workflow `NordBrew · Workflow-Fehler melden v1` writes a row with
+--      node, message and log immediately on every failure.
+--   2. The workflow `NordBrew · Ausführungen erfassen v1` adds every run on a
+--      schedule, the successful ones included, and fills in times and final
+--      status. It does not overwrite a reason that was already recorded.
+-- That is why execution_id is unique: both paths meet on the same row.
 --
--- Was hier nicht hineingehoert: Kundendaten. Die Ausfuehrungsdaten einer
--- gescheiterten Anfrage enthalten Namen und Anschriften; gespeichert wird nur
--- die Fehlermeldung samt Knoten. Die vollen Daten liegen ohnehin in n8ns
--- eigenem Schema und werden dort nach Aufbewahrungsfrist geloescht.
+-- What does not belong here: customer data. The run data of a failed request
+-- contains names and addresses; only the error message and its node are
+-- stored. The full data sits in n8n's own schema anyway and is deleted there
+-- once its retention runs out.
 
 CREATE SCHEMA IF NOT EXISTS governance;
 
@@ -31,17 +28,17 @@ CREATE TABLE IF NOT EXISTS governance.workflow_runs (
     execution_id BIGINT NOT NULL UNIQUE,
     workflow_id TEXT NOT NULL,
     workflow_name TEXT NOT NULL,
-    -- Vereinheitlichter Status: successful, failed, canceled, running, waiting.
+    -- Unified status: successful, failed, canceled, running, waiting.
     status TEXT NOT NULL,
-    -- Rohwert von n8n (success, error, crashed, canceled, running, waiting, new),
-    -- damit die Vereinheitlichung nachpruefbar bleibt.
+    -- Raw value from n8n (success, error, crashed, canceled, running, waiting,
+    -- new), so the unification stays checkable.
     n8n_status TEXT,
-    -- Auslöser der Ausfuehrung: webhook, trigger, manual, error, integrated.
+    -- What triggered the run: webhook, trigger, manual, error, integrated.
     mode TEXT,
     started_at TIMESTAMPTZ,
     stopped_at TIMESTAMPTZ,
     duration_ms BIGINT,
-    -- Nur bei Fehlschlag belegt.
+    -- Only filled on failure.
     failed_node TEXT,
     error_message TEXT,
     error_log JSONB,
@@ -55,14 +52,14 @@ CREATE INDEX IF NOT EXISTS workflow_runs_workflow_idx
     ON governance.workflow_runs (workflow_id, started_at DESC);
 
 COMMENT ON TABLE governance.workflow_runs IS
-    'Ausfuehrungsprotokoll der n8n-Workflows; Fehlschlaege mit Begruendung. Keine Kundendaten, keine Secrets.';
+    'Run log of the n8n workflows; failures with a reason. No customer data, no secrets.';
 COMMENT ON COLUMN governance.workflow_runs.status IS
-    'successful, failed, canceled, running oder waiting.';
+    'successful, failed, canceled, running or waiting.';
 COMMENT ON COLUMN governance.workflow_runs.error_log IS
-    'Technische Einzelheiten des Fehlschlags: Meldung, Knoten, Typ, Stacktrace-Anfang. Keine Nutzdaten.';
+    'Technical details of the failure: message, node, type, start of the stack trace. No payload.';
 
--- Sicht fuer den schnellen Blick des Admins: die Fehlschlaege der letzten
--- sieben Tage, neueste zuerst.
+-- A view for the admin's quick look: the failures of the last seven days,
+-- newest first.
 CREATE OR REPLACE VIEW governance.workflow_failures AS
 SELECT execution_id,
        workflow_name,

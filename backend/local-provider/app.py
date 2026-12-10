@@ -139,8 +139,8 @@ NORMALIZED_QUERIES = {
                discount_rule, document_link, pdf_link
         FROM crm.offers ORDER BY offer_id, revision
     """,
-    # Kunde = Hauptstandort. Die fruehere Tabelle crm.customers trug
-    # dieselben Angaben ein zweites Mal.
+    # Customer = main site. The former crm.customers table carried the
+    # same details a second time.
     "customers": """
         SELECT customer_id, company, status, owner, notes
         FROM crm.accounts WHERE parent_account_id = account_id
@@ -264,9 +264,9 @@ def seed_normalized(connection: Any, catalog: list[dict[str, Any]], records: dic
                  row.get("unit")),
             )
 
-        # Kunden werden nicht mehr eigens angelegt: der Hauptstandort in
-        # crm.accounts ist der Kunde. Die Fixture-Eintraege bleiben ueber
-        # local_knowledge_records erreichbar.
+        # Customers are no longer created separately: the main site in
+        # crm.accounts is the customer. The fixture entries stay reachable
+        # through local_knowledge_records.
 
         for row in records.get("suppliers", records.get("purchasing", [])):
             supplier_id = row.get("supplier_id")
@@ -843,117 +843,132 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
     return {"status": "drafted", "draft_id": draft_id, "path": str(path.name), "updated_at": now()}
 
 
-# --- Lead-Eingang --------------------------------------------------------
+# --- Lead intake ---------------------------------------------------------
 #
-# Loest den Sheets-Pfad des Workflows "Lead Intake v1" ab. Dublettenpruefung,
-# Nummernvergabe und alle Inserts laufen in einer Transaktion, damit zwei
-# gleichzeitige Anfragen nicht dieselbe Nummer bekommen.
+# Replaces the Sheets path of the "Lead Intake v1" workflow. Duplicate
+# checking, number assignment and every insert run in one transaction, so
+# two concurrent requests cannot get the same number.
 
-LEAD_OWNERS_FALLBACK = "s.mertens"
+LEAD_OWNER_FALLBACK = "s.mertens"
 
-# Zuordnung der Formular-Interessen auf die Spalten von crm.opportunities.
+# Maps the form's interests onto the columns of crm.opportunities. The
+# German labels are what crm.opportunities.title shows; they are CRM
+# content and belong to the German value lists of the customer database.
 LEAD_INTERESTS = {
-    "kauf": "purchase_interest",
-    "miete": "rental_interest",
-    "bohnen": "beans_interest",
-    "wartung": "service_contract_interest",
+    "purchase": "purchase_interest",
+    "rental": "rental_interest",
+    "beans": "beans_interest",
+    "service": "service_contract_interest",
 }
+
+LEAD_INTEREST_LABELS = {
+    "purchase": "Kauf",
+    "rental": "Miete",
+    "beans": "Bohnen",
+    "service": "Wartung",
+}
+
+# crm.accounts.source and crm.opportunities.source carry a German value
+# list (Website-Formular, E-Mail, Kaltakquise, ...). The contract's source
+# tag is a different thing and stays in intake.lead_requests.
+LEAD_SOURCE_LABEL = "Website-Formular"
 
 
 def lead_normalise(value: Any) -> str:
-    """Vergleichsform fuer Firmennamen und Strassen: ohne Umlaute, ohne
-    Rechtsform, ohne Satzzeichen. Dieselbe Regel wie bisher im Workflow."""
+    """Comparison form for company names and streets: no umlauts, no legal
+    form, no punctuation. Same rule the workflow used before."""
     text = str(value or "").lower()
-    for alt, neu in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
-        text = text.replace(alt, neu)
+    for old, new in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        text = text.replace(old, new)
     text = re.sub(r"strasse|str\.", "str", text)
     text = re.sub(r"\b(gmbh|mbh|ag|kg|ohg|ug|gbr|co|ev)\b", "", text)
     return re.sub(r"[^a-z0-9]", "", text)
 
 
 def lead_next_id(cursor: Any, table: str, column: str, prefix: str) -> str:
-    """Naechste freie Nummer der Form AC-0001.
+    """Next free number in the form AC-0001.
 
-    Nur Werte im erwarteten Format zaehlen; Testdaten wie OP-TEST-9001
-    bleiben damit aussen vor.
+    Only values in the expected format count, which keeps test data such as
+    OP-TEST-9001 out of the sequence.
     """
     cursor.execute(
-        f"SELECT {column} AS wert FROM crm.{table} WHERE {column} ~ %s",
+        f"SELECT {column} AS value FROM crm.{table} WHERE {column} ~ %s",
         (f"^{prefix}-[0-9]+$",),
     )
-    hoechste = 0
+    highest = 0
     for row in cursor.fetchall():
         try:
-            hoechste = max(hoechste, int(str(row["wert"])[len(prefix) + 1:]))
+            highest = max(highest, int(str(row["value"])[len(prefix) + 1:]))
         except (TypeError, ValueError):
             continue
-    return f"{prefix}-{hoechste + 1:04d}"
+    return f"{prefix}-{highest + 1:04d}"
 
 
 def lead_next_customer_id(cursor: Any) -> str:
-    """Naechste freie Kundennummer.
+    """Next free customer number.
 
-    Sie steht seit dem Wegfall von crm.customers nur noch auf den Standorten;
-    gezaehlt wird deshalb ueber alle Standorte, nicht ueber die Hauptstandorte
-    allein - sonst koennte eine bereits vergebene Nummer erneut herauskommen.
+    Since crm.customers was dissolved it lives on the sites alone, so the
+    count runs over every site rather than the main sites only - otherwise a
+    number already handed out could come up a second time.
     """
-    cursor.execute("SELECT customer_id AS wert FROM crm.accounts WHERE customer_id ~ '^KD-[0-9]+$'")
-    hoechste = 0
+    cursor.execute("SELECT customer_id AS value FROM crm.accounts WHERE customer_id ~ '^KD-[0-9]+$'")
+    highest = 0
     for row in cursor.fetchall():
         try:
-            hoechste = max(hoechste, int(str(row["wert"])[3:]))
+            highest = max(highest, int(str(row["value"])[3:]))
         except (TypeError, ValueError):
             continue
-    return f"KD-{hoechste + 1:04d}"
+    return f"KD-{highest + 1:04d}"
 
 
 def lead_validate(request: dict[str, Any]) -> str | None:
-    """Serverseitige Pruefung. Die Website prueft schon, aber der Endpunkt
-    ist auch ohne sie erreichbar."""
-    for feld in ("firma", "strasse", "hausnummer", "plz", "ort", "vorname", "nachname", "email"):
-        if not str(request.get(feld) or "").strip():
-            return f"Pflichtfeld fehlt: {feld}."
+    """Server-side check against lead-intake.v3. The website checks too, but
+    the endpoint is reachable without it."""
+    for field in ("company", "street", "houseNumber", "postalCode", "city",
+                  "firstName", "lastName", "email"):
+        if not str(request.get(field) or "").strip():
+            return f"Required field missing: {field}."
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", str(request.get("email"))):
-        return "Die E-Mail-Adresse ist nicht gueltig."
-    if not re.match(r"^[0-9]{5}$", str(request.get("plz")).strip()):
-        return "Die Postleitzahl muss fuenfstellig sein."
+        return "The e-mail address is not valid."
+    if not re.match(r"^[0-9]{5}$", str(request.get("postalCode")).strip()):
+        return "The postal code must have five digits."
     try:
-        kopfzahl = int(request.get("mitarbeitende"))
+        headcount = int(request.get("employees"))
     except (TypeError, ValueError):
-        return "Die Anzahl der Mitarbeitenden fehlt oder ist keine Zahl."
-    if kopfzahl < 1 or kopfzahl > 100000:
-        return "Die Anzahl der Mitarbeitenden liegt ausserhalb des erlaubten Bereichs."
-    if request.get("einwilligung") is not True:
-        return "Ohne Einwilligung in die Datenverarbeitung wird nichts gespeichert."
+        return "The number of employees is missing or not a number."
+    if headcount < 1 or headcount > 100000:
+        return "The number of employees is outside the allowed range."
+    if request.get("consent") is not True:
+        return "Without consent to data processing nothing is stored."
     return None
 
 
 def lead_owner(cursor: Any, account: dict[str, Any] | None) -> str:
-    """Bekannte Kunden behalten ihre Zustaendigkeit, neue bekommen die
-    Person mit den wenigsten Standorten."""
+    """Known customers keep their owner, new ones go to whoever holds the
+    fewest sites."""
     if account and str(account.get("owner") or "").strip():
         return str(account["owner"]).strip()
     cursor.execute(
         """
-        SELECT owner, count(*) AS anzahl FROM crm.accounts
+        SELECT owner, count(*) AS sites FROM crm.accounts
         WHERE owner IS NOT NULL AND btrim(owner) <> ''
         GROUP BY owner ORDER BY count(*) ASC, owner ASC LIMIT 1
         """
     )
     row = cursor.fetchone()
-    return str(row["owner"]) if row else LEAD_OWNERS_FALLBACK
+    return str(row["owner"]) if row else LEAD_OWNER_FALLBACK
 
 
-def lead_positions(cursor: Any, opportunity_id: str, interessen: set[str], kopfzahl: int) -> list[dict[str, Any]]:
-    """Positionen aus dem Katalog, nach denselben Regeln wie bisher:
-    ein Geraet passend zur Mitarbeiterzahl, Wartung als eigene Position nur
-    wenn gekauft wird - bei reiner Miete ist sie im Mietpreis enthalten."""
-    will_kauf = "kauf" in interessen
-    will_miete = "miete" in interessen
-    will_wartung = "wartung" in interessen and not (will_miete and not will_kauf)
+def lead_positions(cursor: Any, opportunity_id: str, interests: set[str], headcount: int) -> list[dict[str, Any]]:
+    """Positions from the catalogue, by the same rules as before: one machine
+    matching the headcount, and service as its own position only when the
+    machine is bought - with rental alone it is part of the rental price."""
+    wants_purchase = "purchase" in interests
+    wants_rental = "rental" in interests
+    wants_service = "service" in interests and not (wants_rental and not wants_purchase)
 
-    zeilen: list[dict[str, Any]] = []
-    if will_kauf or will_miete:
+    rows: list[dict[str, Any]] = []
+    if wants_purchase or wants_rental:
         cursor.execute(
             """
             SELECT product_id, name, unit, purchase_price, rental_price,
@@ -963,16 +978,17 @@ def lead_positions(cursor: Any, opportunity_id: str, interessen: set[str], kopfz
               AND %s BETWEEN people_from AND people_to
             ORDER BY product_id LIMIT 1
             """,
-            (kopfzahl,),
+            (headcount,),
         )
-        geraet = cursor.fetchone()
-        # Oberhalb der hoechsten Spanne steht die Stueckzahl nicht fest.
-        # Dann lieber keine Position als eine geratene.
-        if geraet:
-            # product_type beschreibt die Geschaeftsart, nicht die Kategorie:
-            # im Bestand stehen Kauf, Miete, Service und Verbrauchsmaterial.
-            zeilen.append({**geraet, "product_type": "Kauf" if will_kauf else "Miete"})
-    if will_wartung:
+        machine = cursor.fetchone()
+        # Above the highest range the quantity is not settled. Better no
+        # position at all than a guessed one.
+        if machine:
+            # product_type describes the kind of business, not the category:
+            # the data holds Kauf, Miete, Service and Verbrauchsmaterial.
+            # Those values are existing CRM data and stay German.
+            rows.append({**machine, "product_type": "Kauf" if wants_purchase else "Miete"})
+    if wants_service:
         cursor.execute(
             """
             SELECT product_id, name, unit, purchase_price, rental_price,
@@ -980,13 +996,13 @@ def lead_positions(cursor: Any, opportunity_id: str, interessen: set[str], kopfz
             FROM crm.products WHERE product_id = 'PR-020' AND active
             """
         )
-        wartung = cursor.fetchone()
-        if wartung:
-            zeilen.append({**wartung, "product_type": "Service"})
+        service = cursor.fetchone()
+        if service:
+            rows.append({**service, "product_type": "Service"})
 
-    angelegt = []
-    for nummer, zeile in enumerate(zeilen, start=1):
-        position_id = f"{opportunity_id}-{nummer:02d}"
+    created = []
+    for number, row in enumerate(rows, start=1):
+        position_id = f"{opportunity_id}-{number:02d}"
         cursor.execute(
             """
             INSERT INTO crm.opportunity_positions
@@ -995,27 +1011,29 @@ def lead_positions(cursor: Any, opportunity_id: str, interessen: set[str], kopfz
                  source_product_name, product_type, valid_from)
             VALUES (%s, %s, %s, 1, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE)
             """,
-            (position_id, opportunity_id, zeile["product_id"], zeile.get("unit"),
-             zeile.get("purchase_price"), zeile.get("rental_price"), zeile.get("service_price"),
-             zeile.get("rental_months"), zeile.get("name"), zeile.get("product_type")),
+            (position_id, opportunity_id, row["product_id"], row.get("unit"),
+             row.get("purchase_price"), row.get("rental_price"), row.get("service_price"),
+             row.get("rental_months"), row.get("name"), row.get("product_type")),
         )
-        angelegt.append({"position_id": position_id, "product_id": zeile["product_id"],
-                         "name": zeile.get("name")})
-    return angelegt
+        created.append({"position_id": position_id, "product_id": row["product_id"],
+                        "name": row.get("name")})
+    return created
 
 
 def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    """Nimmt eine Anfrage nach lead-intake.v2 entgegen und legt Kunde,
-    Standort, Kontakt und Vorgang in crm.* an."""
-    request = body.get("anfrage") if isinstance(body.get("anfrage"), dict) else body
-    quelle = str(body.get("quelle") or "website-formular")
+    """Takes a request per lead-intake.v3 and creates customer, site, contact
+    and opportunity in crm.*."""
+    request = body.get("request") if isinstance(body.get("request"), dict) else body
+    # The contract's source tag. It is reported back and logged, but the
+    # CRM rows carry LEAD_SOURCE_LABEL instead.
+    source = str(body.get("source") or "website-form")
 
-    fehler = lead_validate(request)
-    if fehler:
-        return 422, {"status": "invalid", "reason": fehler}
+    problem = lead_validate(request)
+    if problem:
+        return 422, {"status": "invalid", "reason": problem}
 
-    kopfzahl = int(request["mitarbeitende"])
-    interessen = {str(x).strip().lower() for x in (request.get("interesse") or [])}
+    headcount = int(request["employees"])
+    interests = {str(x).strip().lower() for x in (request.get("interests") or [])}
 
     try:
         import psycopg
@@ -1025,13 +1043,13 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                              password=DB_PASSWORD, connect_timeout=3,
                              row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
-                # Serialisiert gleichzeitige Anfragen, damit zwei Leads nicht
-                # dieselbe Nummer bekommen. Gilt bis zum Ende der Transaktion.
+                # Serialises concurrent requests so two leads cannot get the
+                # same number. Held until the transaction ends.
                 cursor.execute("SELECT pg_advisory_xact_lock(hashtext('nordbrew.lead.intake'))")
 
-                firma_key = lead_normalise(request["firma"])
-                adresse_key = lead_normalise(f"{request['strasse']} {request['hausnummer']}")
-                plz = str(request["plz"]).strip()
+                company_key = lead_normalise(request["company"])
+                address_key = lead_normalise(f"{request['street']} {request['houseNumber']}")
+                postal_code = str(request["postalCode"]).strip()
                 email = str(request["email"]).strip().lower()
 
                 cursor.execute(
@@ -1039,9 +1057,9 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 )
                 account = None
                 for row in cursor.fetchall():
-                    if (lead_normalise(row["company"]) == firma_key
-                            and lead_normalise(row["street"]) == adresse_key
-                            and str(row["postal_code"] or "").strip() == plz):
+                    if (lead_normalise(row["company"]) == company_key
+                            and lead_normalise(row["street"]) == address_key
+                            and str(row["postal_code"] or "").strip() == postal_code):
                         account = dict(row)
                         break
 
@@ -1049,24 +1067,23 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     "SELECT contact_id, account_id, customer_id FROM crm.contacts WHERE lower(btrim(email)) = %s LIMIT 1",
                     (email,),
                 )
-                kontakt = cursor.fetchone()
+                contact = cursor.fetchone()
 
                 owner = lead_owner(cursor, account)
-                heute = datetime.now(timezone.utc).date()
+                today = datetime.now(timezone.utc).date()
 
                 if account:
                     account_id = str(account["account_id"])
                     customer_id = str(account["customer_id"])
                     cursor.execute(
                         "UPDATE crm.accounts SET last_activity_date = %s, updated_at = now() WHERE account_id = %s",
-                        (heute, account_id),
+                        (today, account_id),
                     )
                 else:
                     customer_id = lead_next_customer_id(cursor)
                     account_id = lead_next_id(cursor, "accounts", "account_id", "AC")
-                    # Eine Anfrage ueber das Formular nennt genau eine
-                    # Anschrift, der neue Standort ist also der Hauptstandort
-                    # und damit sein eigener Parent.
+                    # A form request names exactly one address, so the new site
+                    # is the main site and therefore its own parent.
                     cursor.execute(
                         """
                         INSERT INTO crm.accounts
@@ -1075,15 +1092,16 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                              first_contact_date, last_activity_date, compliance_status, notes)
                         VALUES (%s, %s, %s, %s, 'Lead', %s, %s, %s, %s, %s, %s, 'DE', %s, %s, %s, 'offen', %s)
                         """,
-                        (account_id, account_id, customer_id, str(request["firma"]), owner, kopfzahl,
-                         str(request.get("webseite") or "") or None,
-                         f"{request['strasse']} {request['hausnummer']}", plz, str(request["ort"]),
-                         quelle, heute, heute,
+                        (account_id, account_id, customer_id, str(request["company"]), owner, headcount,
+                         str(request.get("website") or "") or None,
+                         f"{request['street']} {request['houseNumber']}", postal_code, str(request["city"]),
+                         LEAD_SOURCE_LABEL, today, today,
+                         # Stored CRM content, shown next to the German data.
                          "Anfrage ueber das Website-Formular."),
                     )
 
-                if kontakt:
-                    contact_id = str(kontakt["contact_id"])
+                if contact:
+                    contact_id = str(contact["contact_id"])
                 else:
                     contact_id = lead_next_id(cursor, "contacts", "contact_id", "KT")
                     cursor.execute(
@@ -1093,20 +1111,21 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                              email, phone, is_primary, contact_preference)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
-                        (contact_id, customer_id, account_id, str(request["vorname"]),
-                         str(request["nachname"]), email,
-                         str(request.get("telefon") or "") or None,
+                        (contact_id, customer_id, account_id, str(request["firstName"]),
+                         str(request["lastName"]), email,
+                         str(request.get("phone") or "") or None,
                          account is None,
-                         "Telefon" if str(request.get("telefon") or "").strip() else "E-Mail"),
+                         "Telefon" if str(request.get("phone") or "").strip() else "E-Mail"),
                     )
 
                 opportunity_id = lead_next_id(cursor, "opportunities", "opportunity_id", "OP")
-                titel = "Website-Anfrage: " + (", ".join(sorted(interessen)) if interessen else "keine Angabe")
-                notiz_teile = [f"Mitarbeitende: {kopfzahl}"]
-                if request.get("empfehlung"):
-                    notiz_teile.append(f"Empfehlung der Website: {request['empfehlung']}")
-                if request.get("nachricht"):
-                    notiz_teile.append(f"Nachricht: {request['nachricht']}")
+                labels = sorted(LEAD_INTEREST_LABELS[i] for i in interests if i in LEAD_INTEREST_LABELS)
+                title = "Website-Anfrage: " + (", ".join(labels) if labels else "keine Angabe")
+                note_parts = [f"Mitarbeitende: {headcount}"]
+                if request.get("recommendation"):
+                    note_parts.append(f"Empfehlung der Website: {request['recommendation']}")
+                if request.get("message"):
+                    note_parts.append(f"Nachricht: {request['message']}")
 
                 cursor.execute(
                     """
@@ -1117,13 +1136,13 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                          created_on, expected_close, source)
                     VALUES (%s, %s, %s, %s, 'Qualifizierung', 'offen', %s, %s, %s, %s, %s, %s, %s, 10, %s, %s, %s)
                     """,
-                    (opportunity_id, customer_id, account_id, titel, owner, ". ".join(notiz_teile),
-                     "kauf" in interessen, "miete" in interessen, "bohnen" in interessen,
-                     "wartung" in interessen, kopfzahl, heute,
-                     heute + timedelta(days=60), quelle),
+                    (opportunity_id, customer_id, account_id, title, owner, ". ".join(note_parts),
+                     "purchase" in interests, "rental" in interests, "beans" in interests,
+                     "service" in interests, headcount, today,
+                     today + timedelta(days=60), LEAD_SOURCE_LABEL),
                 )
 
-                positionen = lead_positions(cursor, opportunity_id, interessen, kopfzahl)
+                positions = lead_positions(cursor, opportunity_id, interests, headcount)
             connection.commit()
 
         return 201, {
@@ -1132,10 +1151,11 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             "customer_id": customer_id,
             "contact_id": contact_id,
             "opportunity_id": opportunity_id,
-            "account_neu": account is None,
-            "kontakt_neu": kontakt is None,
+            "account_created": account is None,
+            "contact_created": contact is None,
             "owner": owner,
-            "positionen": positionen,
+            "source": source,
+            "positions": positions,
             "updated_at": now(),
         }
     except Exception as error:
@@ -1143,20 +1163,20 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
 
 
 def handle_sites(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    """Legt weitere Standorte zu einem bestehenden Kunden an.
+    """Creates further sites for an existing customer.
 
-    Die Lead-Qualifizierung liest sie von der Firmenwebsite. Die Nummern
-    vergibt der Provider, nicht der Workflow: der hatte sie aus der Nummer des
-    Hauptstandorts hochgezaehlt und haette eine fremde Nummer treffen koennen.
+    Lead qualification reads them off the company website. The provider hands
+    out the numbers, not the workflow: that one counted up from the main
+    site's number and could have hit a number already taken.
     """
-    eltern_id = str(body.get("account_id") or "").strip()
-    standorte = body.get("standorte")
-    if not eltern_id:
-        return 422, {"status": "invalid", "reason": "account_id fehlt."}
-    if not isinstance(standorte, list) or not standorte:
-        return 422, {"status": "invalid", "reason": "standorte fehlt oder ist leer."}
-    if len(standorte) > 10:
-        return 422, {"status": "invalid", "reason": "Mehr als zehn Standorte auf einmal."}
+    parent_input = str(body.get("account_id") or "").strip()
+    sites = body.get("sites")
+    if not parent_input:
+        return 422, {"status": "invalid", "reason": "account_id is missing."}
+    if not isinstance(sites, list) or not sites:
+        return 422, {"status": "invalid", "reason": "sites is missing or empty."}
+    if len(sites) > 10:
+        return 422, {"status": "invalid", "reason": "More than ten sites at once."}
 
     try:
         import psycopg
@@ -1171,26 +1191,27 @@ def handle_sites(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     "SELECT account_id, parent_account_id, customer_id, company, status, owner,"
                     " industry, compliance_status, first_contact_date"
                     " FROM crm.accounts WHERE account_id = %s",
-                    (eltern_id,),
+                    (parent_input,),
                 )
-                eltern = cursor.fetchone()
-                if not eltern:
-                    return 422, {"status": "invalid", "reason": f"Standort {eltern_id} ist unbekannt."}
+                parent = cursor.fetchone()
+                if not parent:
+                    return 422, {"status": "invalid", "reason": f"Site {parent_input} is unknown."}
 
-                # Der Parent ist immer der Hauptstandort, nie ein Nebenstandort:
-                # sonst entstuende eine Kette statt einer flachen Zuordnung.
-                parent_id = str(eltern["parent_account_id"] or eltern["account_id"])
-                heute = datetime.now(timezone.utc).date()
-                angelegt = []
-                for eintrag in standorte:
-                    if not isinstance(eintrag, dict):
+                # The parent is always the main site, never a secondary one:
+                # otherwise a chain would form instead of a flat assignment.
+                parent_id = str(parent["parent_account_id"] or parent["account_id"])
+                today = datetime.now(timezone.utc).date()
+                created = []
+                for entry in sites:
+                    if not isinstance(entry, dict):
                         continue
-                    ort = str(eintrag.get("ort") or "").strip()
-                    if not ort:
+                    city = str(entry.get("city") or "").strip()
+                    if not city:
                         continue
                     account_id = lead_next_id(cursor, "accounts", "account_id", "AC")
-                    bezeichnung = str(eintrag.get("bezeichnung") or ort).strip()
-                    plz = str(eintrag.get("plz") or "").strip()
+                    label = str(entry.get("label") or city).strip()
+                    postal_code = str(entry.get("postalCode") or "").strip()
+                    has_postal_code = postal_code.isdigit() and len(postal_code) == 5
                     cursor.execute(
                         """
                         INSERT INTO crm.accounts
@@ -1200,25 +1221,26 @@ def handle_sites(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Lead-Qualifizierung',
                                 %s, %s, %s, %s)
                         """,
-                        (account_id, parent_id, eltern["customer_id"],
-                         f"{eltern['company']} – Standort {bezeichnung}",
-                         eltern["status"], eltern["owner"],
-                         str(eintrag.get("strasse") or "").strip() or None,
-                         plz if plz.isdigit() and len(plz) == 5 else None,
-                         ort, "DE" if plz.isdigit() and len(plz) == 5 else None,
-                         eltern["industry"], eltern["first_contact_date"], heute,
-                         eltern["compliance_status"],
-                         str(eintrag.get("notiz") or "").strip() or None),
+                        (account_id, parent_id, parent["customer_id"],
+                         # Company name and source are CRM content and stay German.
+                         f"{parent['company']} – Standort {label}",
+                         parent["status"], parent["owner"],
+                         str(entry.get("street") or "").strip() or None,
+                         postal_code if has_postal_code else None,
+                         city, "DE" if has_postal_code else None,
+                         parent["industry"], parent["first_contact_date"], today,
+                         parent["compliance_status"],
+                         str(entry.get("note") or "").strip() or None),
                     )
-                    angelegt.append({"account_id": account_id, "ort": ort,
-                                     "bezeichnung": bezeichnung,
-                                     "strasse": str(eintrag.get("strasse") or "").strip(),
-                                     "plz": plz})
+                    created.append({"account_id": account_id, "city": city,
+                                    "label": label,
+                                    "street": str(entry.get("street") or "").strip(),
+                                    "postalCode": postal_code})
             connection.commit()
 
         return 201, {"status": "created", "parent_account_id": parent_id,
-                     "customer_id": str(eltern["customer_id"]),
-                     "anzahl": len(angelegt), "standorte": angelegt,
+                     "customer_id": str(parent["customer_id"]),
+                     "count": len(created), "sites": created,
                      "updated_at": now()}
     except Exception as error:
         return 503, {"status": "connector_unavailable", "reason": str(error)}

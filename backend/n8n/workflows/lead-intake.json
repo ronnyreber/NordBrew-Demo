@@ -3,20 +3,20 @@
     "updatedAt": "2026-11-26T11:06:12.759Z",
     "createdAt": "2026-11-24T11:40:42.030Z",
     "id": "IOOQbnmXFEoiWYpH",
-    "name": "NordBrew · Lead Intake v2",
-    "description": "Nimmt Anfragen des Website-Formulars entgegen, prüft sie gegen lead-intake.v2, gleicht Account und Kontakt ab und legt fehlende Datensätze samt Opportunity in der Kundendatenbank an.",
+    "name": "NordBrew · Lead Intake v3",
+    "description": "Takes requests from the website form, validates them against lead-intake.v3, and has the local provider create customer, site, contact, opportunity and positions in crm.*. Optionally qualifies a new site by reading further locations off the company website.",
     "active": true,
     "isArchived": false,
     "nodes": [
       {
         "parameters": {
           "httpMethod": "POST",
-          "path": "nordbrew/lead/anfrage",
+          "path": "nordbrew/lead/request",
           "responseMode": "responseNode",
           "options": {}
         },
         "id": "773e198e-037f-40f3-90f5-68f732194d25",
-        "name": "Anfrage empfangen",
+        "name": "Receive Request",
         "type": "n8n-nodes-base.webhook",
         "typeVersion": 2.1,
         "position": [
@@ -28,10 +28,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Validates against backend/n8n/contracts/lead-intake.v2.schema.json.\n// Field names follow the contract and stay German on purpose.\nconst body = $json.body ?? $json;\nconst request = body.anfrage ?? {};\nconst errors = [];\nif (body.version !== '2') errors.push('version');\nif (body.quelle !== 'website-formular') errors.push('quelle');\nconst required = ['firma','strasse','hausnummer','plz','ort','vorname','nachname','email'];\nfor (const field of required) { if (typeof request[field] !== 'string' || request[field].trim() === '') errors.push('anfrage.' + field); }\nif (!/^[0-9]{5}$/.test(String(request.plz ?? ''))) errors.push('anfrage.plz');\nif (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(String(request.email ?? ''))) errors.push('anfrage.email');\n// v2: Die Mitarbeiterzahl ist eine ganze Zahl. Es wird nichts geparst und nichts gerundet;\n// eine Angabe wie '10-25' ist ab jetzt ein Vertragsbruch und keine gueltige Eingabe.\nconst headcount = request.mitarbeitende;\nif (typeof headcount !== 'number' || !Number.isInteger(headcount) || headcount < 1 || headcount > 100000) errors.push('anfrage.mitarbeitende');\nconst website = String(request.webseite ?? '');\nif (website !== '' && !/^(https?:\\/\\/)?([a-z0-9](-?[a-z0-9])*\\.)+[a-z]{2,}(\\/[^\\s]*)?$/i.test(website)) errors.push('anfrage.webseite');\nconst allowedInterests = ['kauf','miete','bohnen','wartung'];\nconst interests = request.interesse ?? [];\nif (!Array.isArray(interests) || interests.some((entry) => !allowedInterests.includes(entry))) errors.push('anfrage.interesse');\nif (request.einwilligung !== true) errors.push('anfrage.einwilligung');\nif (String(request.nachricht ?? '').length > 2000) errors.push('anfrage.nachricht');\nreturn [{ json: { vertrag: 'lead-intake.v2', gueltig: errors.length === 0, fehler: errors, anfrageId: body.anfrageId ?? null, eingegangenAm: body.eingegangenAm ?? new Date().toISOString(), roh: body, anfrage: { ...request, interesse: Array.isArray(interests) ? interests : [] } } }];"
+          "jsCode": "// Validates against backend/n8n/contracts/lead-intake.v3.schema.json.\n// Field names follow the contract and are English since v3.\nconst body = $json.body ?? $json;\nconst request = body.request ?? {};\nconst errors = [];\nif (body.version !== '3') errors.push('version');\nif (body.source !== 'website-form') errors.push('source');\nconst required = ['company','street','houseNumber','postalCode','city','firstName','lastName','email'];\nfor (const field of required) { if (typeof request[field] !== 'string' || request[field].trim() === '') errors.push('request.' + field); }\nif (!/^[0-9]{5}$/.test(String(request.postalCode ?? ''))) errors.push('request.postalCode');\nif (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(String(request.email ?? ''))) errors.push('request.email');\n// The headcount is a whole number. Nothing is parsed and nothing rounded;\n// an entry like '10-25' is a contract breach, not valid input.\nconst headcount = request.employees;\nif (typeof headcount !== 'number' || !Number.isInteger(headcount) || headcount < 1 || headcount > 100000) errors.push('request.employees');\nconst website = String(request.website ?? '');\nif (website !== '' && !/^(https?:\\/\\/)?([a-z0-9](-?[a-z0-9])*\\.)+[a-z]{2,}(\\/[^\\s]*)?$/i.test(website)) errors.push('request.website');\nconst allowedInterests = ['purchase','rental','beans','service'];\nconst interests = request.interests ?? [];\nif (!Array.isArray(interests) || interests.some((entry) => !allowedInterests.includes(entry))) errors.push('request.interests');\nif (request.consent !== true) errors.push('request.consent');\nif (String(request.message ?? '').length > 2000) errors.push('request.message');\nreturn [{ json: { contract: 'lead-intake.v3', valid: errors.length === 0, errors, requestId: body.requestId ?? null, receivedAt: body.receivedAt ?? new Date().toISOString(), raw: body, request: { ...request, interests: Array.isArray(interests) ? interests : [] } } }];"
         },
         "id": "1a519535-eec5-431a-aabd-20375155c914",
-        "name": "Anfrage prüfen",
+        "name": "Validate Request",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -50,7 +50,7 @@
             },
             "conditions": [
               {
-                "leftValue": "={{ $('Anfrage prüfen').first().json.gueltig }}",
+                "leftValue": "={{ $('Validate Request').first().json.valid }}",
                 "operator": {
                   "type": "boolean",
                   "operation": "true",
@@ -64,7 +64,7 @@
           "options": {}
         },
         "id": "8dc44bbd-a336-4a48-8bba-773cff07fce2",
-        "name": "Vertrag erfüllt?",
+        "name": "Contract Met?",
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
@@ -75,13 +75,13 @@
       {
         "parameters": {
           "respondWith": "json",
-          "responseBody": "={{ JSON.stringify({ ok: false, vertrag: 'lead-intake.v1', fehler: $('Anfrage prüfen').first().json.fehler }) }}",
+          "responseBody": "={{ JSON.stringify({ ok: false, contract: 'lead-intake.v3', errors: $('Validate Request').first().json.errors }) }}",
           "options": {
             "responseCode": 422
           }
         },
         "id": "45aee877-569c-4d99-abbd-72b273b002b3",
-        "name": "Antwort 422",
+        "name": "Respond 422",
         "type": "n8n-nodes-base.respondToWebhook",
         "typeVersion": 1.5,
         "position": [
@@ -92,13 +92,13 @@
       {
         "parameters": {
           "operation": "executeQuery",
-          "query": "INSERT INTO governance.audit_events (correlation_id, source, fixture_user, role_key, resource_key, action, decision, visible_fields, reason, metadata) VALUES (gen_random_uuid(), 'n8n-lead-intake', 'dienstkonto-lead-intake', 'service_account', 'leads', 'create', 'allow', ARRAY['account_id','kontakt_id','opportunity_id'], 'Lead aus dem Website-Formular angelegt.', $1::jsonb) RETURNING correlation_id;",
+          "query": "INSERT INTO governance.audit_events (correlation_id, source, fixture_user, role_key, resource_key, action, decision, visible_fields, reason, metadata) VALUES (gen_random_uuid(), 'n8n-lead-intake', 'dienstkonto-lead-intake', 'service_account', 'leads', 'create', 'allow', ARRAY['account_id','contact_id','opportunity_id'], 'Lead created from the website form.', $1::jsonb) RETURNING correlation_id;",
           "options": {
-            "queryReplacement": "={{ JSON.stringify({ anfrage_id: $('Ergebnis übernehmen').first().json.anfrageId, account_id: $('Ergebnis übernehmen').first().json.accountId, kontakt_id: $('Ergebnis übernehmen').first().json.kontaktId, opportunity_id: $('Ergebnis übernehmen').first().json.opportunityId, account_neu: $('Ergebnis übernehmen').first().json.accountNeu, kontakt_neu: $('Ergebnis übernehmen').first().json.kontaktNeu, owner: $('Ergebnis übernehmen').first().json.owner }) }}"
+            "queryReplacement": "={{ JSON.stringify({ request_id: $('Map Result').first().json.requestId, account_id: $('Map Result').first().json.accountId, contact_id: $('Map Result').first().json.contactId, opportunity_id: $('Map Result').first().json.opportunityId, account_created: $('Map Result').first().json.accountCreated, contact_created: $('Map Result').first().json.contactCreated, owner: $('Map Result').first().json.owner }) }}"
           }
         },
         "id": "e29acd19-d185-4f06-ad9d-f78c3372c861",
-        "name": "Audit schreiben",
+        "name": "Write Audit",
         "type": "n8n-nodes-base.postgres",
         "typeVersion": 2.6,
         "position": [
@@ -115,11 +115,11 @@
       {
         "parameters": {
           "respondWith": "json",
-          "responseBody": "={{ JSON.stringify({ ok: true, angenommen: true, request_id: $('Anfrage protokollieren').first().json.request_id, account_id: $('Ergebnis übernehmen').first().json.accountId, kunde_id: $('Ergebnis übernehmen').first().json.customerId, kontakt_id: $('Ergebnis übernehmen').first().json.kontaktId, opportunity_id: $('Ergebnis übernehmen').first().json.opportunityId }) }}",
+          "responseBody": "={{ JSON.stringify({ ok: true, accepted: true, request_id: $('Log Request').first().json.request_id, account_id: $('Map Result').first().json.accountId, customer_id: $('Map Result').first().json.customerId, contact_id: $('Map Result').first().json.contactId, opportunity_id: $('Map Result').first().json.opportunityId }) }}",
           "options": {}
         },
         "id": "0a6aacb4-f5a4-479a-ab98-5f31a49d72ba",
-        "name": "Antwort 200",
+        "name": "Respond 200",
         "type": "n8n-nodes-base.respondToWebhook",
         "typeVersion": 1.5,
         "position": [
@@ -130,13 +130,13 @@
       {
         "parameters": {
           "operation": "executeQuery",
-          "query": "INSERT INTO intake.lead_requests (source, contract, anfrage_id, valid, validation_errors, payload, status) VALUES ($1, $2, NULLIF($3, '')::uuid, $4::boolean, ARRAY(SELECT jsonb_array_elements_text($5::jsonb)), $6::jsonb, CASE WHEN $4::boolean THEN 'empfangen' ELSE 'abgewiesen' END) RETURNING request_id;",
+          "query": "INSERT INTO intake.lead_requests (source, contract, external_request_id, valid, validation_errors, payload, status) VALUES ($1, $2, NULLIF($3, '')::uuid, $4::boolean, ARRAY(SELECT jsonb_array_elements_text($5::jsonb)), $6::jsonb, CASE WHEN $4::boolean THEN 'received' ELSE 'rejected' END) RETURNING request_id;",
           "options": {
-            "queryReplacement": "={{ ['website-formular', $json.vertrag, $json.anfrageId ?? '', String($json.gueltig), JSON.stringify($json.fehler), JSON.stringify($json.roh ?? {})] }}"
+            "queryReplacement": "={{ ['website-form', $json.contract, $json.requestId ?? '', String($json.valid), JSON.stringify($json.errors), JSON.stringify($json.raw ?? {})] }}"
           }
         },
         "id": "dc47dcba-4d57-49f2-adf0-dade79933576",
-        "name": "Anfrage protokollieren",
+        "name": "Log Request",
         "type": "n8n-nodes-base.postgres",
         "typeVersion": 2.6,
         "position": [
@@ -153,13 +153,13 @@
       {
         "parameters": {
           "operation": "executeQuery",
-          "query": "UPDATE intake.lead_requests SET status = 'verarbeitet', account_id = $2, kontakt_id = $3, opportunity_id = $4, processed_at = now() WHERE request_id = $1::bigint RETURNING request_id;",
+          "query": "UPDATE intake.lead_requests SET status = 'processed', account_id = $2, contact_id = $3, opportunity_id = $4, processed_at = now() WHERE request_id = $1::bigint RETURNING request_id;",
           "options": {
-            "queryReplacement": "={{ [String($('Anfrage protokollieren').first().json.request_id), $('Ergebnis übernehmen').first().json.accountId, $('Ergebnis übernehmen').first().json.kontaktId, $('Ergebnis übernehmen').first().json.opportunityId] }}"
+            "queryReplacement": "={{ [String($('Log Request').first().json.request_id), $('Map Result').first().json.accountId, $('Map Result').first().json.contactId, $('Map Result').first().json.opportunityId] }}"
           }
         },
         "id": "dbc62150-52ff-45c7-ba91-007495fc5421",
-        "name": "Protokoll abschließen",
+        "name": "Close Log",
         "type": "n8n-nodes-base.postgres",
         "typeVersion": 2.6,
         "position": [
@@ -192,7 +192,7 @@
           },
           "options": {},
           "operation": "send",
-          "content": "={{ $('Ergebnis übernehmen').first().json.discordText }}"
+          "content": "={{ $('Map Result').first().json.discordText }}"
         },
         "type": "n8n-nodes-base.discord",
         "typeVersion": 2,
@@ -201,7 +201,7 @@
           304
         ],
         "id": "6e04a21f-4ef7-4a3f-8acc-414335ac21b1",
-        "name": "Lead nach Discord melden",
+        "name": "Report Lead",
         "webhookId": "e36c70ba-6fef-4f31-b902-dee500d66075",
         "credentials": {
           "discordBotApi": {
@@ -223,7 +223,7 @@
             "conditions": [
               {
                 "id": "a1f0c7d2-0001-4a1a-9f00-000000000001",
-                "leftValue": "={{ $('Ergebnis übernehmen').first().json.accountNeu }}",
+                "leftValue": "={{ $('Map Result').first().json.accountCreated }}",
                 "operator": {
                   "type": "boolean",
                   "operation": "true",
@@ -232,7 +232,7 @@
               },
               {
                 "id": "a1f0c7d2-0002-4a1a-9f00-000000000002",
-                "leftValue": "={{ $('Ergebnis übernehmen').first().json.anfrage.webseite }}",
+                "leftValue": "={{ $('Map Result').first().json.request.website }}",
                 "rightValue": "",
                 "operator": {
                   "type": "string",
@@ -246,7 +246,7 @@
           "options": {}
         },
         "id": "b2c4d6e8-7000-4abc-9def-0123456789ab",
-        "name": "Qualifizierung nötig?",
+        "name": "Qualification Needed?",
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
@@ -257,10 +257,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Baut die Startadresse der Qualifizierung aus der Formularangabe.\n// Nur http und https, und keine internen Adressen: Die Website kommt aus einem\n// offenen Formular, ein Aufruf von localhost oder einer privaten IP waere ein\n// Weg in das eigene Netz. Hier wird noch nichts abgerufen.\nconst matched = $('Ergebnis übernehmen').first().json;\nconst raw = String(matched.anfrage.webseite ?? '').trim();\nlet startUrl = null;\nlet abbruch = '';\ntry {\n  const parsed = new URL(/^https?:\\/\\//i.test(raw) ? raw : 'https://' + raw);\n  const host = parsed.hostname.toLowerCase();\n  const intern = host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.test') || !host.includes('.') || /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(host) || host.includes(':');\n  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') abbruch = 'Adresse ist weder http noch https: ' + raw;\n  else if (intern) abbruch = 'Interne oder nicht oeffentliche Adresse, nicht abgerufen: ' + raw;\n  else startUrl = parsed.origin + parsed.pathname;\n} catch (error) {\n  abbruch = 'Keine lesbare Webadresse: ' + raw;\n}\nreturn [{ json: { ...matched, startUrl, abbruch } }];"
+          "jsCode": "// Builds the qualification's start address from the form entry.\n// Only http and https, and no internal addresses: the website comes from\n// an open form, and a call to localhost or a private IP would be a way\n// into our own network. Nothing is fetched here yet.\nconst matched = $('Map Result').first().json;\nconst raw = String(matched.request.website ?? '').trim();\nlet startUrl = null;\nlet abort = '';\ntry {\n  const parsed = new URL(/^https?:\\/\\//i.test(raw) ? raw : 'https://' + raw);\n  const host = parsed.hostname.toLowerCase();\n  const internal = host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.test') || !host.includes('.') || /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(host) || host.includes(':');\n  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') abort = 'Address is neither http nor https: ' + raw;\n  else if (internal) abort = 'Internal or non-public address, not fetched: ' + raw;\n  else startUrl = parsed.origin + parsed.pathname;\n} catch (error) {\n  abort = 'Not a readable web address: ' + raw;\n}\nreturn [{ json: { ...matched, startUrl, abort } }];"
         },
         "id": "b2c4d6e8-7001-4abc-9def-0123456789ab",
-        "name": "Qualifizierung starten",
+        "name": "Start Qualification",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -271,7 +271,7 @@
       {
         "parameters": {
           "method": "GET",
-          "url": "={{ $('Qualifizierung starten').first().json.startUrl }}",
+          "url": "={{ $('Start Qualification').first().json.startUrl }}",
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -298,7 +298,7 @@
           }
         },
         "id": "b2c4d6e8-7002-4abc-9def-0123456789ab",
-        "name": "Website laden",
+        "name": "Fetch Website",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.5,
         "position": [
@@ -310,10 +310,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Sucht auf der Startseite einen Unterseiten-Link, auf dem Standorte ueblicherweise\n// stehen. Reine Textsuche im HTML, kein Modell: Welche Seite geholt wird, soll\n// nicht von einem Sprachmodell entschieden werden.\nconst start = $('Qualifizierung starten').first().json;\nconst html = String($json.data ?? $json.body ?? '');\nconst begriffe = ['standort', 'standorte', 'filial', 'niederlassung', 'impressum', 'kontakt', 'locations', 'about'];\nlet folgeUrl = null;\nif (start.startUrl && html) {\n  const treffer = [];\n  const muster = /<a\\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>([\\s\\S]{0,200}?)<\\/a>/gi;\n  let gefunden;\n  while ((gefunden = muster.exec(html)) !== null) {\n    const ziel = gefunden[1];\n    const text = gefunden[2].replace(/<[^>]*>/g, ' ').toLowerCase();\n    const vergleich = (ziel + ' ' + text).toLowerCase();\n    const rang = begriffe.findIndex((begriff) => vergleich.includes(begriff));\n    if (rang >= 0) treffer.push({ rang, ziel });\n  }\n  treffer.sort((a, b) => a.rang - b.rang);\n  for (const kandidat of treffer) {\n    try {\n      const absolut = new URL(kandidat.ziel, start.startUrl);\n      if ((absolut.protocol === 'http:' || absolut.protocol === 'https:') && absolut.hostname === new URL(start.startUrl).hostname) {\n        folgeUrl = absolut.origin + absolut.pathname;\n        break;\n      }\n    } catch (error) { /* unbrauchbarer Link, naechster */ }\n  }\n}\nreturn [{ json: { folgeUrl, startHtml: html.slice(0, 400000) } }];"
+          "jsCode": "// Looks for a sub-page link on the start page where sites usually live.\n// Plain text search in the HTML, no model: which page gets fetched should\n// not be decided by a language model.\nconst start = $('Start Qualification').first().json;\nconst html = String($json.data ?? $json.body ?? '');\n// German terms, because the demo reads German company websites.\nconst terms = ['standort', 'standorte', 'filial', 'niederlassung', 'impressum', 'kontakt', 'locations', 'about'];\nlet nextUrl = null;\nif (start.startUrl && html) {\n  const hits = [];\n  const pattern = /<a\\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>([\\s\\S]{0,200}?)<\\/a>/gi;\n  let found;\n  while ((found = pattern.exec(html)) !== null) {\n    const target = found[1];\n    const text = found[2].replace(/<[^>]*>/g, ' ').toLowerCase();\n    const haystack = (target + ' ' + text).toLowerCase();\n    const rank = terms.findIndex((term) => haystack.includes(term));\n    if (rank >= 0) hits.push({ rank, target });\n  }\n  hits.sort((a, b) => a.rank - b.rank);\n  for (const candidate of hits) {\n    try {\n      const absolute = new URL(candidate.target, start.startUrl);\n      if ((absolute.protocol === 'http:' || absolute.protocol === 'https:') && absolute.hostname === new URL(start.startUrl).hostname) {\n        nextUrl = absolute.origin + absolute.pathname;\n        break;\n      }\n    } catch (error) { /* unusable link, try the next */ }\n  }\n}\nreturn [{ json: { nextUrl, startHtml: html.slice(0, 400000) } }];"
         },
         "id": "b2c4d6e8-7003-4abc-9def-0123456789ab",
-        "name": "Standortseite wählen",
+        "name": "Choose Sites Page",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -324,7 +324,7 @@
       {
         "parameters": {
           "method": "GET",
-          "url": "={{ $('Standortseite wählen').first().json.folgeUrl }}",
+          "url": "={{ $('Choose Sites Page').first().json.folgeUrl }}",
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -351,7 +351,7 @@
           }
         },
         "id": "b2c4d6e8-7004-4abc-9def-0123456789ab",
-        "name": "Standortseite laden",
+        "name": "Fetch Sites Page",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.5,
         "position": [
@@ -363,10 +363,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Macht aus den geholten Seiten reinen Text und formuliert den Auftrag an das\n// lokale Modell. Der Text ist die einzige Quelle; das Modell darf nur\n// wiedergeben, was darin steht.\nconst ohneTags = (html) => String(html ?? '')\n  .replace(/<(script|style|noscript)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]*>/g, ' ')\n  .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '\"')\n  .replace(/&#39;|&apos;/gi, \"'\").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')\n  .replace(/[ \\t ]+/g, ' ').replace(/\\s*\\n\\s*/g, '\\n').trim();\n\nconst gewaehlt = $('Standortseite wählen').first().json;\nconst folgeHtml = gewaehlt.folgeUrl ? String($json.data ?? $json.body ?? '') : '';\nconst quelltext = (ohneTags(gewaehlt.startHtml) + '\\n' + ohneTags(folgeHtml)).trim().slice(0, 12000);\n\nconst matched = $('Ergebnis übernehmen').first().json;\nconst hauptadresse = (matched.anfrage.strasse + ' ' + matched.anfrage.hausnummer) + ', ' + String(matched.anfrage.plz).replace(/^'/, '') + ' ' + matched.anfrage.ort;\n\nconst systemPrompt = [\n  'Du liest den Text einer Unternehmenswebsite und nennst die Standorte des Unternehmens.',\n  'Du gibst ausschliesslich Angaben zurueck, die woertlich in diesem Text stehen. Du erfindest nichts,',\n  'ergaenzt nichts aus eigenem Wissen und raetst nicht. Ein Feld, das der Text nicht nennt, bleibt leer.',\n  'Du antwortest nur mit JSON in dieser Form, ohne Erklaerung und ohne Codeblock:',\n  '{\"standorte\":[{\"bezeichnung\":\"\",\"strasse\":\"\",\"plz\":\"\",\"ort\":\"\"}]}',\n  'Nennt der Text keine weiteren Standorte, antwortest du {\"standorte\":[]}.',\n].join(' ');\n\nconst prompt = [\n  'Unternehmen: ' + matched.anfrage.firma,\n  'Bereits bekannter Standort (nicht nochmal nennen): ' + hauptadresse,\n  '',\n  'Nenne jeden weiteren Standort, den der folgende Text belegt. Keine Postfaecher, keine Partner,',\n  'keine fremden Firmen, keine Rechnungsadressen von Dienstleistern.',\n  '',\n  '--- Text der Website ---',\n  quelltext,\n  '--- Ende des Textes ---',\n].join('\\n');\n\nreturn [{ json: { modell: 'gemma4:e4b', systemPrompt, prompt, quelltext, textLaenge: quelltext.length } }];"
+          "jsCode": "// Turns the fetched pages into plain text and phrases the task for the\n// local model. The text is the only source; the model may only repeat\n// what stands in it.\nconst stripTags = (html) => String(html ?? '')\n  .replace(/<(script|style|noscript)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]*>/g, ' ')\n  .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '\"')\n  .replace(/&#39;|&apos;/gi, \"'\").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')\n  .replace(/[ \\t ]+/g, ' ').replace(/\\s*\\n\\s*/g, '\\n').trim();\n\nconst chosen = $('Choose Sites Page').first().json;\nconst nextHtml = chosen.nextUrl ? String($json.data ?? $json.body ?? '') : '';\nconst sourceText = (stripTags(chosen.startHtml) + '\\n' + stripTags(nextHtml)).trim().slice(0, 12000);\n\nconst matched = $('Map Result').first().json;\nconst mainAddress = (matched.request.street + ' ' + matched.request.houseNumber) + ', ' + String(matched.request.postalCode).replace(/^'/, '') + ' ' + matched.request.city;\n\n// Prompt and the model's JSON keys stay German: the websites are German,\n// and this wording is what was tested against gemma4:e4b. Verify Sites\n// translates the result into the English field names of the provider.\nconst systemPrompt = [\n  'Du liest den Text einer Unternehmenswebsite und nennst die Standorte des Unternehmens.',\n  'Du gibst ausschliesslich Angaben zurueck, die woertlich in diesem Text stehen. Du erfindest nichts,',\n  'ergaenzt nichts aus eigenem Wissen und raetst nicht. Ein Feld, das der Text nicht nennt, bleibt leer.',\n  'Du antwortest nur mit JSON in dieser Form, ohne Erklaerung und ohne Codeblock:',\n  '{\"standorte\":[{\"bezeichnung\":\"\",\"strasse\":\"\",\"plz\":\"\",\"ort\":\"\"}]}',\n  'Nennt der Text keine weiteren Standorte, antwortest du {\"standorte\":[]}.',\n].join(' ');\n\nconst prompt = [\n  'Unternehmen: ' + matched.request.company,\n  'Bereits bekannter Standort (nicht nochmal nennen): ' + mainAddress,\n  '',\n  'Nenne jeden weiteren Standort, den der folgende Text belegt. Keine Postfaecher, keine Partner,',\n  'keine fremden Firmen, keine Rechnungsadressen von Dienstleistern.',\n  '',\n  '--- Text der Website ---',\n  sourceText,\n  '--- Ende des Textes ---',\n].join('\\n');\n\nreturn [{ json: { model: 'gemma4:e4b', systemPrompt, prompt, sourceText, textLength: sourceText.length } }];"
         },
         "id": "b2c4d6e8-7005-4abc-9def-0123456789ab",
-        "name": "Qualifizierung vorbereiten",
+        "name": "Prepare Qualification",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -387,7 +387,7 @@
           }
         },
         "id": "b2c4d6e8-7006-4abc-9def-0123456789ab",
-        "name": "Standorte erkennen",
+        "name": "Detect Sites",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.5,
         "position": [
@@ -399,10 +399,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Prueft die Antwort des Modells gegen den geholten Text. Ein Standort wird nur\n// uebernommen, wenn sein Ort woertlich im Text vorkommt; jedes einzelne Feld wird\n// ebenso geprueft und sonst mit '?' eingetragen. Damit kann eine erfundene\n// Adresse nicht in die Kundendatenbank gelangen.\nconst matched = $('Ergebnis übernehmen').first().json;\nconst gestartet = $('Qualifizierung starten').first().json;\nconst gewaehlt = $('Standortseite wählen').first().json;\nconst vorbereitet = $('Qualifizierung vorbereiten').first().json;\nconst quelltext = String(vorbereitet.quelltext ?? '');\nconst vergleichstext = quelltext.toLowerCase();\nconst heute = String($('Anfrage prüfen').first().json.eingegangenAm).slice(0, 10);\n\nconst hinweise = [];\nif (gestartet.abbruch) hinweise.push(gestartet.abbruch);\nif (!quelltext) hinweise.push('Website nicht erreichbar oder ohne lesbaren Text.');\n\nconst antwort = String($json.response ?? $json.data ?? '');\nlet genannt = [];\nif (quelltext) {\n  const klammer = antwort.indexOf('{');\n  const ende = antwort.lastIndexOf('}');\n  if (klammer >= 0 && ende > klammer) {\n    try {\n      const geparst = JSON.parse(antwort.slice(klammer, ende + 1));\n      if (Array.isArray(geparst.standorte)) genannt = geparst.standorte;\n    } catch (error) { hinweise.push('Antwort des Modells war kein lesbares JSON, nichts uebernommen.'); }\n  } else if (antwort) {\n    hinweise.push('Antwort des Modells enthielt kein JSON, nichts uebernommen.');\n  } else {\n    hinweise.push('Das lokale Modell hat nicht geantwortet.');\n  }\n}\n\nconst schluessel = (wert) => String(wert ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/strasse|straße|str\\./g, 'str').replace(/[^a-z0-9]/g, '');\nconst belegt = (wert) => { const text = String(wert ?? '').trim(); return text.length >= 2 && vergleichstext.includes(text.toLowerCase()); };\nconst feld = (wert) => (belegt(wert) ? String(wert).trim() : '?');\n\nconst hauptschluessel = schluessel(matched.anfrage.strasse + ' ' + matched.anfrage.hausnummer) + '|' + schluessel(matched.anfrage.plz);\nconst gesehen = new Set([hauptschluessel]);\nconst standorte = [];\nconst verworfen = [];\n\nfor (const eintrag of genannt) {\n  if (standorte.length >= 10) break;\n  const ort = String(eintrag?.ort ?? '').trim();\n  if (!belegt(ort)) { verworfen.push(ort || String(eintrag?.bezeichnung ?? '(ohne Ort)')); continue; }\n  const strasse = feld(eintrag?.strasse);\n  const plz = /^[0-9]{5}$/.test(String(eintrag?.plz ?? '').trim()) && belegt(eintrag.plz) ? String(eintrag.plz).trim() : '?';\n  const kennung = schluessel(strasse) + '|' + schluessel(plz === '?' ? ort : plz);\n  if (gesehen.has(kennung)) continue;\n  gesehen.add(kennung);\n  const bezeichnung = belegt(eintrag?.bezeichnung) ? String(eintrag.bezeichnung).trim() : ort;\n  // Nur die Felder, die der Provider braucht. Nummer, Firma, Status und\n  // Zustaendigkeit uebernimmt er vom Hauptstandort.\n  standorte.push({\n    bezeichnung,\n    ort,\n    strasse: strasse === '?' ? '' : strasse,\n    plz: plz === '?' ? '' : plz,\n    notiz: 'Weiterer Standort von ' + matched.anfrage.firma + ', Hauptstandort ' + matched.anfrage.ort + '. Am ' + heute + ' aus ' + (gewaehlt.folgeUrl || gestartet.startUrl || 'der Website') + ' uebernommen. Leere Felder sind dort nicht belegt und muessen nachgefragt werden.',\n  });\n}\nconst zeilen = [\n  '**Lead-Qualifizierung: ' + matched.anfrage.firma + '**',\n  'Standort ' + matched.accountId + ' · Kunde ' + matched.customerId + ' · Quelle: ' + (gewaehlt.folgeUrl || gestartet.startUrl || 'keine'),\n  'Keine weiteren Standorte belegt. Es wurde nichts angelegt.',\n];\nif (verworfen.length) hinweise.push('Nicht uebernommen, weil im Text nicht belegt: ' + verworfen.slice(0, 5).join(', '));\nif (hinweise.length) zeilen.push('Hinweis: ' + hinweise.join(' '));\n\nreturn [{ json: { anzahl: standorte.length, standorte, hinweise, discordText: zeilen.join('\\n').slice(0, 1900), quelle: gewaehlt.folgeUrl || gestartet.startUrl || '' } }];\n"
+          "jsCode": "// Checks the model's answer against the fetched text. A site is taken over\n// only when its city appears verbatim in the text; every single field is\n// checked the same way and otherwise left empty. That way an invented\n// address cannot reach the customer database.\n//\n// The model answers with German keys (see Prepare Qualification). This is\n// the boundary where they become the English field names of the provider.\nconst matched = $('Map Result').first().json;\nconst started = $('Start Qualification').first().json;\nconst chosen = $('Choose Sites Page').first().json;\nconst prepared = $('Prepare Qualification').first().json;\nconst sourceText = String(prepared.sourceText ?? '');\nconst haystack = sourceText.toLowerCase();\nconst today = String($('Validate Request').first().json.receivedAt).slice(0, 10);\n\nconst notes = [];\nif (started.abort) notes.push(started.abort);\nif (!sourceText) notes.push('Website not reachable or without readable text.');\n\nconst answer = String($json.response ?? $json.data ?? '');\nlet named = [];\nif (sourceText) {\n  const open = answer.indexOf('{');\n  const close = answer.lastIndexOf('}');\n  if (open >= 0 && close > open) {\n    try {\n      const parsed = JSON.parse(answer.slice(open, close + 1));\n      if (Array.isArray(parsed.standorte)) named = parsed.standorte;\n    } catch (error) { notes.push('The model answered with unreadable JSON, nothing taken over.'); }\n  } else if (answer) {\n    notes.push('The model answer contained no JSON, nothing taken over.');\n  } else {\n    notes.push('The local model did not answer.');\n  }\n}\n\nconst key = (value) => String(value ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/strasse|straße|str\\./g, 'str').replace(/[^a-z0-9]/g, '');\nconst covered = (value) => { const text = String(value ?? '').trim(); return text.length >= 2 && haystack.includes(text.toLowerCase()); };\nconst field = (value) => (covered(value) ? String(value).trim() : '');\n\nconst mainKey = key(matched.request.street + ' ' + matched.request.houseNumber) + '|' + key(matched.request.postalCode);\nconst seen = new Set([mainKey]);\nconst sites = [];\nconst rejected = [];\n\nfor (const entry of named) {\n  if (sites.length >= 10) break;\n  const city = String(entry?.ort ?? '').trim();\n  if (!covered(city)) { rejected.push(city || String(entry?.bezeichnung ?? '(no city)')); continue; }\n  const street = field(entry?.strasse);\n  const postalCode = /^[0-9]{5}$/.test(String(entry?.plz ?? '').trim()) && covered(entry.plz) ? String(entry.plz).trim() : '';\n  const identity = key(street) + '|' + key(postalCode || city);\n  if (seen.has(identity)) continue;\n  seen.add(identity);\n  const label = covered(entry?.bezeichnung) ? String(entry.bezeichnung).trim() : city;\n  // Only the fields the provider needs. Number, company, status and owner\n  // it takes from the main site. The note is stored CRM content and German.\n  sites.push({\n    label,\n    city,\n    street,\n    postalCode,\n    note: 'Weiterer Standort von ' + matched.request.company + ', Hauptstandort ' + matched.request.city + '. Am ' + today + ' aus ' + (chosen.nextUrl || started.startUrl || 'der Website') + ' uebernommen. Leere Felder sind dort nicht belegt und muessen nachgefragt werden.',\n  });\n}\nconst lines = [\n  '**Lead-Qualifizierung: ' + matched.request.company + '**',\n  'Standort ' + matched.accountId + ' · Kunde ' + matched.customerId + ' · Quelle: ' + (chosen.nextUrl || started.startUrl || 'keine'),\n  'Keine weiteren Standorte belegt. Es wurde nichts angelegt.',\n];\nif (rejected.length) notes.push('Not taken over, because not covered by the text: ' + rejected.slice(0, 5).join(', '));\nif (notes.length) lines.push('Hinweis: ' + notes.join(' '));\n\nreturn [{ json: { count: sites.length, sites, notes, discordText: lines.join('\\n').slice(0, 1900), source: chosen.nextUrl || started.startUrl || '' } }];"
         },
         "id": "b2c4d6e8-7007-4abc-9def-0123456789ab",
-        "name": "Standorte prüfen",
+        "name": "Verify Sites",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -435,7 +435,7 @@
           "options": {}
         },
         "id": "b2c4d6e8-7008-4abc-9def-0123456789ab",
-        "name": "Standorte gefunden?",
+        "name": "Sites Found?",
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
@@ -461,11 +461,11 @@
             "cachedResultName": "leads",
             "cachedResultUrl": "https://discord.com/channels/demo-discord-1e1d06bd/demo-discord-dc639ee3"
           },
-          "content": "={{ ($('Qualifizierung zusammenfassen').isExecuted ? $('Qualifizierung zusammenfassen') : $('Standorte prüfen')).first().json.discordText }}",
+          "content": "={{ ($('Summarise Qualification').isExecuted ? $('Summarise Qualification') : $('Verify Sites')).first().json.discordText }}",
           "options": {}
         },
         "id": "b2c4d6e8-7011-4abc-9def-0123456789ab",
-        "name": "Qualifizierung melden",
+        "name": "Report Qualification",
         "type": "n8n-nodes-base.discord",
         "typeVersion": 2,
         "position": [
@@ -486,7 +486,7 @@
           "url": "http://local-provider:8090/v1/leads/intake",
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify($('Anfrage prüfen').first().json.anfrage) }}",
+          "jsonBody": "={{ JSON.stringify($('Validate Request').first().json.request) }}",
           "options": {
             "timeout": 15000,
             "response": {
@@ -497,7 +497,7 @@
           }
         },
         "id": "c1a20001-0000-4000-8000-000000000101",
-        "name": "Lead anlegen",
+        "name": "Create Lead",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.2,
         "position": [
@@ -508,10 +508,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Bringt die Antwort des Providers auf die Feldnamen, die Audit,\n// Eingangsprotokoll, Discord und die Qualifizierung schon kennen.\n// Der Provider hat den Abgleich und die Nummernvergabe uebernommen.\nconst ergebnis = $json;\nconst geprueft = $('Anfrage prüfen').first().json;\nconst anfrage = geprueft.anfrage ?? {};\nif (ergebnis.status !== 'created') {\n  throw new Error('Provider hat den Lead nicht angelegt: ' + (ergebnis.reason ?? ergebnis.status ?? 'ohne Angabe'));\n}\nconst positionen = Array.isArray(ergebnis.positionen) ? ergebnis.positionen : [];\nconst interessen = Array.isArray(anfrage.interesse) ? anfrage.interesse : [];\nconst zeilen = [\n  '**Neuer Lead: ' + anfrage.firma + '**',\n  'Standort ' + ergebnis.account_id + ' · Kunde ' + ergebnis.customer_id + ' · Vorgang ' + ergebnis.opportunity_id,\n  'Ansprechpartner: ' + anfrage.vorname + ' ' + anfrage.nachname + ' (' + anfrage.email + ')',\n  'Ort: ' + anfrage.plz + ' ' + anfrage.ort + ' · Mitarbeitende: ' + anfrage.mitarbeitende,\n  'Interesse: ' + (interessen.length ? interessen.join(', ') : 'keines angegeben'),\n  'Zustaendig: ' + ergebnis.owner,\n];\nif (positionen.length) {\n  zeilen.push('Positionen: ' + positionen.map((p) => p.name).join(', '));\n}\nif (!ergebnis.account_neu) zeilen.push('Hinweis: Der Standort war bereits bekannt.');\nif (!ergebnis.kontakt_neu) zeilen.push('Hinweis: Der Kontakt war bereits bekannt.');\nreturn [{ json: {\n  anfrageId: geprueft.anfrageId,\n  accountId: ergebnis.account_id,\n  customerId: ergebnis.customer_id,\n  kontaktId: ergebnis.contact_id,\n  opportunityId: ergebnis.opportunity_id,\n  accountNeu: ergebnis.account_neu === true,\n  kontaktNeu: ergebnis.kontakt_neu === true,\n  owner: ergebnis.owner,\n  positionen,\n  anfrage,\n  discordText: zeilen.join('\\n').slice(0, 1900),\n} }];"
+          "jsCode": "// Brings the provider's answer onto the field names that audit, intake\n// log, Discord and qualification already know.\nconst result = $json;\nconst checked = $('Validate Request').first().json;\nconst request = checked.request ?? {};\nif (result.status !== 'created') {\n  throw new Error('Provider did not create the lead: ' + (result.reason ?? result.status ?? 'no reason given'));\n}\nconst positions = Array.isArray(result.positions) ? result.positions : [];\nconst interests = Array.isArray(request.interests) ? request.interests : [];\n// The Discord message is read by German-speaking sales staff.\nconst lines = [\n  '**Neuer Lead: ' + request.company + '**',\n  'Standort ' + result.account_id + ' · Kunde ' + result.customer_id + ' · Vorgang ' + result.opportunity_id,\n  'Ansprechpartner: ' + request.firstName + ' ' + request.lastName + ' (' + request.email + ')',\n  'Ort: ' + request.postalCode + ' ' + request.city + ' · Mitarbeitende: ' + request.employees,\n  'Interesse: ' + (interests.length ? interests.join(', ') : 'keines angegeben'),\n  'Zustaendig: ' + result.owner,\n];\nif (positions.length) {\n  lines.push('Positionen: ' + positions.map((p) => p.name).join(', '));\n}\nif (!result.account_created) lines.push('Hinweis: Der Standort war bereits bekannt.');\nif (!result.contact_created) lines.push('Hinweis: Der Kontakt war bereits bekannt.');\nreturn [{ json: {\n  requestId: checked.requestId,\n  accountId: result.account_id,\n  customerId: result.customer_id,\n  contactId: result.contact_id,\n  opportunityId: result.opportunity_id,\n  accountCreated: result.account_created === true,\n  contactCreated: result.contact_created === true,\n  owner: result.owner,\n  positions,\n  request,\n  discordText: lines.join('\\n').slice(0, 1900),\n} }];"
         },
         "id": "c1a20001-0000-4000-8000-000000000102",
-        "name": "Ergebnis übernehmen",
+        "name": "Map Result",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -525,7 +525,7 @@
           "url": "http://local-provider:8090/v1/accounts/sites",
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ account_id: $('Ergebnis übernehmen').first().json.accountId, standorte: $('Standorte prüfen').first().json.standorte }) }}",
+          "jsonBody": "={{ JSON.stringify({ account_id: $('Map Result').first().json.accountId, sites: $('Verify Sites').first().json.sites }) }}",
           "options": {
             "timeout": 15000,
             "response": {
@@ -536,7 +536,7 @@
           }
         },
         "id": "c1a20001-0000-4000-8000-000000000103",
-        "name": "Standorte anlegen",
+        "name": "Create Sites",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.2,
         "position": [
@@ -547,10 +547,10 @@
       {
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// Die Meldung entsteht erst jetzt: die Standortnummern vergibt der\n// Provider, vorher sind sie nicht bekannt.\nconst geprueft = $('Standorte prüfen').first().json;\nconst lead = $('Ergebnis übernehmen').first().json;\nconst ergebnis = $json;\nconst angelegt = Array.isArray(ergebnis.standorte) ? ergebnis.standorte : [];\nconst zeilen = [\n  '**Lead-Qualifizierung: ' + (lead.anfrage.firma ?? '') + '**',\n  'Standort ' + lead.accountId + ' · Kunde ' + lead.customerId + ' · Quelle: ' + (geprueft.quelle || 'keine'),\n];\nif (ergebnis.status !== 'created') {\n  zeilen.push('Die Standorte konnten nicht angelegt werden: ' + (ergebnis.reason ?? ergebnis.status ?? 'ohne Angabe'));\n} else if (angelegt.length) {\n  zeilen.push(angelegt.length === 1 ? 'Ein weiterer Standort gefunden und eingetragen:' : angelegt.length + ' weitere Standorte gefunden und eingetragen:');\n  for (const standort of angelegt) {\n    zeilen.push('• ' + standort.account_id + ': ' + standort.bezeichnung + ' — ' + (standort.strasse || '?') + ', ' + (standort.plz || '?') + ' ' + standort.ort);\n  }\n  if (angelegt.some((s) => !s.strasse || !s.plz)) {\n    zeilen.push('Leere Felder stehen nicht auf der Website. Bitte beim Kunden nachfragen.');\n  }\n} else {\n  zeilen.push('Keine weiteren Standorte belegt. Es wurde nichts angelegt.');\n}\nif (Array.isArray(geprueft.hinweise) && geprueft.hinweise.length) zeilen.push('Hinweis: ' + geprueft.hinweise.join(' '));\nreturn [{ json: { anzahl: angelegt.length, standorte: angelegt, discordText: zeilen.join('\\n').slice(0, 1900) } }];"
+          "jsCode": "// The message is built only now: the provider hands out the site numbers,\n// they are not known before.\nconst checked = $('Verify Sites').first().json;\nconst lead = $('Map Result').first().json;\nconst result = $json;\nconst created = Array.isArray(result.sites) ? result.sites : [];\nconst lines = [\n  '**Lead-Qualifizierung: ' + (lead.request.company ?? '') + '**',\n  'Standort ' + lead.accountId + ' · Kunde ' + lead.customerId + ' · Quelle: ' + (checked.source || 'keine'),\n];\nif (result.status !== 'created') {\n  lines.push('Die Standorte konnten nicht angelegt werden: ' + (result.reason ?? result.status ?? 'ohne Angabe'));\n} else if (created.length) {\n  lines.push(created.length === 1 ? 'Ein weiterer Standort gefunden und eingetragen:' : created.length + ' weitere Standorte gefunden und eingetragen:');\n  for (const site of created) {\n    lines.push('• ' + site.account_id + ': ' + site.label + ' — ' + (site.street || '?') + ', ' + (site.postalCode || '?') + ' ' + site.city);\n  }\n  if (created.some((s) => !s.street || !s.postalCode)) {\n    lines.push('Leere Felder stehen nicht auf der Website. Bitte beim Kunden nachfragen.');\n  }\n} else {\n  lines.push('Keine weiteren Standorte belegt. Es wurde nichts angelegt.');\n}\nif (Array.isArray(checked.notes) && checked.notes.length) lines.push('Hinweis: ' + checked.notes.join(' '));\nreturn [{ json: { count: created.length, sites: created, discordText: lines.join('\\n').slice(0, 1900) } }];"
         },
         "id": "c1a20001-0000-4000-8000-000000000104",
-        "name": "Qualifizierung zusammenfassen",
+        "name": "Summarise Qualification",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
@@ -560,238 +560,238 @@
       }
     ],
     "connections": {
-      "Anfrage empfangen": {
+      "Receive Request": {
         "main": [
           [
             {
-              "node": "Anfrage prüfen",
+              "node": "Validate Request",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Vertrag erfüllt?": {
+      "Contract Met?": {
         "main": [
           [
             {
-              "node": "Lead anlegen",
+              "node": "Create Lead",
               "type": "main",
               "index": 0
             }
           ],
           [
             {
-              "node": "Antwort 422",
+              "node": "Respond 422",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Anfrage prüfen": {
+      "Validate Request": {
         "main": [
           [
             {
-              "node": "Anfrage protokollieren",
+              "node": "Log Request",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Anfrage protokollieren": {
+      "Log Request": {
         "main": [
           [
             {
-              "node": "Vertrag erfüllt?",
+              "node": "Contract Met?",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Audit schreiben": {
+      "Write Audit": {
         "main": [
           [
             {
-              "node": "Protokoll abschließen",
+              "node": "Close Log",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Protokoll abschließen": {
+      "Close Log": {
         "main": [
           [
             {
-              "node": "Qualifizierung nötig?",
+              "node": "Qualification Needed?",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Lead nach Discord melden": {
+      "Report Lead": {
         "main": [
           []
         ]
       },
-      "Qualifizierung nötig?": {
+      "Qualification Needed?": {
         "main": [
           [
             {
-              "node": "Qualifizierung starten",
+              "node": "Start Qualification",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Qualifizierung starten": {
+      "Start Qualification": {
         "main": [
           [
             {
-              "node": "Website laden",
+              "node": "Fetch Website",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Website laden": {
+      "Fetch Website": {
         "main": [
           [
             {
-              "node": "Standortseite wählen",
+              "node": "Choose Sites Page",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Standortseite wählen": {
+      "Choose Sites Page": {
         "main": [
           [
             {
-              "node": "Standortseite laden",
+              "node": "Fetch Sites Page",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Standortseite laden": {
+      "Fetch Sites Page": {
         "main": [
           [
             {
-              "node": "Qualifizierung vorbereiten",
+              "node": "Prepare Qualification",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Qualifizierung vorbereiten": {
+      "Prepare Qualification": {
         "main": [
           [
             {
-              "node": "Standorte erkennen",
+              "node": "Detect Sites",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Standorte erkennen": {
+      "Detect Sites": {
         "main": [
           [
             {
-              "node": "Standorte prüfen",
+              "node": "Verify Sites",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Standorte prüfen": {
+      "Verify Sites": {
         "main": [
           [
             {
-              "node": "Standorte gefunden?",
+              "node": "Sites Found?",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Standorte gefunden?": {
+      "Sites Found?": {
         "main": [
           [
             {
-              "node": "Standorte anlegen",
+              "node": "Create Sites",
               "type": "main",
               "index": 0
             }
           ],
           [
             {
-              "node": "Qualifizierung melden",
+              "node": "Report Qualification",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Lead anlegen": {
+      "Create Lead": {
         "main": [
           [
             {
-              "node": "Ergebnis übernehmen",
+              "node": "Map Result",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Ergebnis übernehmen": {
+      "Map Result": {
         "main": [
           [
             {
-              "node": "Antwort 200",
+              "node": "Respond 200",
               "type": "main",
               "index": 0
             },
             {
-              "node": "Audit schreiben",
+              "node": "Write Audit",
               "type": "main",
               "index": 0
             },
             {
-              "node": "Lead nach Discord melden",
+              "node": "Report Lead",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Standorte anlegen": {
+      "Create Sites": {
         "main": [
           [
             {
-              "node": "Qualifizierung zusammenfassen",
+              "node": "Summarise Qualification",
               "type": "main",
               "index": 0
             }
           ]
         ]
       },
-      "Qualifizierung zusammenfassen": {
+      "Summarise Qualification": {
         "main": [
           [
             {
-              "node": "Qualifizierung melden",
+              "node": "Report Qualification",
               "type": "main",
               "index": 0
             }
