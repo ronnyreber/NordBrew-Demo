@@ -63,6 +63,15 @@ def number(value: Any) -> float | None:
         return None
 
 
+def position_total(row: dict[str, Any]) -> float | None:
+    """Return the complete value of one pipeline-position line."""
+    amount = number(row.get("position_netto"))
+    if amount is None:
+        return None
+    months = integer(row.get("laufzeit_monate"))
+    return amount * months if months and months > 1 else amount
+
+
 def integer(value: Any) -> int | None:
     parsed = number(value)
     return int(parsed) if parsed is not None else None
@@ -246,13 +255,13 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
                 """
                 INSERT INTO crm.opportunities
                     (opportunity_id, customer_id, account_id, title, phase, status, owner,
-                     expected_value, notes, purchase_interest, rental_interest,
+                     notes, purchase_interest, rental_interest,
                      beans_interest, service_contract_interest, employees, discount_percent,
                      probability_percent, created_on, expected_close, source)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (opportunity_id) DO UPDATE SET customer_id=EXCLUDED.customer_id,
                     account_id=EXCLUDED.account_id, title=EXCLUDED.title, phase=EXCLUDED.phase,
-                    status=EXCLUDED.status, owner=EXCLUDED.owner, expected_value=EXCLUDED.expected_value,
+                    status=EXCLUDED.status, owner=EXCLUDED.owner,
                     notes=EXCLUDED.notes, purchase_interest=EXCLUDED.purchase_interest,
                     rental_interest=EXCLUDED.rental_interest, beans_interest=EXCLUDED.beans_interest,
                     service_contract_interest=EXCLUDED.service_contract_interest, employees=EXCLUDED.employees,
@@ -263,7 +272,7 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
                 (opportunity_id, text(account.get("customer_id")) if account else None, account_id,
                  text(row.get("titel")) or opportunity_id, text(row.get("phase")) or "Qualifizierung",
                  "gewonnen" if text(row.get("phase")) == "gewonnen" else "offen", text(row.get("owner")),
-                 number(row.get("wert_netto")), text(row.get("notiz")), boolean(row.get("kauf")),
+                 text(row.get("notiz")), boolean(row.get("kauf")),
                  boolean(row.get("miete")), boolean(row.get("bohnen")), boolean(row.get("wartungsvertrag")),
                  integer(row.get("mitarbeitende")), number(row.get("rabatt_prozent")),
                  number(row.get("wahrscheinlichkeit_prozent")), date_value(row.get("erstellt")),
@@ -290,7 +299,7 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
                 """,
                 (position_id, text(row.get("opportunity_id")), text(row.get("produkt_id")), number(row.get("menge")) or 0,
                  text(row.get("einheit")), number(row.get("einzelpreis_netto")), None,
-                 integer(row.get("laufzeit_monate")) or None, number(row.get("position_netto")),
+                 integer(row.get("laufzeit_monate")) or None, position_total(row),
                  text(row.get("produkt")), date_value(row.get("preis_gueltig_ab")), text(row.get("art"))),
             )
         counts["pipeline_positions"] = len(rows(data, "pipeline_positions"))
@@ -307,8 +316,8 @@ def import_snapshot(connection: psycopg.Connection[Any], data: dict[str, Any], r
             cur.execute(
                 """
                 INSERT INTO crm.opportunities
-                    (opportunity_id, customer_id, account_id, title, phase, status, owner, expected_value)
-                VALUES (%s, %s, %s, %s, 'Angebot', 'offen', %s, NULL)
+                    (opportunity_id, customer_id, account_id, title, phase, status, owner)
+                VALUES (%s, %s, %s, %s, 'Angebot', 'offen', %s)
                 ON CONFLICT (opportunity_id) DO NOTHING
                 """,
                 (opportunity_id, text(account.get("customer_id")) if account else None, account_id,
