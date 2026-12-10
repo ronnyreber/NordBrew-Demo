@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 const entries = [
   { href: "/home", label: "Start" },
-  { href: "/accounts", label: "Kunden" },
+  { href: "/accounts", label: "Accounts" },
   { href: "/pipeline", label: "Pipeline" },
   { href: "/offers", label: "Angebote" },
   { href: "/approvals", label: "Freigaben" },

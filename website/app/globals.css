@@ -1747,6 +1747,31 @@ a:focus-visible {
   font-weight: 600;
 }
 
+/* Sammelaktion in der Kopfzeile der Tafel. Als Knopf, nicht als Link:
+   er fuehrt nirgendwohin, er aendert etwas. */
+.posteingang__alle {
+  margin-left: 10px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-invers);
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.posteingang__alle:hover:enabled {
+  color: #fff;
+}
+
+.posteingang__alle:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 .posteingang__hinweis,
 .posteingang__fehler {
   padding: 10px 8px;
