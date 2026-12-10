@@ -236,6 +236,10 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   Connector-Abnahme gehören noch in Session 08.
 - Offene Connector-Abnahmen bleiben als solche gekennzeichnet und werden nicht
   als lokaler Live-Nachweis ausgegeben.
+- Der verfügbare lokale Security-Audit ist grün für Website und Discord-
+  Produktionsdependencies (`npm audit`: `0 vulnerabilities`); die Base-Images
+  sind digest-gepinnt. `pip-audit` und Trivy sind auf dieser Umgebung nicht
+  installiert und bleiben deshalb als zusätzliche externe Scanner-Gates offen.
 
 Jede Session endet mit:
 
