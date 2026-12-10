@@ -150,7 +150,14 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   und `admin_ai_ops` alles. Lokale Drafts tragen dafür interne Routing-Header;
   die Ansicht bleibt read-only.
 - Noch offen: vollständiger UC-04/UC-05-Abnahmelauf mit mehreren Rollen,
-  Vertragserstellung und dem anschließenden UI-/Mailpit-Rollentest.
+  Website-Vertragaktionen und dem anschließenden UI-/Mailpit-Rollentest.
+- Ergänzt und isoliert verifiziert: Vertragsentwürfe übernehmen den
+  Angebotskontakt, erhalten eine `VT-xxxx`-Nummer, können über
+  `/v1/contracts/action` als Draft versendet/erneut versendet und als
+  unterzeichnet markiert werden. PDF-Anhang, Routing-Header, Status,
+  `contract_stale`/`contract_no_reply`, Notifications und idempotenter
+  Wiederholungsversand wurden geprüft; Testdaten und Mailpit-Nachricht wurden
+  danach entfernt.
 
 - Alle Sessions 04–08 sind dokumentiert, getestet und mit Commit/Branch
   übergeben; 07D darf bewusst als späterer Ausbau offen bleiben.

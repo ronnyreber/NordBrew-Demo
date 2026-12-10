@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS governance.notifications (
     kind TEXT NOT NULL CHECK (kind IN (
         'lead_assigned', 'approval_requested', 'approval_granted',
         'approval_revised', 'approval_rejected', 'offer_sent',
-        'offer_accepted', 'contract_created', 'reminder', 'escalation'
+        'offer_accepted', 'contract_created', 'contract_sent', 'contract_signed',
+        'reminder', 'escalation'
     )),
     title TEXT NOT NULL,
     body TEXT NOT NULL,

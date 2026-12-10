@@ -32,6 +32,21 @@ ALTER TABLE crm.offers
     ADD COLUMN IF NOT EXISTS last_draft_id TEXT,
     ADD COLUMN IF NOT EXISTS dispatch_count INTEGER NOT NULL DEFAULT 0;
 
+ALTER TABLE crm.contracts
+    ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS last_draft_id TEXT,
+    ADD COLUMN IF NOT EXISTS dispatch_count INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE governance.notifications
+    DROP CONSTRAINT IF EXISTS notifications_kind_check;
+ALTER TABLE governance.notifications
+    ADD CONSTRAINT notifications_kind_check CHECK (kind IN (
+        'lead_assigned', 'approval_requested', 'approval_granted',
+        'approval_revised', 'approval_rejected', 'offer_sent',
+        'offer_accepted', 'contract_created', 'contract_sent',
+        'contract_signed', 'reminder', 'escalation'
+    ));
+
 ALTER TABLE crm.offers
     DROP CONSTRAINT IF EXISTS offers_dispatch_count_check;
 ALTER TABLE crm.offers
@@ -50,6 +65,21 @@ CREATE TABLE IF NOT EXISTS governance.offer_dispatch_actions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     completed_at TIMESTAMPTZ
 );
+
+CREATE TABLE IF NOT EXISTS governance.contract_dispatch_actions (
+    action_key TEXT PRIMARY KEY,
+    contract_id TEXT NOT NULL,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    operation TEXT NOT NULL CHECK (operation IN ('send', 'resend')),
+    fixture_user TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('processing', 'completed')),
+    result JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS contract_dispatch_actions_contract_idx
+    ON governance.contract_dispatch_actions (contract_id, revision, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS offer_dispatch_actions_offer_idx
     ON governance.offer_dispatch_actions (offer_id, revision, created_at DESC);

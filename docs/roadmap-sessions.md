@@ -36,7 +36,7 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | CRM-Listen und Navigation | integriert | Accounts, Pipeline, Angebote, Freigaben, Kontakte, Verträge, Produkte |
 | Positionen bearbeiten und Parent-Accounts | offen/teilweise | Session 04 |
 | Angebotsdetail und Freigabeaktionen | integriert/Abnahme offen | Session 04/05 |
-| UC-04 und UC-05 lokal end-to-end | teilweise | Session 05 |
+| UC-04 und UC-05 lokal end-to-end | Backend-Happy-Path integriert / UI-Abnahme offen | Session 05 |
 | vollständige Reminder-Kette | teilweise | Session 06A |
 | Adminsicht und Mailpit-Ansicht | teilweise integriert | Session 06B |
 | Rollen-Dashboards | offen | Session 07A |
@@ -84,12 +84,18 @@ Freigabeentscheidungen im Browser ohne serverseitige Prüfung.
 - Lokale Dokument-/PDF-Artefakte und Statuslinks zurückgeben.
 - Versand und erneuter Versand erzeugen einen idempotenten Mailpit-Draft mit
   PDF-Anhang, schreiben den Versandstatus und legen die Kundenantwortfrist an.
+- Vertragsentwürfe entstehen nur aus freigegebenen Angeboten, übernehmen den
+  Kontakt, erhalten eine `VT-xxxx`-Nummer und können lokal als PDF-Draft
+  versendet, erneut versendet und als unterzeichnet markiert werden. Versand
+  und Signatur schließen die jeweils offenen Vertragsfristen und erzeugen
+  Notifications.
 - Jede Statusänderung erzeugt passende Notifications und Due-Events.
 
 Abnahme: Happy Path, Reject mit Begründung, Revise mit Rücksetzung, Draft mit
 PDF-Anhang und Vertragserstellung erst nach gültiger Freigabe. Der lokale
-Versand-/Draft-Teil ist verifiziert; der vollständige Vertrags-Happy-Path und
-der Mehrrollen-Rollentest bleiben offen.
+Angebots-/Vertrags-Happy-Path ist isoliert verifiziert; offen bleiben der
+vollständige Mehrrollen-Rollentest über die Website, die echte Connector-
+Abnahme und die UI-Abnahme von Vertrag senden/signieren.
 
 ## Session 06A – Reminder und Due Items
 

@@ -59,7 +59,7 @@ SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|p
 NOTIFICATION_KINDS = {
     "lead_assigned", "approval_requested", "approval_granted", "approval_revised",
     "approval_rejected", "offer_sent", "offer_accepted", "contract_created",
-    "reminder", "escalation",
+    "contract_sent", "contract_signed", "reminder", "escalation",
 }
 NOTIFICATION_ENTITIES = {"accounts", "pipeline", "offers", "contracts"}
 APPROVAL_CHAIN = ("sales", "teamlead_sales", "ceo")
@@ -1058,7 +1058,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 cursor.execute(
                     """
                     SELECT offer_id, revision, opportunity_id, customer_id, account_id,
-                           title, status, approval_status, owner, pdf_link
+                           contact_id, title, status, approval_status, owner, pdf_link
                     FROM crm.offers WHERE offer_id = %s AND revision = %s
                     """,
                     (offer_id, offer_revision),
@@ -1124,11 +1124,11 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     """
                     INSERT INTO crm.contracts
                         (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
-                         status, owner, document_link, pdf_link)
-                    VALUES (%s, 1, %s, %s, %s, %s, 'Entwurf', %s, %s, %s)
+                         contact_id, status, owner, document_link, pdf_link)
+                    VALUES (%s, 1, %s, %s, %s, %s, %s, 'Entwurf', %s, %s, %s)
                     """,
                     (contract_id, offer_id, offer_revision, customer_id, offer.get("account_id"),
-                     offer.get("owner") or fixture_user, document_link, pdf_link),
+                     offer.get("contact_id"), offer.get("owner") or fixture_user, document_link, pdf_link),
                 )
 
                 cursor.execute(
@@ -1164,12 +1164,237 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         (offer["opportunity_id"],),
                     )
             connection.commit()
-        return 201, {
+        result = {
             "status": "created", "idempotent": False, "contract_id": contract_id,
             "revision": 1, "offer_id": offer_id, "offer_revision": offer_revision,
             "customer_id": customer_id, "document_link": document_link, "pdf_link": pdf_link,
             "files": rendered["files"], "updated_at": now(),
         }
+        result["notification"] = emit_event_after_commit({
+            "correlation_id": str(uuid.uuid4()),
+            "event_key": f"contract:{contract_id}:created",
+            "kind": "contract_created",
+            "title": f"Vertragsentwurf {contract_id} erstellt",
+            "body": f"Der Vertragsentwurf aus {offer_id} liegt als lokales Dokument vor.",
+            "entity": "contracts", "entity_id": contract_id,
+            "recipients": {"account_ids": [str(offer.get("account_id"))]}
+            if offer.get("account_id") else {"fixture_users": [fixture_user]},
+            "due": {
+                "kind": "contract_stale",
+                "stages": [{
+                    "after_hours": 24,
+                    "recipient": {"account_ids": [str(offer.get("account_id"))]}
+                    if offer.get("account_id") else {"fixture_users": [fixture_user]},
+                }],
+            },
+            "metadata": {"offer_id": offer_id, "offer_revision": offer_revision,
+                         "contract_id": contract_id},
+        })
+        return 201, result
+    except Exception as error:
+        return 503, {"status": "connector_unavailable", "reason": str(error)}
+
+
+def claim_contract_dispatch_action(cursor: Any, *, action_key: str,
+                                   contract_id: str, revision: int,
+                                   operation: str, fixture_user: str) -> tuple[str, dict[str, Any] | None]:
+    cursor.execute(
+        """
+        INSERT INTO governance.contract_dispatch_actions
+            (action_key, contract_id, revision, operation, fixture_user, status)
+        VALUES (%s, %s, %s, %s, %s, 'processing')
+        ON CONFLICT (action_key) DO NOTHING
+        RETURNING action_key
+        """,
+        (action_key, contract_id, revision, operation, fixture_user),
+    )
+    if cursor.fetchone():
+        return "claimed", None
+    cursor.execute(
+        "SELECT status, result FROM governance.contract_dispatch_actions WHERE action_key = %s",
+        (action_key,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return "claimed", None
+    status = row["status"] if isinstance(row, dict) else row[0]
+    result = row["result"] if isinstance(row, dict) else row[1]
+    return ("completed" if status == "completed" else "processing"), result or {}
+
+
+def complete_contract_dispatch_action(cursor: Any, action_key: str, result: dict[str, Any]) -> None:
+    cursor.execute(
+        """
+        UPDATE governance.contract_dispatch_actions
+        SET status = 'completed', result = %s::jsonb, completed_at = now()
+        WHERE action_key = %s
+        """,
+        (json.dumps(result, ensure_ascii=False), action_key),
+    )
+
+
+def handle_contract_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Send/resend a local contract draft or mark it signed."""
+    principal = body.get("principal") or {}
+    role = principal_role(body)
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "")
+    operation = str(body.get("operation") or body.get("intent") or "").strip().lower()
+    contract_id = str(body.get("contract_id") or body.get("reference") or "").strip()
+    try:
+        revision = int(body.get("revision") or 1)
+    except (TypeError, ValueError):
+        revision = 0
+    if role not in {"sales", "teamlead_sales", "ceo"}:
+        return 403, {"status": "denied", "reason": "Die Rolle darf keine Vertragsaktionen ausführen."}
+    if operation not in {"send", "resend", "sign"} or not contract_id or revision < 1:
+        return 422, {"status": "invalid", "reason": "operation, contract_id/reference und revision sind erforderlich."}
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT c.*, a.company
+                    FROM crm.contracts c
+                    LEFT JOIN crm.accounts a ON a.account_id = c.account_id
+                    WHERE c.contract_id = %s AND c.revision = %s
+                    """,
+                    (contract_id, revision),
+                )
+                contract = cursor.fetchone()
+                if not contract:
+                    return 404, {"status": "not_found", "reason": "Vertragsrevision nicht gefunden."}
+                if role == "sales" and not fixture_owns_owner(cursor, fixture_user, contract.get("owner")):
+                    return 403, {"status": "denied", "reason": "Sales darf nur eigene Verträge bearbeiten."}
+                current_status = str(contract.get("status") or "").strip().lower()
+
+                if operation == "sign":
+                    if current_status in {"unterzeichnet", "closed", "geschlossen"}:
+                        return 200, {"status": "already_applied", "idempotent": True,
+                                     "contract_id": contract_id, "revision": revision}
+                    if current_status not in {"versendet", "entwurf"}:
+                        return 409, {"status": "blocked", "reason": "Der Vertragsentwurf ist noch nicht versandbereit."}
+                    cursor.execute(
+                        """
+                        UPDATE crm.contracts
+                        SET status = 'Unterzeichnet', signed_at = COALESCE(signed_at, now()), updated_at = now()
+                        WHERE contract_id = %s AND revision = %s
+                        """,
+                        (contract_id, revision),
+                    )
+                    cursor.execute(
+                        """
+                        UPDATE governance.due_items
+                        SET resolved_at = COALESCE(resolved_at, now()),
+                            resolved_reason = COALESCE(%s, resolved_reason)
+                        WHERE entity = 'contracts' AND entity_id = %s
+                          AND kind IN ('contract_stale', 'contract_no_reply')
+                          AND resolved_at IS NULL
+                        """,
+                        (f"Vertrag unterzeichnet durch {fixture_user}", contract_id),
+                    )
+                    result = {"status": "signed", "contract_id": contract_id,
+                              "revision": revision, "signed_by": fixture_user, "updated_at": now()}
+                    connection.commit()
+                    result["notification"] = emit_event_after_commit({
+                        "correlation_id": str(uuid.uuid4()),
+                        "event_key": f"contract:{contract_id}:revision:{revision}:signed",
+                        "kind": "contract_signed",
+                        "title": f"Vertrag {contract_id} unterzeichnet",
+                        "body": f"Der Vertragsentwurf wurde durch {fixture_user} als unterzeichnet markiert.",
+                        "entity": "contracts", "entity_id": contract_id,
+                        "recipients": {"account_ids": [str(contract.get("account_id"))]}
+                        if contract.get("account_id") else {"fixture_users": [fixture_user]},
+                        "metadata": {"revision": revision, "signed_by": fixture_user},
+                    })
+                    return 200, result
+
+                if current_status in {"unterzeichnet", "closed", "geschlossen"}:
+                    return 409, {"status": "blocked", "reason": "Ein unterzeichneter Vertrag wird nicht erneut versendet."}
+                action_key = str(body.get("action_key") or "").strip()
+                if not action_key:
+                    next_count = int(contract.get("dispatch_count") or 0) + 1
+                    action_key = f"contract:{contract_id}:revision:{revision}:dispatch:{next_count}"
+                action_state, prior_result = claim_contract_dispatch_action(
+                    cursor, action_key=action_key, contract_id=contract_id,
+                    revision=revision, operation=operation, fixture_user=fixture_user,
+                )
+                if action_state == "completed":
+                    connection.commit()
+                    return 200, {**(prior_result or {}), "idempotent": True, "action_key": action_key}
+                if action_state == "processing":
+                    connection.rollback()
+                    return 409, {"status": "already_processing", "action_key": action_key}
+
+                cursor.execute(
+                    "SELECT c.email, c.first_name, c.last_name FROM crm.contacts c WHERE c.contact_id = %s",
+                    (contract.get("contact_id"),),
+                )
+                contact = cursor.fetchone() or {}
+                recipient = str(body.get("to") or contact.get("email") or "customer@example.invalid").strip()
+                pdf_name = Path(str(contract.get("pdf_link") or f"{contract_id}.pdf")).name
+                pdf_path = DOC_DIR / pdf_name
+                if not pdf_path.is_file():
+                    return 409, {"status": "blocked", "reason": f"Das Vertrags-PDF fehlt: {pdf_name}"}
+                dispatch_number = int(contract.get("dispatch_count") or 0) + 1
+                draft_id = f"{contract_id}-r{revision}-dispatch-{dispatch_number}"
+                draft = handle_draft({
+                    "draft_id": draft_id,
+                    "from": "sales@nordbrew.local",
+                    "to": recipient,
+                    "subject": f"NordBrew Vertragsentwurf {contract_id}",
+                    "fixture_user": fixture_user,
+                    "role_key": role,
+                    "department": "Sales",
+                    "contract_id": contract_id,
+                    "account_id": contract.get("account_id"),
+                    "owner": contract.get("owner"),
+                    "text": f"Anbei erhalten Sie den lokalen Vertragsentwurf {contract_id}.",
+                    "attachment_paths": [pdf_name],
+                })
+                cursor.execute(
+                    """
+                    UPDATE crm.contracts
+                    SET status = 'Versendet', sent_at = now(), last_draft_id = %s,
+                        dispatch_count = dispatch_count + 1, updated_at = now()
+                    WHERE contract_id = %s AND revision = %s
+                    """,
+                    (draft_id, contract_id, revision),
+                )
+                result = {"status": "resent" if operation == "resend" else "sent",
+                          "contract_id": contract_id, "revision": revision,
+                          "draft_id": draft_id, "to": recipient,
+                          "attachments": draft.get("attachments", []),
+                          "dispatch_count": dispatch_number, "action_key": action_key,
+                          "updated_at": now()}
+                complete_contract_dispatch_action(cursor, action_key, result)
+                connection.commit()
+                result["notification"] = emit_event_after_commit({
+                    "correlation_id": str(uuid.uuid4()),
+                    "event_key": f"contract:{contract_id}:revision:{revision}:dispatch:{dispatch_number}",
+                    "kind": "contract_sent",
+                    "title": f"Vertrag {contract_id} als Draft vorbereitet",
+                    "body": f"Der Vertrags-Draft für {recipient} liegt in Mailpit. PDF: {pdf_name}.",
+                    "entity": "contracts", "entity_id": contract_id,
+                    "recipients": {"account_ids": [str(contract.get("account_id"))]}
+                    if contract.get("account_id") else {"fixture_users": [fixture_user]},
+                    "due": {
+                        "kind": "contract_no_reply",
+                        "stages": [{
+                            "after_hours": 48,
+                            "recipient": {"account_ids": [str(contract.get("account_id"))]}
+                            if contract.get("account_id") else {"fixture_users": [fixture_user]},
+                        }],
+                    },
+                    "metadata": {"revision": revision, "dispatch_count": dispatch_number,
+                                 "draft_id": draft_id, "pdf_name": pdf_name},
+                })
+                return 201, result
     except Exception as error:
         return 503, {"status": "connector_unavailable", "reason": str(error)}
 
@@ -1856,6 +2081,7 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
         "X-NordBrew-Role": body.get("role_key"),
         "X-NordBrew-Department": body.get("department"),
         "X-NordBrew-Offer": body.get("offer_id"),
+        "X-NordBrew-Contract": body.get("contract_id"),
         "X-NordBrew-Account": body.get("account_id"),
         "X-NordBrew-Owner": body.get("owner"),
     }
@@ -2554,6 +2780,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(status, result)
         elif self.path == "/v1/contracts/create":
             status, result = handle_contract(body)
+            self.send_json(status, result)
+        elif self.path == "/v1/contracts/action":
+            status, result = handle_contract_action(body)
             self.send_json(status, result)
         elif self.path == "/v1/documents/render":
             self.send_json(200, handle_document(body))
