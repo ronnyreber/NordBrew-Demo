@@ -116,10 +116,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
       POSTGRES_USER: ${POSTGRES_USER:-nordbrew}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
+      NORDBREW_PUBLIC_ORIGIN: ${NORDBREW_PUBLIC_ORIGIN:-http://localhost:3100}
       NORDBREW_CHAT_URL: ${NORDBREW_CHAT_URL:-http://n8n:5678/webhook/nordbrew/company-chat-local/}
       NORDBREW_PUBLIC_KNOWLEDGE_URL: ${NORDBREW_PUBLIC_KNOWLEDGE_URL:-http://local-provider:8090/v1/knowledge/query}
     ports:
-      - "127.0.0.1:${WEBSITE_PORT:-3000}:3000"
+      - "127.0.0.1:${WEBSITE_PORT:-3100}:3000"
 
   discord-adapter:
     profiles: ["discord"]
