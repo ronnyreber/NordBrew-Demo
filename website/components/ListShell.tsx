@@ -1,9 +1,9 @@
 import { ListTable, type Column, type Row } from "./ListTable";
-import { entities, isEntityKey } from "@/lib/entities";
-import { rowKeyOf, sortableKeys, type Direction, type ListKey } from "@/lib/crm";
+import { entities, type EntityKey } from "@/lib/entities";
+import { sortableKeys, type Direction } from "@/lib/crm";
 
 type Props = {
-  entityKey: ListKey;
+  entityKey: EntityKey;
   title: string;
   description: string;
   columns: Column[];
@@ -17,6 +17,8 @@ type Props = {
   page: number;
   size: number;
   pages: number;
+  /** False while the entity has no detail page yet. */
+  linkRows?: boolean;
 };
 
 /**
@@ -38,6 +40,7 @@ export function ListShell({
   page,
   size,
   pages,
+  linkRows = true,
 }: Props) {
   return (
     <>
@@ -55,8 +58,8 @@ export function ListShell({
         ) : (
           <ListTable
             entityKey={entityKey}
-            entity={isEntityKey(entityKey) ? entities[entityKey] : null}
-            rowKey={rowKeyOf(entityKey)}
+            entity={entities[entityKey]}
+            linkRows={linkRows}
             columns={columns}
             rows={rows}
             total={total}

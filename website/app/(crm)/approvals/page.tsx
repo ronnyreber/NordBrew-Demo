@@ -10,9 +10,9 @@ const columns: Column[] = [
   { key: "company", label: "Firma" },
   { key: "approval_role", label: "Entscheidet" },
   { key: "discount_percent", label: "Rabatt", kind: "percent" },
-  { key: "max_discount_percent", label: "Grenze", kind: "percent" },
   { key: "net_total", label: "Wert netto", kind: "money" },
-  { key: "created_on", label: "Erstellt", kind: "date" },
+  { key: "approval_status", label: "Stand" },
+  { key: "valid_until", label: "Gültig bis", kind: "date" },
   { key: "owner", label: "Zuständig" },
 ];
 
@@ -58,6 +58,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      linkRows={false}
     />
   );
 }

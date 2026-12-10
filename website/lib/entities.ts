@@ -35,6 +35,11 @@ export type Entity = {
   create: Field[];
   edit: Field[];
   detail: Field[];
+  /**
+   * Shared list metadata only. Writes use a dedicated business endpoint until
+   * the entity has an explicit, role-aware write contract.
+   */
+  readOnly?: boolean;
 };
 
 const OWNERS = ["k.dohm", "n.steiner", "r.pawlak", "s.mertens", "t.ebner"];
@@ -202,6 +207,81 @@ export const entities = {
       { name: "valid_from", label: "Gültig ab", kind: "date" },
       { name: "summary", label: "Kurzbeschreibung", kind: "text" },
       { name: "description", label: "Beschreibung", kind: "longtext" },
+    ],
+  },
+  contacts: {
+    table: "contacts",
+    key: "contact_id",
+    singular: "Kontakt",
+    plural: "Kontakte",
+    readOnly: true,
+    create: [],
+    edit: [],
+    detail: [
+      { name: "contact_id", label: "Kontakt-ID", kind: "text" },
+      { name: "customer_id", label: "Kundennummer", kind: "text" },
+      { name: "account_id", label: "Standort", kind: "text" },
+      { name: "first_name", label: "Vorname", kind: "text" },
+      { name: "last_name", label: "Nachname", kind: "text" },
+      { name: "email", label: "E-Mail", kind: "text" },
+      { name: "phone", label: "Telefon", kind: "text" },
+      { name: "role_title", label: "Funktion", kind: "text" },
+      { name: "is_primary", label: "Hauptkontakt", kind: "boolean" },
+      { name: "contact_preference", label: "Kontaktpräferenz", kind: "text" },
+    ],
+  },
+  offers: {
+    table: "offers",
+    key: "offer_id",
+    singular: "Angebot",
+    plural: "Angebote",
+    readOnly: true,
+    create: [],
+    edit: [],
+    detail: [
+      { name: "offer_id", label: "Angebotsnummer", kind: "text" },
+      { name: "revision", label: "Revision", kind: "number" },
+      { name: "opportunity_id", label: "Vorgang", kind: "text" },
+      { name: "customer_id", label: "Kundennummer", kind: "text" },
+      { name: "account_id", label: "Standort", kind: "text" },
+      { name: "status", label: "Status", kind: "text" },
+      { name: "approval_status", label: "Freigabe", kind: "text" },
+      { name: "approved_by", label: "Freigegeben von", kind: "text" },
+      { name: "approved_at", label: "Freigegeben am", kind: "date" },
+      { name: "approval_note", label: "Freigabehinweis", kind: "longtext" },
+      { name: "owner", label: "Zuständig", kind: "text" },
+      { name: "title", label: "Titel", kind: "text" },
+      { name: "contact_id", label: "Kontakt", kind: "text" },
+      { name: "created_on", label: "Erstellt am", kind: "date" },
+      { name: "valid_until", label: "Gültig bis", kind: "date" },
+      { name: "approval_role", label: "Freigaberolle", kind: "text" },
+      { name: "customer_request", label: "Kundenwunsch", kind: "longtext" },
+      { name: "net_total", label: "Netto gesamt", kind: "number" },
+      { name: "discount_percent", label: "Rabatt in Prozent", kind: "number" },
+      { name: "document_link", label: "Dokument", kind: "text" },
+      { name: "pdf_link", label: "PDF", kind: "text" },
+    ],
+  },
+  approvals: {
+    table: "offers",
+    key: "offer_id",
+    singular: "Freigabe",
+    plural: "Freigaben",
+    readOnly: true,
+    create: [],
+    edit: [],
+    detail: [
+      { name: "offer_id", label: "Angebotsnummer", kind: "text" },
+      { name: "revision", label: "Revision", kind: "number" },
+      { name: "opportunity_id", label: "Vorgang", kind: "text" },
+      { name: "owner", label: "Zuständig", kind: "text" },
+      { name: "approval_status", label: "Freigabe", kind: "text" },
+      { name: "approval_role", label: "Freigaberolle", kind: "text" },
+      { name: "approval_note", label: "Freigabehinweis", kind: "longtext" },
+      { name: "approved_by", label: "Entschieden von", kind: "text" },
+      { name: "approved_at", label: "Entschieden am", kind: "date" },
+      { name: "discount_percent", label: "Rabatt in Prozent", kind: "number" },
+      { name: "pdf_link", label: "PDF", kind: "text" },
     ],
   },
 } satisfies Record<string, Entity>;
