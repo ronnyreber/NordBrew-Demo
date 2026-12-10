@@ -1704,6 +1704,12 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         "from": "sales@nordbrew.local",
                         "to": recipient,
                         "subject": f"NordBrew Angebot {offer_id} · Revision {revision}",
+                        "fixture_user": fixture_user,
+                        "role_key": role,
+                        "department": "Sales",
+                        "offer_id": offer_id,
+                        "account_id": offer.get("account_id"),
+                        "owner": offer.get("owner"),
                         "text": (
                             f"Guten Tag {contact.get('first_name') or ''} {contact.get('last_name') or ''},\n\n"
                             f"anbei erhalten Sie das Angebot {offer_id} in Revision {revision}.\n"
@@ -1845,6 +1851,17 @@ def handle_draft(body: dict[str, Any]) -> dict[str, Any]:
     message["From"] = body.get("from", "sales@nordbrew.local")
     message["To"] = body.get("to", "customer@example.invalid")
     message["Subject"] = body.get("subject", "NordBrew Demo")
+    routing_headers = {
+        "X-NordBrew-Fixture-User": body.get("fixture_user"),
+        "X-NordBrew-Role": body.get("role_key"),
+        "X-NordBrew-Department": body.get("department"),
+        "X-NordBrew-Offer": body.get("offer_id"),
+        "X-NordBrew-Account": body.get("account_id"),
+        "X-NordBrew-Owner": body.get("owner"),
+    }
+    for header, value in routing_headers.items():
+        if value:
+            message[header] = str(value)
     message.set_content(body.get("text", "NordBrew Demo-Entwurf"))
     attachment_names: list[str] = []
     for raw_path in body.get("attachment_paths") or []:
