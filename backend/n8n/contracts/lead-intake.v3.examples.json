@@ -1,0 +1,100 @@
+{
+  "new_account": {
+    "version": "3",
+    "source": "website-form",
+    "receivedAt": "2026-12-07T09:12:44.000Z",
+    "requestId": "7b1f0a62-5d2e-4c8a-9f11-2a6c4e8d1b03",
+    "request": {
+      "company": "Muster Handels GmbH",
+      "street": "Torstraße",
+      "houseNumber": "12a",
+      "postalCode": "10119",
+      "city": "Berlin",
+      "salutation": "ms",
+      "firstName": "Lena",
+      "lastName": "Hansen",
+      "email": "l.hansen@muster-demo.example",
+      "phone": "030 000000",
+      "website": "www.muster-handels-demo.example",
+      "employees": 18,
+      "interests": [
+        "purchase",
+        "service"
+      ],
+      "message": "Zwei Standorte, Interesse an einem Wartungsvertrag.",
+      "consent": true,
+      "recommendation": "PR-001"
+    }
+  },
+  "known_account_new_contact": {
+    "version": "3",
+    "source": "website-form",
+    "receivedAt": "2026-12-07T10:03:10.000Z",
+    "requestId": "c4e9b2d1-8a77-4f30-9b6e-51d0f3a7c882",
+    "request": {
+      "company": "SpreeWorks Coworking GmbH",
+      "street": "Köpenicker Straße",
+      "houseNumber": "48",
+      "postalCode": "10179",
+      "city": "Berlin",
+      "salutation": "mr",
+      "firstName": "Jonas",
+      "lastName": "Reimer",
+      "email": "j.reimer@spreeworks-demo.example",
+      "phone": "",
+      "website": "https://spreeworks-demo.example",
+      "employees": 85,
+      "interests": [
+        "rental"
+      ],
+      "message": "",
+      "consent": true,
+      "recommendation": "PR-003"
+    }
+  },
+  "small_company_no_interest": {
+    "version": "3",
+    "source": "website-form",
+    "receivedAt": "2026-12-07T11:41:02.000Z",
+    "request": {
+      "company": "Atelier Nordlicht",
+      "street": "Prenzlauer Allee",
+      "houseNumber": "7",
+      "postalCode": "10405",
+      "city": "Berlin",
+      "firstName": "Mira",
+      "lastName": "Falk",
+      "email": "kontakt@nordlicht-demo.example",
+      "website": "",
+      "employees": 6,
+      "consent": true,
+      "recommendation": "PR-001"
+    }
+  },
+  "very_large_site": {
+    "version": "3",
+    "source": "website-form",
+    "receivedAt": "2026-12-07T12:20:00.000Z",
+    "request": {
+      "company": "Havelpark Logistik GmbH",
+      "street": "Rudolf-Breitscheid-Straße",
+      "houseNumber": "31",
+      "postalCode": "14482",
+      "city": "Potsdam",
+      "salutation": "unspecified",
+      "firstName": "Ilka",
+      "lastName": "Brettschneider",
+      "email": "i.brettschneider@havelpark-demo.example",
+      "phone": "",
+      "website": "havelpark-demo.example",
+      "employees": 240,
+      "interests": [
+        "purchase",
+        "beans"
+      ],
+      "message": "Zwei Hallen und ein Bürogebäude.",
+      "consent": true,
+      "recommendation": "PR-003"
+    }
+  }
+}

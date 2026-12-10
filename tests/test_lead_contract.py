@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Dependency-free smoke checks for the lead intake contract.
 
-Prueft, dass Schema, Beispiele und Workflow zusammenpassen, dass die
-Mitarbeiterzahl ueberall als Zahl behandelt wird und dass die Spannen des
-Produktkatalogs die Zahl luecken- und ueberschneidungsfrei abdecken.
+Checks that schema, examples and workflow fit together, that the headcount is
+treated as a number everywhere, and that the ranges of the product catalogue
+cover that number without gaps or overlaps.
 """
 
 import json
@@ -11,8 +11,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-schema_path = ROOT / "backend/n8n/contracts/lead-intake.v2.schema.json"
-examples_path = ROOT / "backend/n8n/contracts/lead-intake.v2.examples.json"
+schema_path = ROOT / "backend/n8n/contracts/lead-intake.v3.schema.json"
+examples_path = ROOT / "backend/n8n/contracts/lead-intake.v3.examples.json"
 workflow_path = ROOT / "backend/n8n/workflows/lead-intake.json"
 website_helper = ROOT / "website/lib/recommendation.ts"
 products_path = ROOT / "website/data/products.json"
@@ -24,77 +24,77 @@ if isinstance(workflow, list):
     workflow = workflow[0]
 products = json.loads(products_path.read_text(encoding="utf-8"))
 
-anfrage_schema = schema["properties"]["anfrage"]
-pflichtfelder = set(anfrage_schema["required"])
-headcount_schema = anfrage_schema["properties"]["mitarbeitende"]
-interessen = anfrage_schema["properties"]["interesse"]["items"]["enum"]
+request_schema = schema["properties"]["request"]
+required_fields = set(request_schema["required"])
+headcount_schema = request_schema["properties"]["employees"]
+interests = request_schema["properties"]["interests"]["items"]["enum"]
 
-# 1. Schema selbst
-assert schema["properties"]["version"]["const"] == "2"
-assert set(schema["required"]) == {"version", "quelle", "eingegangenAm", "anfrage"}
-assert schema["additionalProperties"] is False, "Unbekannte Felder muessen abgelehnt werden."
-assert anfrage_schema["additionalProperties"] is False
-assert headcount_schema["type"] == "integer", "Die Mitarbeiterzahl ist eine Zahl, keine Stufe."
+# 1. The schema itself
+assert schema["properties"]["version"]["const"] == "3"
+assert set(schema["required"]) == {"version", "source", "receivedAt", "request"}
+assert schema["additionalProperties"] is False, "Unknown fields must be rejected."
+assert request_schema["additionalProperties"] is False
+assert headcount_schema["type"] == "integer", "The headcount is a number, not a tier."
 assert headcount_schema["minimum"] >= 1
-assert "webseite" in anfrage_schema["properties"]
-assert "webseite" not in pflichtfelder, "Die Website ist eine freiwillige Angabe."
+assert "website" in request_schema["properties"]
+assert "website" not in required_fields, "The website is optional."
 
-# 2. Beispiele erfuellen das Schema in den Punkten, die ohne Validator pruefbar sind
-for name, beispiel in examples.items():
-    assert beispiel["version"] == "2", name
-    assert beispiel["quelle"] == "website-formular", name
-    anfrage = beispiel["anfrage"]
-    fehlend = pflichtfelder - set(anfrage)
-    assert not fehlend, f"{name}: Pflichtfelder fehlen: {sorted(fehlend)}"
-    unbekannt = set(anfrage) - set(anfrage_schema["properties"])
-    assert not unbekannt, f"{name}: unbekannte Felder: {sorted(unbekannt)}"
-    kopf = anfrage["mitarbeitende"]
-    assert isinstance(kopf, int) and not isinstance(kopf, bool), f"{name}: Zahl erwartet"
-    assert headcount_schema["minimum"] <= kopf <= headcount_schema["maximum"], name
-    assert anfrage["einwilligung"] is True, name
-    assert re.fullmatch(r"[0-9]{5}", anfrage["plz"]), name
-    for eintrag in anfrage.get("interesse", []):
-        assert eintrag in interessen, f"{name}: unbekanntes Interesse {eintrag}"
+# 2. The examples satisfy the schema in every point checkable without a validator
+for name, example in examples.items():
+    assert example["version"] == "3", name
+    assert example["source"] == "website-form", name
+    request = example["request"]
+    missing = required_fields - set(request)
+    assert not missing, f"{name}: required fields missing: {sorted(missing)}"
+    unknown = set(request) - set(request_schema["properties"])
+    assert not unknown, f"{name}: unknown fields: {sorted(unknown)}"
+    headcount = request["employees"]
+    assert isinstance(headcount, int) and not isinstance(headcount, bool), f"{name}: number expected"
+    assert headcount_schema["minimum"] <= headcount <= headcount_schema["maximum"], name
+    assert request["consent"] is True, name
+    assert re.fullmatch(r"[0-9]{5}", request["postalCode"]), name
+    for entry in request.get("interests", []):
+        assert entry in interests, f"{name}: unknown interest {entry}"
 
-# 3. Workflow setzt denselben Vertrag um
-knoten = {node["name"]: node for node in workflow["nodes"]}
-webhook = knoten["Anfrage empfangen"]
-assert webhook["parameters"]["path"] == "nordbrew/lead/anfrage"
+# 3. The workflow implements the same contract
+nodes = {node["name"]: node for node in workflow["nodes"]}
+webhook = nodes["Receive Request"]
+assert webhook["parameters"]["path"] == "nordbrew/lead/request"
 assert webhook["parameters"]["httpMethod"] == "POST"
 assert webhook["parameters"]["responseMode"] == "responseNode"
 
-pruefcode = knoten["Anfrage prüfen"]["parameters"]["jsCode"]
-assert "lead-intake.v2" in pruefcode, "Der Workflow muss den Vertrag v2 nennen."
-for feld in pflichtfelder - {"mitarbeitende"}:
-    # Das Feld muss im Pruefcode vorkommen, als Eintrag der Pflichtliste oder als
-    # eigene Pruefung wie anfrage.einwilligung !== true.
-    assert f"'{feld}'" in pruefcode or f"anfrage.{feld}" in pruefcode, (
-        f"Pflichtfeld {feld} wird im Workflow nicht geprueft."
+check_code = nodes["Validate Request"]["parameters"]["jsCode"]
+assert "lead-intake.v3" in check_code, "The workflow must name contract v3."
+for field in required_fields - {"employees"}:
+    # The field must appear in the check code, either as an entry of the
+    # required list or as a check of its own like request.consent !== true.
+    assert f"'{field}'" in check_code or f"request.{field}" in check_code, (
+        f"Required field {field} is not checked in the workflow."
     )
-assert "Number.isInteger" in pruefcode, "Die Mitarbeiterzahl muss als Ganzzahl geprueft werden."
-assert str(headcount_schema["maximum"]) in pruefcode, "Die Obergrenze fehlt im Workflow."
-for eintrag in interessen:
-    assert f"'{eintrag}'" in pruefcode, f"Interesse {eintrag} fehlt in der Workflow-Pruefung."
+assert "Number.isInteger" in check_code, "The headcount must be checked as an integer."
+assert str(headcount_schema["maximum"]) in check_code, "The upper limit is missing in the workflow."
+for entry in interests:
+    assert f"'{entry}'" in check_code, f"Interest {entry} is missing from the workflow check."
 
-# 4. Website kennt keine Stufen mehr und prueft dieselben Grenzen
+# 4. The website knows no tiers any more and checks the same limits
 if website_helper.exists():
     helper = website_helper.read_text(encoding="utf-8")
-    assert "employeeTiers" not in helper, "Die Stufenliste ist mit v2 entfallen."
-    grenzen = re.search(r"headcountLimits\s*=\s*\{\s*min:\s*(\d+),\s*max:\s*(\d+)", helper)
-    assert grenzen, "headcountLimits fehlt im Website-Helper."
-    assert int(grenzen.group(1)) == headcount_schema["minimum"]
-    assert int(grenzen.group(2)) == headcount_schema["maximum"]
+    assert "employeeTiers" not in helper, "The tier list went away with v2."
+    limits = re.search(r"headcountLimits\s*=\s*\{\s*min:\s*(\d+),\s*max:\s*(\d+)", helper)
+    assert limits, "headcountLimits is missing from the website helper."
+    assert int(limits.group(1)) == headcount_schema["minimum"]
+    assert int(limits.group(2)) == headcount_schema["maximum"]
 
-# 5. Die Produktspannen decken jede Zahl genau einmal ab
-spannen = sorted(
+# 5. The product ranges cover every number exactly once
+ranges = sorted(
     ((machine["peopleFrom"], machine["peopleTo"], machine["productId"]) for machine in products["machines"]),
 )
-for von, bis, produkt in spannen:
-    assert von <= bis, f"{produkt}: Spanne ist verdreht."
-assert spannen[0][0] == headcount_schema["minimum"], (
-    "Die kleinste Maschine muss bei der untersten erlaubten Zahl anfangen."
+for low, high, product in ranges:
+    assert low <= high, f"{product}: the range is reversed."
+assert ranges[0][0] == headcount_schema["minimum"], (
+    "The smallest machine must start at the lowest allowed number."
 )
-for (_, bis, produkt), (von, _, naechste) in zip(spannen, spannen[1:]):
-    assert von == bis + 1, f"Luecke oder Ueberschneidung zwischen {produkt} und {naechste}."
+for (_, high, product), (low, _, following) in zip(ranges, ranges[1:]):
+    assert low == high + 1, f"Gap or overlap between {product} and {following}."
 
 print("lead intake contract: PASS")
