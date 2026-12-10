@@ -1,7 +1,7 @@
 # Lokale NordBrew-Demo
 
-Stand: 2026-12-09
-Geltungsbereich: `feature/self-contained-local-stack`
+Stand: 2026-12-10
+Geltungsbereich: `integration/stable-local-demo`
 
 Dieses Dokument ist die verbindliche Installations- und Betriebsanleitung für
 die Portfolio-Demo. Es beschreibt nur den lokalen Zielpfad; die früheren
@@ -41,7 +41,7 @@ reproduzierbaren Smoke-Tests.
 ## 3. Installation
 
 ```bash
-git clone --branch feature/self-contained-local-stack git@github.com:ronnyreber/NordBrew-Demo.git
+git clone --branch integration/stable-local-demo git@github.com:ronnyreber/NordBrew-Demo.git
 cd NordBrew-Demo
 ./scripts/start-local-demo.sh
 ```
@@ -99,8 +99,10 @@ mit lokalen `AN-`-/`VT-`-Dokumenten.
    Geschäftsführung` wählen.
 3. Eine generische Produktfrage stellen.
 4. Quelle und `read_at` in der Antwort prüfen.
-5. Für UC-04 die lokale Angebotsrevision über den n8n-Webhook testen.
-6. Für UC-05 nur eine freigegebene lokale Angebotsrevision in einen
+5. Den DE/EN-Umschalter in der CRM-Topbar prüfen; er ändert nur den
+   `nordbrew_locale`-Cookie, nicht Rolle oder Datenzugriff.
+6. Für UC-04 die lokale Angebotsrevision über den n8n-Webhook testen.
+7. Für UC-05 nur eine freigegebene lokale Angebotsrevision in einen
    Vertragsentwurf überführen.
 
 Die lokale Website-Rolle ist eine Testidentität. Sie ersetzt weder SSO noch
@@ -128,7 +130,7 @@ Commands sind in der Discord-Dokumentation beschrieben.
 - `.env` ist ignoriert, wird mit zufälligen Werten erzeugt und muss Modus `600`
   haben.
 - PostgreSQL-, n8n- und Adapter-Secrets haben keine Compose-Fallbackwerte.
-- Container-Images sind über Digest pinnt; Updates erfolgen bewusst und mit
+- Container-Images sind über Digest gepinnt; Updates erfolgen bewusst und mit
   erneutem Audit.
 - `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` verhindert den Zugriff importierter
   Expressions-/Code-Knoten auf Container-Umgebungsvariablen.
@@ -150,6 +152,8 @@ docker compose config --quiet
 ```
 
 Der aktuelle npm-Audit ist für Website und Discord sauber (`0 vulnerabilities`).
+Website, Provider und Discord-Adapter verwenden zusätzlich auf Digest gepinnte
+Base-Images; PostgreSQL, n8n und Mailpit sind ebenfalls digest-gepinnt.
 `security-audit.sh` nutzt zusätzlich `pip-audit` und Trivy, wenn sie lokal
 installiert sind; fehlen diese Werkzeuge, meldet das Skript die Lücke explizit,
 statt einen vollständigen Produktionsaudit zu behaupten.

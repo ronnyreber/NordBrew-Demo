@@ -1,4 +1,5 @@
-FROM python:3.12-slim
+# Pinned on 2026-12-10; refresh deliberately with a dependency/image audit.
+FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
 COPY backend/local-provider/app.py /app/app.py
 COPY backend/local-provider/data /app/fixtures
