@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Static contract for the self-contained local chat and LLM fallback."""
+
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PROVIDER = (ROOT / "backend/local-provider/app.py").read_text()
+WORKFLOW = json.loads((ROOT / "backend/n8n/workflows/company-chat-local.json").read_text())
+ERROR_WORKFLOW = json.loads((ROOT / "backend/n8n/workflows/workflow-fehler.json").read_text())
+START = (ROOT / "backend/n8n/start-local.sh").read_text()
+CHAT_ROUTE = (ROOT / "website/app/api/chat/route.ts").read_text()
+COMPOSE = (ROOT / "docker-compose.yml").read_text()
+
+assert "OLLAMA_URL" in PROVIDER
+assert "OLLAMA_MODEL" in PROVIDER
+assert "def call_local_llm" in PROVIDER
+assert "def greeting_response" in PROVIDER
+assert "ROLE_GREETINGS" in PROVIDER
+assert "Teamleitung Sales" in PROVIDER
+assert "Geschäftsführung" in PROVIDER
+assert "deterministic_fallback" in PROVIDER
+assert "mistral-nemo:latest" in COMPOSE
+assert "host.docker.internal:host-gateway" in COMPOSE
+assert 'AbortSignal.timeout(65000)' in CHAT_ROUTE
+
+assert WORKFLOW["nodes"]
+assert all(
+    not node["type"].startswith("n8n-nodes-base.google")
+    and node["type"] not in {"n8n-nodes-base.discord", "n8n-nodes-base.gmail"}
+    for node in WORKFLOW["nodes"]
+)
+http_nodes = [node for node in WORKFLOW["nodes"] if node["name"] == "Call Local Knowledge Provider"]
+assert len(http_nodes) == 1
+assert http_nodes[0]["parameters"]["options"]["timeout"] == 60000
+
+assert all(node["type"] != "n8n-nodes-base.discord" for node in ERROR_WORKFLOW["nodes"])
+assert "governance.notifications" in "".join(
+    node.get("parameters", {}).get("query", "") for node in ERROR_WORKFLOW["nodes"]
+)
+assert "company-chat-local-v1" in START
+assert "knowledge-query-v1" not in START
+
+print("local chat contract: PASS")

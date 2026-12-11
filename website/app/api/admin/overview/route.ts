@@ -29,7 +29,15 @@ export async function GET() {
       query(
         `SELECT run_id, execution_id, workflow_id, workflow_name, status,
                 n8n_status, mode, started_at, stopped_at, duration_ms,
-                failed_node, error_message, recorded_at, updated_at
+                COALESCE(failed_node,
+                  CASE WHEN status = 'failed' THEN 'n8n: Detail nicht erfasst' END
+                ) AS failed_node,
+                COALESCE(error_message,
+                  CASE WHEN status = 'failed'
+                    THEN 'n8n meldete einen Fehler; Execution-ID: ' || execution_id::text
+                  END
+                ) AS error_message,
+                error_log, recorded_at, updated_at
            FROM governance.workflow_runs
           ORDER BY COALESCE(started_at, recorded_at) DESC, run_id DESC
           LIMIT ${LIMIT}`,

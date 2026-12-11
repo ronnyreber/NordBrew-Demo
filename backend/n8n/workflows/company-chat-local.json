@@ -30,7 +30,7 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": {"timeout": 10000, "response": {"response": {"neverError": true}}}
+        "options": {"timeout": 60000, "response": {"response": {"neverError": true}}}
       },
       "id": "call-local-provider",
       "name": "Call Local Knowledge Provider",
@@ -39,7 +39,17 @@
       "position": [0, 0]
     },
     {
-      "parameters": {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}},
+      "parameters": {
+        "jsCode": "const raw = $json && typeof $json === 'object' ? $json : {};\nconst body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nconst status = typeof body.status === 'string' ? body.status : (typeof body.answer === 'string' && body.answer.trim() ? 'answered' : 'connector_invalid_response');\nconst answer = typeof body.answer === 'string' ? body.answer : null;\nreturn [{ json: { ...body, ok: typeof body.ok === 'boolean' ? body.ok : Boolean(answer || status === 'denied'), status, answer, source_evidence: body.source_evidence ?? null, error: body.error ?? (status === 'connector_invalid_response' ? 'Der lokale Wissensdienst hat keine verwertbare Antwort geliefert.' : null) } }];"
+      },
+      "id": "normalize-local-chat-response",
+      "name": "Normalize Local Chat Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ $json }}", "options": {}},
       "id": "respond-local-chat",
       "name": "Return Local Chat Answer",
       "type": "n8n-nodes-base.respondToWebhook",
@@ -50,6 +60,7 @@
   "connections": {
     "Local Company Chat Webhook": {"main": [[{"node": "Normalize Local Chat Request", "type": "main", "index": 0}]]},
     "Normalize Local Chat Request": {"main": [[{"node": "Call Local Knowledge Provider", "type": "main", "index": 0}]]},
-    "Call Local Knowledge Provider": {"main": [[{"node": "Return Local Chat Answer", "type": "main", "index": 0}]]}
+    "Call Local Knowledge Provider": {"main": [[{"node": "Normalize Local Chat Response", "type": "main", "index": 0}]]},
+    "Normalize Local Chat Response": {"main": [[{"node": "Return Local Chat Answer", "type": "main", "index": 0}]]}
   }
 }

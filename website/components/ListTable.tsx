@@ -5,9 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pagination } from "./Pagination";
 import { RecordDialog } from "./RecordDialog";
+import { ApprovalInlineActions } from "./ApprovalInlineActions";
 import type { Entity } from "@/lib/entities";
 import { count, day, money, percent, text } from "@/lib/format";
 import { translate, type Locale } from "@/lib/i18n";
+import type { GenericWritePermissions } from "@/lib/access";
 
 export type ColumnKind = "id" | "text" | "number" | "money" | "percent" | "date" | "boolean";
 
@@ -41,6 +43,9 @@ type Props = {
   size: number;
   pages: number;
   locale: Locale;
+  permissions: GenericWritePermissions;
+  rowActions?: "approvals";
+  roleKey?: string;
 };
 
 function cell(value: unknown, kind: ColumnKind | undefined) {
@@ -81,6 +86,9 @@ export function ListTable({
   size,
   pages,
   locale,
+  permissions,
+  rowActions,
+  roleKey,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -125,7 +133,8 @@ export function ListTable({
     params.set("dir", direction);
     params.set("size", String(rows));
     if (target > 1) params.set("page", String(target));
-    router.replace(`${pathname}?${params}`, { scroll: false });
+    const targetUrl = params.toString() ? `${pathname}?${params}` : pathname;
+    router.replace(targetUrl, { scroll: false });
   }
 
   /** Reorders by a column; clicking the active one turns the order around. */
@@ -145,6 +154,13 @@ export function ListTable({
     // go reads search, sort and dir from the props; term is the trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term, search]);
+
+  // Server navigation (back/forward, role switch, or a cleared URL) is the
+  // source of truth. Without this sync the input can retain a stale term even
+  // after the list has been rendered for a different query.
+  useEffect(() => {
+    setTerm(search);
+  }, [search]);
 
   function toggle(id: string) {
     setSelected((current) => {
@@ -205,7 +221,7 @@ export function ListTable({
               onChange={(event) => setTerm(event.target.value)}
             />
           </label>
-          {entity.readOnly ? null : (
+          {permissions.canCreate ? (
             <button
               type="button"
               className="knopf knopf--klein"
@@ -214,27 +230,27 @@ export function ListTable({
             >
               {translate(locale, "list.new")}
             </button>
-          )}
-          {entity.readOnly ? null : (
+          ) : null}
+          {permissions.canEdit || permissions.canDelete ? (
             <>
-              <button
+              {permissions.canEdit ? <button
                 type="button"
                 className="knopf knopf--klein knopf--intern"
                 onClick={() => setDialog("edit")}
                 disabled={busy || selected.size === 0}
               >
                 {translate(locale, "list.edit")}
-              </button>
-              <button
+              </button> : null}
+              {permissions.canDelete ? <button
                 type="button"
                 className="knopf knopf--klein knopf--gefahr"
                 onClick={() => setConfirming(true)}
                 disabled={busy || selected.size === 0}
               >
                 {translate(locale, "list.delete")}
-              </button>
+              </button> : null}
             </>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -251,7 +267,7 @@ export function ListTable({
         <table className="tabelle">
           <thead>
             <tr>
-              {entity.readOnly ? null : (
+              {permissions.canEdit || permissions.canDelete ? (
                 <th className="tabelle__wahl">
                   <input
                     ref={allBox}
@@ -262,7 +278,8 @@ export function ListTable({
                     aria-label={translate(locale, "list.chooseAll")}
                   />
                 </th>
-              )}
+              ) : null}
+              {rowActions === "approvals" ? <th className="tabelle__aktionen">Aktionen</th> : null}
               {columns.map((column) => {
                 const canSort = sortable.includes(column.key);
                 const active = sort === column.key;
@@ -298,7 +315,7 @@ export function ListTable({
               const picked = selected.has(id);
               return (
                 <tr key={id} className={picked ? "tabelle__zeile--gewaehlt" : undefined}>
-                  {entity.readOnly ? null : (
+                  {permissions.canEdit || permissions.canDelete ? (
                     <td className="tabelle__wahl">
                       <input
                         type="checkbox"
@@ -307,7 +324,18 @@ export function ListTable({
                         aria-label={`${id} auswählen`}
                       />
                     </td>
-                  )}
+                  ) : null}
+                  {rowActions === "approvals" ? (
+                    <td className="tabelle__aktionen">
+                      <ApprovalInlineActions
+                        offerId={String(row.offer_id ?? row[entity.key])}
+                        revision={Number(row.revision ?? 1)}
+                        approvalRole={row.approval_role}
+                        roleKey={roleKey ?? ""}
+                        pdfLink={row.pdf_link}
+                      />
+                    </td>
+                  ) : null}
                   {columns.map((column) => (
                     <td key={column.key} className={cellClass(column.kind)}>
                       {linkRows && column.key === entity.key ? (
@@ -338,7 +366,7 @@ export function ListTable({
         locale={locale}
       />
 
-      {!entity.readOnly && dialog === "create" ? (
+      {permissions.canCreate && dialog === "create" ? (
         <RecordDialog
             title={translate(locale, "list.newTitle", { entity: entity.singular })}
           intro={translate(locale, "list.required")}
@@ -354,7 +382,7 @@ export function ListTable({
         />
       ) : null}
 
-      {!entity.readOnly && dialog === "edit" ? (
+      {permissions.canEdit && dialog === "edit" ? (
         <RecordDialog
           title={translate(locale, "list.editTitle", { count: selected.size, entry: selected.size === 1 ? translate(locale, "list.entry") : translate(locale, "list.entries") })}
           intro={translate(locale, "list.onlyFilled")}
@@ -371,7 +399,7 @@ export function ListTable({
         />
       ) : null}
 
-      {!entity.readOnly && confirming ? (
+      {permissions.canDelete && confirming ? (
         <div className="dialog" role="dialog" aria-modal="true" aria-label={translate(locale, "list.deleteConfirm")}>
           <div className="dialog__karte">
             <h2>

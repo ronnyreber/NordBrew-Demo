@@ -13,7 +13,6 @@ const entries = [
   { href: "/contacts", key: "nav.contacts" },
   { href: "/products", key: "nav.products" },
   { href: "/templates", key: "nav.templates" },
-  { href: "/teamchat", key: "nav.teamchat" },
   { href: "/mail", key: "nav.drafts" },
 ];
 

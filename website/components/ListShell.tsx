@@ -3,6 +3,8 @@ import { entities, type EntityKey } from "@/lib/entities";
 import { sortableKeys, type Direction } from "@/lib/crm";
 import type { Locale } from "@/lib/i18n";
 import { translate } from "@/lib/i18n";
+import { currentAccount } from "@/lib/session";
+import { genericWritePermissions } from "@/lib/access";
 
 type Props = {
   entityKey: EntityKey;
@@ -21,6 +23,8 @@ type Props = {
   pages: number;
   /** False while the entity has no detail page yet. */
   linkRows?: boolean;
+  /** Adds domain-specific inline actions to each row. */
+  rowActions?: "approvals";
   locale: Locale;
 };
 
@@ -30,7 +34,7 @@ type Props = {
  * "0 Eintraege"; only an unreachable database replaces the table, because
  * that is a fault and not a result.
  */
-export function ListShell({
+export async function ListShell({
   entityKey,
   title,
   description,
@@ -44,8 +48,12 @@ export function ListShell({
   size,
   pages,
   linkRows = true,
+  rowActions,
   locale,
 }: Props) {
+  const account = await currentAccount().catch(() => null);
+  const permissions = genericWritePermissions(entityKey, account);
+
   return (
     <>
       <header className="seitenkopf">
@@ -75,6 +83,9 @@ export function ListShell({
             size={size}
             pages={pages}
             locale={locale}
+            permissions={permissions}
+            rowActions={rowActions}
+            roleKey={account?.role_key}
           />
         )}
       </section>
