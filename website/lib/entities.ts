@@ -214,8 +214,8 @@ export const entities = {
     plural: "Kontakte",
     create: [
       { name: "contact_id", label: "Kontakt-ID", kind: "text", required: true, hint: "Muster KT-001" },
-      { name: "account_id", label: "Standort", kind: "text", required: true, hint: "Account-ID, z. B. AC-001" },
-      { name: "customer_id", label: "Kundennummer", kind: "text" },
+      { name: "customer_id", label: "Kundennummer", kind: "text", required: true, hint: "z. B. KD-001" },
+      { name: "account_id", label: "Standort", kind: "text", hint: "Account-ID, z. B. AC-001 (für die Verknüpfung)" },
       { name: "first_name", label: "Vorname", kind: "text" },
       { name: "last_name", label: "Nachname", kind: "text", required: true },
       { name: "email", label: "E-Mail", kind: "text" },
