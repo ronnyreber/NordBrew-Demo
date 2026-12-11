@@ -1,0 +1,4 @@
+# Shell-Skripte brauchen LF, sonst scheitert der Shebang in den Linux-
+# Containern (n8n startet nicht). Erzwingt LF in Blob und Arbeitskopie,
+# unabhaengig von core.autocrlf auf Windows.
+*.sh text eol=lf
