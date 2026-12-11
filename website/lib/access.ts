@@ -1,29 +1,55 @@
 import type { Account } from "./session";
 
 /**
- * Read scope for the local demo.
+ * Departments for record visibility. A user sees the records their department
+ * colleagues are responsible for, so a teammate can cover during an absence.
+ * Geschäftsführung and Administration are exempt and see everything.
  *
- * Reads are deliberately broad: every signed-in demo role may read all CRM
- * business data (accounts, contacts, pipeline and its positions, offers and
- * their positions, contracts and their positions, devices, the product
- * catalogue and templates). A colleague has to be able to cover for an absent
- * owner, so visibility does not depend on ownership. A signed-out request
- * sees nothing.
+ *   1. Sales und Einkauf  → sales, teamlead_sales, purchasing
+ *   2. Service und Technik → service_tech, teamlead_customer_service, customer_service
  *
- * Writing stays narrow — see ownerWriteScope and genericWriteScope — and the
- * admin/audit/mailpit surfaces keep their own role checks elsewhere.
+ * The map lists, per department, the roles whose members belong to it. The
+ * same list drives the owner subquery: a record is in the department when its
+ * owner is held by a fixture user with one of these roles.
  */
+export const DEPARTMENTS: Record<string, string[]> = {
+  sales: ["sales", "teamlead_sales", "purchasing"],
+  service: ["service_tech", "teamlead_customer_service", "customer_service"],
+};
+
+/** Roles that see every record regardless of department. */
+const SEE_ALL = new Set(["ceo", "admin_ai_ops"]);
+
+export function departmentOf(roleKey: string | null | undefined): string | null {
+  if (!roleKey) return null;
+  for (const [department, roles] of Object.entries(DEPARTMENTS)) {
+    if (roles.includes(roleKey)) return department;
+  }
+  return null;
+}
+
+export function seesAllRecords(account: Account | null | undefined): boolean {
+  return Boolean(account && SEE_ALL.has(account.role_key));
+}
+
+/** Read scope: department-wide visibility; products are handled separately. */
 export function ownerReadScope(alias: string, account: Account | null | undefined, parameters: unknown[]): string {
-  void alias;
-  void parameters;
-  return account ? "TRUE" : "FALSE";
+  if (!account) return "FALSE";
+  if (seesAllRecords(account)) return "TRUE";
+  const department = departmentOf(account.role_key);
+  if (!department) return "FALSE";
+  parameters.push(DEPARTMENTS[department]);
+  return `${alias}.owner IN (
+    SELECT m.owner_key
+      FROM governance.fixture_user_owner_map m
+      JOIN governance.fixture_users f ON f.fixture_key = m.fixture_key
+     WHERE m.active AND f.role_key = ANY($${parameters.length}))`;
 }
 
 /**
- * Ownership scope for writes. Sales may only touch rows of its mapped CRM
- * owner; the Sales lead and CEO work the wider Sales scope; everyone else is
- * excluded. This used to double as the read scope, which is why writes were
- * accidentally as open as reads were narrow — the two are now separate.
+ * Write ownership scope — deliberately narrower than reads. Department-wide
+ * visibility lets colleagues read each other's records, but Sales still only
+ * writes its own owner's rows; the Sales lead and CEO work the wider scope.
  */
 export function ownerWriteScope(alias: string, account: Account | null | undefined, parameters: unknown[]): string {
   if (!account) return "FALSE";

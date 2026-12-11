@@ -26,7 +26,12 @@ export type ListQuery = {
   page?: number;
   /** Rows per page; must be one of SIZES. */
   size?: number;
+  /** Filter to a single owner (CRM owner_key). Still bounded by the read scope. */
+  owner?: string;
 };
+
+/** One selectable owner for the list filter, with its demo display name. */
+export type OwnerOption = { owner_key: string; display_name: string };
 
 export type ListResult<T> = {
   /** The rows of the current page. */
@@ -317,6 +322,11 @@ async function list<T extends Record<string, unknown>>(
       parameters,
     );
   conditions.push(`(${scope})`);
+  // The owner filter narrows within the read scope; it can never widen it.
+  if (request.owner && spec.sort.owner) {
+    parameters.push(request.owner);
+    conditions.push(`${spec.sort.owner} = $${parameters.length}`);
+  }
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // An unknown key silently falls back, so a hand-written URL cannot reach a
@@ -374,4 +384,34 @@ export function listOffers(request: ListQuery = {}) {
 
 export function listApprovals(request: ListQuery = {}) {
   return list<ApprovalRow>("approvals", request);
+}
+
+/**
+ * The owners the current account may filter a list by: the distinct owners
+ * that fall within its read scope, each with its demo display name. Returns an
+ * empty list for entities without an owner column, so the filter is hidden.
+ */
+export async function listOwners(
+  entity: EntityKey,
+  account: Account | null | undefined,
+): Promise<OwnerOption[]> {
+  const spec = specs[entity];
+  const ownerExpr = spec.sort.owner;
+  if (!ownerExpr) return [];
+  const parameters: unknown[] = [];
+  const scope = ownerReadScope(
+    entity === "contacts" || entity === "accounts" ? "a" : entity === "contracts" ? "c" : "o",
+    account,
+    parameters,
+  );
+  return query<OwnerOption>(
+    `SELECT DISTINCT ${ownerExpr} AS owner_key,
+            COALESCE(f.display_name, ${ownerExpr}) AS display_name
+       FROM ${spec.from}
+       LEFT JOIN governance.fixture_user_owner_map m ON m.owner_key = ${ownerExpr} AND m.active
+       LEFT JOIN governance.fixture_users f ON f.fixture_key = m.fixture_key
+      WHERE ${ownerExpr} IS NOT NULL AND (${scope})
+      ORDER BY display_name`,
+    parameters,
+  );
 }

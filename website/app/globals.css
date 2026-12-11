@@ -1654,13 +1654,14 @@ a:focus-visible {
   min-width: 0;
 }
 
-.konto__eintragrolle {
-  font-size: 14px;
-  font-weight: 600;
+.konto__eintragname {
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.konto__eintragname {
+.konto__eintragrolle {
   font-size: 12px;
+  font-weight: 400;
   color: var(--text-invers-leise);
 }
 
@@ -1673,7 +1674,7 @@ a:focus-visible {
   transform: rotate(-45deg);
 }
 
-.konto__eintrag--aktiv .konto__eintragrolle {
+.konto__eintrag--aktiv .konto__eintragname {
   color: var(--weiss);
 }
 
@@ -2518,6 +2519,100 @@ button.knopf--gesperrt:disabled {
 .suche__feld:focus-visible {
   outline: 2px solid var(--rost-hell);
   outline-offset: 1px;
+}
+
+/* Owner filter ("Zuständig") next to the search field. */
+.filter {
+  position: relative;
+}
+
+.filter__knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 200px;
+  padding: 7px 11px;
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  background: var(--weiss);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.filter__knopf:hover {
+  background: var(--sand);
+}
+
+.filter__knopf--aktiv {
+  border-color: var(--rost);
+  color: var(--rost);
+}
+
+.filter__zeichen {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 60% 45%, 60% 100%, 40% 85%, 40% 45%);
+}
+
+.filter__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter__menue {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 240px;
+  background: var(--weiss);
+  border: 1px solid var(--rahmen);
+  border-radius: var(--radius);
+  padding: 6px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14);
+}
+
+.filter__ueberschrift {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+  padding: 4px 8px;
+}
+
+.filter__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.filter__eintrag {
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.filter__eintrag:hover {
+  background: var(--sand);
+}
+
+.filter__eintrag--aktiv {
+  color: var(--rost);
+  font-weight: 600;
 }
 
 .spalte {
