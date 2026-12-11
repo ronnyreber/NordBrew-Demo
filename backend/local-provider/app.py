@@ -1232,6 +1232,33 @@ def greeting_response(role: str | None) -> dict[str, Any]:
     }
 
 
+def identity_response(body: dict[str, Any], role: str) -> dict[str, Any]:
+    """Answer identity questions from the authenticated demo principal."""
+    principal = body.get("principal") or {}
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "").strip()
+    account = DEMO_USERS.get(fixture_user)
+    role_label = account["role_label"] if account else ROLE_LABELS.get(role, role)
+    display_name = account["display_name"] if account else "Demo-Nutzer"
+    question = question_text(body)
+    if re.search(r"\b(who am i|what(?:'s| is) my role|my role)\b", question, re.I):
+        answer = f"You are {display_name}. Your role is {role_label} ({role})."
+    else:
+        answer = f"Du bist {display_name}. Deine Rolle ist {role_label} ({role})."
+    return {
+        "status": "answered",
+        "answer": answer,
+        "role_key": role,
+        "fixture_user": fixture_user or None,
+        "response_mode": "local_rule",
+        "source_evidence": {
+            "source_id": "local_identity",
+            "display_name": "Lokale Demo-Identität",
+            "version": "fixture-users-2026-12-09",
+            "read_at": now(),
+        },
+    }
+
+
 def llm_context(result: dict[str, Any]) -> str:
     records = result.get("records")
     if not isinstance(records, list):
@@ -1292,6 +1319,8 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
         return {"status": "denied", "answer": "Im öffentlichen Chat sind nur generische Fragen zum Produktkatalog erlaubt.", "source_evidence": {"read_at": now()}}
     if not public and role is None:
         return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
+    if re.search(r"wer\s+bin\s+ich|meine\s+rolle|welche\s+rolle|who\s+am\s+i|what(?:'s|\s+is)\s+my\s+role|\bmy\s+role\b", question, re.I):
+        return identity_response(body, role)
     if re.fullmatch(r"(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend)(?:[!. ]*)", question, re.I):
         return greeting_response(role)
     if not source_ids:
