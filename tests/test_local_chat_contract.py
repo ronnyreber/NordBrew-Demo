@@ -17,6 +17,7 @@ assert "OLLAMA_URL" in PROVIDER
 assert "OLLAMA_MODEL" in PROVIDER
 assert "def call_local_llm" in PROVIDER
 assert "def greeting_response" in PROVIDER
+assert "def identity_response" in PROVIDER
 assert "ROLE_GREETINGS" in PROVIDER
 assert "Teamleitung Sales" in PROVIDER
 assert "Geschäftsführung" in PROVIDER

@@ -69,6 +69,14 @@ def main() -> None:
     answer = app.query({"question": "Welche Maschine passt für 25 bis 60 Personen?", "principal": {"role_key": "sales"}, "source_ids": ["product_catalog"]})
     assert answer["status"] == "answered"
     assert "NB Office 50" in answer["answer"]
+    identity = app.query({
+        "question": "wer bin ich und was ist meine rolle?",
+        "principal": {"fixture_user": "sales-01", "external_user_id": "sales-01", "role_key": "sales"},
+    })
+    assert identity["status"] == "answered"
+    assert "Demo Sales" in identity["answer"]
+    assert "Sales (sales)" in identity["answer"]
+    assert identity["source_evidence"]["source_id"] == "local_identity"
     scoped = app.query({
         "question": "Welche Opportunities sind offen?",
         "principal": {"fixture_user": "sales-01", "role_key": "sales"},
