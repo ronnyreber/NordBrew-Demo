@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Small deterministic local provider for the self-contained NordBrew demo.
+"""Small local knowledge provider for the self-contained NordBrew demo.
 
 It deliberately has no framework dependency. n8n remains the API/workflow
-boundary; this service owns only local demo data, documents and drafts.
+boundary; this service owns local demo data, documents, drafts and the optional
+Ollama response layer. Structured answers remain deterministic when no model is
+available.
 """
 
 from __future__ import annotations
@@ -24,7 +26,9 @@ from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parent
@@ -44,9 +48,23 @@ DB_PORT = int(os.environ.get("POSTGRES_PORT", "5432"))
 DB_NAME = os.environ.get("POSTGRES_DB", "nordbrew")
 DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
 DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "nordbrew_dev_only")
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
+OLLAMA_TIMEOUT_SECONDS = max(5, int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "45")))
 
-ROLES = {"sales", "teamlead_sales", "ceo"}
-ROLE_LABELS = {"sales": "Sales", "teamlead_sales": "Teamleitung Sales", "ceo": "Geschäftsführung"}
+ROLES = {"sales", "teamlead_sales", "ceo", "admin_ai_ops"}
+ROLE_LABELS = {
+    "sales": "Sales",
+    "teamlead_sales": "Teamleitung Sales",
+    "ceo": "Geschäftsführung",
+    "admin_ai_ops": "Administration Workflows und KI",
+}
+ROLE_GREETINGS = {
+    "sales": "Hallo Sales! Ich unterstütze dich bei Produktkatalog, Angeboten und deinen freigegebenen Vorgängen.",
+    "teamlead_sales": "Hallo Teamleitung Sales! Ich unterstütze dich bei Katalog, Team-Pipeline, Freigaben und Eskalationen.",
+    "ceo": "Hallo Geschäftsführung! Ich unterstütze dich bei Pipeline, Freigaben, Verträgen und Management-Überblicken.",
+    "admin_ai_ops": "Hallo Administration! Ich unterstütze dich bei lokalen Wissensquellen, Workflows und technischen Betriebsdaten.",
+}
 DEMO_USERS = {
     "sales-01": {"fixture_key": "sales-01", "display_name": "Demo Sales", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
     "sales-02": {"fixture_key": "sales-02", "display_name": "Demo Sales 02", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
@@ -55,6 +73,13 @@ DEMO_USERS = {
     "sales-05": {"fixture_key": "sales-05", "display_name": "Demo Sales 05", "role_key": "sales", "role_label": "Sales", "department": "Sales"},
     "sales-lead-01": {"fixture_key": "sales-lead-01", "display_name": "Demo Teamleitung Sales", "role_key": "teamlead_sales", "role_label": "Teamleitung Sales", "department": "Sales"},
     "ceo-01": {"fixture_key": "ceo-01", "display_name": "Demo Geschäftsführung", "role_key": "ceo", "role_label": "Geschäftsführung", "department": "Management"},
+}
+DEMO_OWNER_KEYS = {
+    "sales-01": "s.mertens",
+    "sales-02": "k.dohm",
+    "sales-03": "t.ebner",
+    "sales-04": "n.steiner",
+    "sales-05": "r.pawlak",
 }
 SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
 NOTIFICATION_KINDS = {
@@ -178,6 +203,20 @@ def ensure_template_schema(connection: Any) -> None:
     connection.commit()
 
 
+def ensure_contract_template_alignment(connection: Any) -> None:
+    """Align the seeded contract template after the local snapshot exists."""
+    alignment_candidates = (
+        ROOT / "16-contract-template-drive.sql",
+        ROOT.parent / "admin" / "db" / "16-contract-template-drive.sql",
+    )
+    alignment = next((path for path in alignment_candidates if path.is_file()), None)
+    if alignment is None:
+        raise RuntimeError("contract template alignment migration is missing")
+    with connection.cursor() as cursor:
+        cursor.execute(alignment.read_text(encoding="utf-8"))
+    connection.commit()
+
+
 def ensure_department_chat_schema(connection: Any) -> None:
     """Apply the shared department-chat migration to existing volumes."""
     candidates = (
@@ -194,14 +233,57 @@ def ensure_department_chat_schema(connection: Any) -> None:
 
 def default_template_html(kind: str) -> str:
     if kind == "contract":
-        return (
-            "<!-- NordBrew Demo-Vorlage: Vertragsinhalt -->\n"
-            "<h1>{{contract_title}}</h1>\n"
-            "<p>Account: {{company}}</p>\n"
-            "<p>Quelle: Angebot {{offer_id}}, Revision {{offer_revision}}</p>\n"
-            "<p>Vertragsbeginn: {{start_date}}</p>\n"
-            "<p>Konditionen: {{terms}}</p>"
-        )
+        return """<!-- NordBrew Demo-Vorlage: Vertragsinhalt, abgeglichen mit Google Drive -->
+<p>NordBrew Coffee GmbH · Chausseestraße 112 · 10115 Berlin-Mitte · 030 5550 1180 · nordbrewvertrieb@gmail.com</p>
+<p>{{status_hinweis}}</p>
+<p>{{kunde_firma}}</p>
+<p>{{kontakt_anrede}} {{kontakt_vorname}} {{kontakt_nachname}}</p>
+<p>{{kunde_strasse}}</p>
+<p>{{kunde_plz}} {{kunde_ort}}</p>
+<h1>Vertrag {{vertrag_id}}</h1>
+<table><tbody>
+<tr><th>Vertragsnummer</th><td>{{vertrag_id}} (Revision {{revision_id}})</td></tr>
+<tr><th>Vertragsart</th><td>{{vertrag_typ}}</td></tr>
+<tr><th>Datum</th><td>{{erstellt_am}}</td></tr>
+<tr><th>Grundlage</th><td>Angebot {{angebot_id}} vom {{angebot_datum}}</td></tr>
+<tr><th>Kundennummer</th><td>{{customer_id}}</td></tr>
+<tr><th>Ihr Ansprechpartner</th><td>{{owner_name}}, {{owner_email}}, {{owner_telefon}}</td></tr>
+</tbody></table>
+<h2>Vertragsparteien</h2>
+<p>Auftragnehmerin: NordBrew Coffee GmbH, Chausseestraße 112, 10115 Berlin-Mitte, vertreten durch die Geschäftsführung, Amtsgericht Berlin-Charlottenburg HRB 000000 B, USt-IdNr. DE000000000.</p>
+<p>Auftraggeberin: {{kunde_firma}}, {{kunde_strasse}}, {{kunde_plz}} {{kunde_ort}}, {{kunde_land}}, Kundennummer {{customer_id}}.</p>
+<h2>§ 1 Vertragsgegenstand</h2>
+<p>Die Auftragnehmerin liefert und betreibt die nachstehend aufgeführten Leistungen. Grundlage ist das freigegebene Angebot {{angebot_id}} in der Revision {{angebot_revision}}.</p>
+<table><thead><tr><th>Pos.</th><th>Produkt</th><th>Menge</th><th>Einheit</th><th>Art</th><th>Laufzeit</th><th>Einzelpreis netto</th><th>Position netto</th></tr></thead><tbody><tr><td>{{pos_nr}}</td><td>{{pos_produkt}}</td><td>{{pos_menge}}</td><td>{{pos_einheit}}</td><td>{{pos_art}}</td><td>{{pos_laufzeit}}</td><td>{{pos_einzelpreis_netto}}</td><td>{{pos_position_netto}}</td></tr></tbody></table>
+<p>Aufstellungsort der Geräte: {{aufstellungsort}}.</p>
+<h2>§ 2 Preise und Zahlungsbedingungen</h2>
+<p>Einmalige Leistungen netto</p><p>{{einmalig_netto}}</p>
+<p>Rabatt ({{rabatt_prozent}})</p><p>− {{rabatt_betrag}}</p>
+<p>Einmalig netto nach Rabatt</p><p>{{einmalig_netto_rabattiert}}</p>
+<p>zzgl. 19 % Mehrwertsteuer auf {{einmalig_netto_19}}</p><p>{{einmalig_mwst_19}}</p>
+<p>zzgl. 7 % Mehrwertsteuer auf {{einmalig_netto_7}}</p><p>{{einmalig_mwst_7}}</p>
+<p>Einmalig brutto</p><p>{{einmalig_brutto}}</p>
+<p>Monatliche Miete netto</p><p>{{miete_monat_netto}}</p>
+<p>Monatlicher Servicebeitrag netto</p><p>{{service_monat_netto}}</p>
+<p>Monatlich netto</p><p>{{monatlich_netto}}</p>
+<p>zzgl. 19 % Mehrwertsteuer</p><p>{{monatlich_mwst_19}}</p>
+<p>Monatlich brutto</p><p>{{monatlich_brutto}}</p>
+<p>Alle Preise in Euro. Einmalige Leistungen sind innerhalb von {{zahlungsziel_tage}} Tagen nach Rechnungseingang ohne Abzug fällig. Monatliche Beträge werden zum dritten Werktag des Monats im Voraus per SEPA-Lastschrift eingezogen; das Mandat ist Anlage dieses Vertrags. Bohnen und Verbrauchsmaterial werden nach Lieferung gesondert abgerechnet und mit 7 % Mehrwertsteuer ausgewiesen.</p>
+<h2>§ 3 Laufzeit, Verlängerung und Kündigung</h2>
+<p>Der Vertrag beginnt am {{vertragsbeginn}} und hat eine Laufzeit von {{laufzeit_monate}} Monaten; er endet damit am {{vertragsende}}. Die Kündigungsfrist beträgt {{kuendigungsfrist_monate}} Monate zum Laufzeitende. Wird nicht fristgerecht gekündigt, verlängert sich der Vertrag um {{verlaengerung}}. Die Kündigung bedarf der Schriftform oder einer E-Mail an nordbrewvertrieb@gmail.com. Bei Kaufpositionen entfällt eine Laufzeit; die Regelungen dieses Abschnitts gelten dann nur für Miete und Servicebeitrag.</p>
+<h2>§ 4 Lieferung, Aufstellung und Eigentum</h2>
+<p>Lieferung und Aufstellung im Gebiet Berlin und Brandenburg sind enthalten. Der voraussichtliche Liefertermin ist {{liefertermin}}. Die Auftraggeberin stellt einen geeigneten Stellplatz mit Strom- und Wasseranschluss bereit. Gekaufte Geräte gehen mit vollständiger Zahlung in das Eigentum der Auftraggeberin über. Mietgeräte bleiben Eigentum der NordBrew Coffee GmbH und sind nach Vertragsende betriebsbereit zurückzugeben.</p>
+<h2>§ 5 Service und Wartung</h2>
+<p>Das gewählte Servicepaket ist {{service_paket}}. Die Wartung erfolgt {{wartungsintervall}}. Bei Störungsmeldungen beträgt die Reaktionszeit {{reaktionszeit}} an Werktagen. Enthalten sind Anfahrt, Arbeitszeit und Verschleißteile nach Herstellervorgabe; Schäden durch unsachgemäße Nutzung sind nicht enthalten. Störungen werden unter 030 5550 1180 oder per E-Mail an nordbrewvertrieb@gmail.com gemeldet.</p>
+<h2>§ 6 Schlussbestimmungen</h2>
+<p>Es gelten die Allgemeinen Geschäftsbedingungen der NordBrew Coffee GmbH in der bei Vertragsschluss gültigen Fassung. Änderungen und Ergänzungen dieses Vertrags bedürfen der Schriftform. Sollte eine Bestimmung unwirksam sein, bleibt der übrige Vertrag wirksam. Gerichtsstand ist Berlin. Die Verarbeitung personenbezogener Daten erfolgt nach der Datenschutzerklärung der NordBrew Coffee GmbH.</p>
+<p>{{zusatzvereinbarungen}}</p>
+<h2>Unterschriften</h2>
+<p>{{unterschriftsort}}, {{unterschriftsdatum}}</p>
+<p>{{unterschriftsort_kunde}}, {{unterschriftsdatum_kunde}}</p>
+<p>_______________________________</p><p>_______________________________</p>
+<p>{{owner_name}}, {{owner_rolle}}</p><p>NordBrew Coffee GmbH</p>
+<p>{{kontakt_vorname}} {{kontakt_nachname}}</p><p>{{kunde_firma}}</p>"""
     return (
         "<!-- NordBrew Demo-Vorlage: Angebotsinhalt -->\n"
         "<h1>{{offer_title}}</h1>\n"
@@ -429,6 +511,32 @@ def fixture_owns_owner(cursor: Any, fixture_user: str, owner: Any) -> bool:
         (owner_key, fixture_user),
     )
     return bool(cursor.fetchone())
+
+
+def owner_key_for_fixture(fixture_user: str | None) -> str | None:
+    """Resolve the CRM owner alias for a local demo login once per query."""
+    if not fixture_user:
+        return None
+    try:
+        connection = connect_normalized_database()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """SELECT owner_key
+                         FROM governance.fixture_user_owner_map
+                        WHERE fixture_key = %s AND active
+                        ORDER BY owner_key
+                        LIMIT 1""",
+                    (fixture_user,),
+                )
+                row = cursor.fetchone()
+                return str(row[0]) if row else DEMO_OWNER_KEYS.get(fixture_user)
+        finally:
+            connection.close()
+    except Exception:
+        # Knowledge lookup remains usable for catalog questions even if the
+        # optional owner mapping table is unavailable during startup.
+        return DEMO_OWNER_KEYS.get(fixture_user)
 
 
 def _recipient_union(target: dict[str, dict[str, str]], rows: list[Any]) -> None:
@@ -1105,8 +1213,75 @@ def answer_catalog(question: str) -> tuple[str, list[dict[str, Any]]]:
     return f"Im Produktkatalog{label} gefunden:\n" + "\n".join(lines), rows
 
 
-def query(body: dict[str, Any]) -> dict[str, Any]:
-    question = str(body.get("question") or body.get("query", {}).get("text") or body.get("request", {}).get("text") or "").strip()
+def question_text(body: dict[str, Any]) -> str:
+    return str(body.get("question") or body.get("query", {}).get("text") or body.get("request", {}).get("text") or "").strip()
+
+
+def greeting_response(role: str | None) -> dict[str, Any]:
+    return {
+        "status": "answered",
+        "answer": ROLE_GREETINGS.get(role, "Hallo! Ich kann dir Fragen zum Produktkatalog und zu den für deine Rolle freigegebenen Demo-Daten beantworten."),
+        "role_key": role or "public",
+        "response_mode": "local_rule",
+        "source_evidence": {
+            "source_id": "local_knowledge",
+            "display_name": "Lokale NordBrew-Wissensbasis",
+            "version": "snapshot-2026-12-09",
+            "read_at": now(),
+        },
+    }
+
+
+def llm_context(result: dict[str, Any]) -> str:
+    records = result.get("records")
+    if not isinstance(records, list):
+        records = []
+    # Keep prompts bounded and send only server-side, role-filtered records.
+    context = json.dumps(records[:40], ensure_ascii=False, separators=(",", ":"))
+    return context[:12000]
+
+
+def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
+    if not OLLAMA_URL or not OLLAMA_MODEL:
+        return None
+    system = (
+        "Du bist der lokale Wissensassistent von NordBrew. "
+        "Antworte in der Sprache der Frage. Nutze ausschließlich den bereitgestellten Kontext; "
+        "erfinde keine Preise, Verfügbarkeiten, Rollen, Kunden oder Dokumente. "
+        "Wenn der Kontext nicht reicht, sage das klar. Formuliere kurz und verständlich."
+    )
+    prompt = (
+        f"Frage:\n{question}\n\n"
+        f"Rollen-gefilterter Kontext aus der lokalen Wissensbasis:\n{llm_context(result)}\n\n"
+        "Quellenhinweis: " + json.dumps(result.get("source_evidence") or {}, ensure_ascii=False)
+    )
+    payload = json.dumps({
+        "model": OLLAMA_MODEL,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt},
+        ],
+        "options": {"temperature": 0.1},
+    }).encode("utf-8")
+    request = Request(
+        f"{OLLAMA_URL}/api/chat",
+        data=payload,
+        headers={"content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=OLLAMA_TIMEOUT_SECONDS) as response:
+            parsed = json.loads(response.read().decode("utf-8"))
+        answer = parsed.get("message", {}).get("content") if isinstance(parsed, dict) else None
+        return str(answer).strip() if answer and str(answer).strip() else None
+    except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
+        print(f"local-provider: Ollama fallback active: {error}", flush=True)
+        return None
+
+
+def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
+    question = question_text(body)
     requested_sources = body.get("source_ids") or body.get("query", {}).get("source_ids")
     source_ids = requested_sources or []
     role = principal_role(body)
@@ -1117,9 +1292,14 @@ def query(body: dict[str, Any]) -> dict[str, Any]:
         return {"status": "denied", "answer": "Im öffentlichen Chat sind nur generische Fragen zum Produktkatalog erlaubt.", "source_evidence": {"read_at": now()}}
     if not public and role is None:
         return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
+    if re.fullmatch(r"(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend)(?:[!. ]*)", question, re.I):
+        return greeting_response(role)
     if not source_ids:
-        source_ids = ["customer_database_sales"] if re.search(r"opportunit|pipeline|offen|angebot|vertr|pdf", question, re.I) else ["product_catalog"]
-    if source_ids == ["product_catalog"] or "produkt" in question.lower() or "katalog" in question.lower():
+        if re.search(r"opportunit|pipeline|offen|angebot|vertr|pdf", question, re.I):
+            source_ids = ["customer_database_sales"]
+        elif re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
+            source_ids = ["product_catalog"]
+    if source_ids == ["product_catalog"] or re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
         answer, rows = answer_catalog(question)
         return {"status": "answered", "answer": answer, "records": rows, "role_key": role or "public",
                 "source_evidence": {"source_id": "product_catalog", "display_name": "Lokaler Produktkatalog",
@@ -1141,11 +1321,36 @@ def query(body: dict[str, Any]) -> dict[str, Any]:
         kind, source_id, label = "purchasing", "purchasing", "Einkaufsdatensatz/-daten"
     if kind:
         all_rows = records.get(kind, [])
-        visible = all_rows if role in {"teamlead_sales", "ceo"} else [r for r in all_rows if not r.get("owner") or r.get("owner") == "sales-01"]
+        principal = body.get("principal") or {}
+        fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "").strip()
+        owner_key = owner_key_for_fixture(fixture_user) if role == "sales" else None
+        visible = all_rows if role in {"teamlead_sales", "ceo"} else [
+            row for row in all_rows
+            if not row.get("owner")
+            or str(row.get("owner")) == fixture_user
+            or (owner_key and str(row.get("owner")) == owner_key)
+        ]
         return {"status": "answered", "answer": f"{len(visible)} {label} sind im lokalen Snapshot für deine Rolle sichtbar.", "records": visible,
-                "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "read_at": now()}}
+                "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "version": "snapshot-2026-12-09", "read_at": now()}}
     return {"status": "answered", "answer": "Die lokale Wissensquelle kennt dazu im Demo-Snapshot noch keinen strukturierten Datensatz.",
             "role_key": role, "source_evidence": {"source_id": "local_snapshot", "display_name": "Lokaler NordBrew Snapshot", "read_at": now()}}
+
+
+def query(body: dict[str, Any]) -> dict[str, Any]:
+    result = deterministic_query(body)
+    if result.get("status") != "answered":
+        return result
+    question = question_text(body)
+    # Simple catalog lookups stay deterministic so prices and ranges remain exact.
+    simple_lookup = bool(re.search(r"(?:für|fuer|mit)\s+[0-9]+|(?:produkt|katalog)\s+(?:liste|ausgabe|preise)", question, re.I))
+    if simple_lookup or result.get("response_mode") == "local_rule":
+        result.setdefault("response_mode", "deterministic_fallback")
+        return result
+    answer = call_local_llm(question, result)
+    if answer:
+        return {**result, "answer": answer, "response_mode": "local_llm", "llm_model": OLLAMA_MODEL}
+    result["response_mode"] = "deterministic_fallback"
+    return result
 
 
 def write_docx(path: Path, title: str, text: str) -> None:
@@ -2941,7 +3146,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         query = parse_qs(urlsplit(self.path).query)
         if path == "/health":
-            self.send_json(200, {"ok": True, "service": "local-provider", "mode": "deterministic"})
+            self.send_json(200, {
+                "ok": True,
+                "service": "local-provider",
+                "mode": "local_llm" if OLLAMA_URL and OLLAMA_MODEL else "deterministic_fallback",
+                "llm_model": OLLAMA_MODEL or None,
+            })
         elif path == "/v1/catalog":
             self.send_json(200, {"ok": True, "records": catalog_rows(), "updated_at": now()})
         elif path == "/v1/demo/users":
@@ -3102,6 +3312,7 @@ if __name__ == "__main__":
                         cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (kind, row.get(key_name), json.dumps(row)))
                 seed_normalized(connection, catalog, records)
                 ensure_template_seed(connection, records)
+                ensure_contract_template_alignment(connection)
             connection.commit()
         print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
     except Exception as error:

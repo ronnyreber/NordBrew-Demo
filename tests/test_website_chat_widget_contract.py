@@ -21,6 +21,9 @@ assert 'status === "denied"' in WIDGET
 assert 'translate(locale, "chat.denied")' in WIDGET
 assert 'translate(locale, "chat.unreachable")' in WIDGET
 assert 'translate(locale, "chat.clear")' in WIDGET
+assert "onKeyDown={submitOnShortcut}" in WIDGET
+assert "requestSubmit" in WIDGET
+assert 'translate(locale, "chat.shortcut")' in WIDGET
 assert "ChatWidget" in PREVIEW
 assert "chat-widget-preview" in PREVIEW
 assert "ChatWidget" in CRM_LAYOUT

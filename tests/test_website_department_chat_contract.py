@@ -31,6 +31,8 @@ assert "governance.department_chat_messages" in API
 assert "source_kind" in COMPONENT
 assert "setInterval" in COMPONENT
 assert "DepartmentChat" in PAGE
-assert 'href: "/teamchat"' in NAV
+# The shared department chat remains implemented for the later phase, but is
+# intentionally hidden from the current CRM navigation.
+assert 'href: "/teamchat"' not in NAV
 
 print("website department chat contract: PASS")

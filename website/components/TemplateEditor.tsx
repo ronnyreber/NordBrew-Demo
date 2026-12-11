@@ -12,6 +12,23 @@ function safePreview(html: string): string {
     .replace(/javascript\s*:/gi, "");
 }
 
+function formatUpdatedAt(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Europe/Berlin",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.day}.${values.month}.${values.year}, ${values.hour}:${values.minute}:${values.second}`;
+}
+
 export function TemplateEditor({ templates: initial, roleKey }: Props) {
   const [templates, setTemplates] = useState(initial);
   const [selectedId, setSelectedId] = useState(initial[0]?.template_id ?? "");
@@ -70,7 +87,7 @@ export function TemplateEditor({ templates: initial, roleKey }: Props) {
       <aside className="template-editor__liste">
         <h2>Vorlagen</h2>
         {templates.map((template) => (
-          <button key={template.template_id} type="button" className={template.template_id === selected.template_id ? "template-editor__vorlage template-editor__vorlage--aktiv" : "template-editor__vorlage"} onClick={() => choose(template.template_id)}>
+          <button key={template.template_id} type="button" aria-pressed={template.template_id === selected.template_id} className={template.template_id === selected.template_id ? "template-editor__vorlage template-editor__vorlage--aktiv" : "template-editor__vorlage"} onClick={() => choose(template.template_id)}>
             <strong>{template.name}</strong>
             <span>{template.kind === "offer" ? "Angebot" : "Vertrag"} · v{template.version}</span>
           </button>
@@ -80,17 +97,44 @@ export function TemplateEditor({ templates: initial, roleKey }: Props) {
         <div className="template-editor__kopf">
           <div>
             <h2>{selected.name}</h2>
-            <p>Aktive Version {selected.version} · zuletzt geändert {new Date(selected.updated_at).toLocaleString("de-DE")}</p>
+            <p>Aktive Version {selected.version} · zuletzt geändert {formatUpdatedAt(selected.updated_at)}</p>
           </div>
           <span className="badge">{canWrite ? "Bearbeitung erlaubt" : "Nur Lesen"}</span>
         </div>
         <div className="template-editor__spalten">
           <div className="template-editor__vorschau">
-            <h3>Vorschau</h3>
-            <article dangerouslySetInnerHTML={{ __html: safePreview(draft) }} />
+            <div className="template-editor__section-heading">
+              <div>
+                <h3>Vorschau</h3>
+                <p>So wird die Vorlage im generierten Dokument aufgebaut.</p>
+              </div>
+              <span className="template-editor__format">{selected.kind === "offer" ? "ANGEBOT" : "VERTRAG"}</span>
+            </div>
+            <div className="template-preview">
+              <div className="template-preview__brand">
+                <strong>NORDBREW</strong>
+                <span>Demo-Dokument</span>
+              </div>
+              <div className="template-preview__meta">
+                <span>{selected.name}</span>
+                <span>Version {selected.version}</span>
+              </div>
+              <article
+                className={`template-preview__paper template-preview__paper--${selected.kind}`}
+                dangerouslySetInnerHTML={{ __html: safePreview(draft) }}
+              />
+              <p className="template-preview__note">Platzhalter werden beim Erzeugen des Angebots oder Vertrags befüllt.</p>
+            </div>
           </div>
           <div className="template-editor__code">
-            <label htmlFor="template-html"><h3>HTML-Inhalt</h3></label>
+            <div className="template-editor__section-heading">
+              <div>
+                <h3>HTML-Inhalt</h3>
+                <p>Versionierter Inhalt für die lokale Demo.</p>
+              </div>
+              <span className="template-editor__format">{canWrite ? "BEARBEITBAR" : "NUR LESEN"}</span>
+            </div>
+            <label className="visually-hidden" htmlFor="template-html">HTML-Inhalt</label>
             <textarea id="template-html" value={draft} onChange={(event) => setDraft(event.target.value)} readOnly={!canWrite} spellCheck={false} />
             {canWrite ? (
               <>

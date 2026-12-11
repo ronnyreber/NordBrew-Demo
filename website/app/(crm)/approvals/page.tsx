@@ -65,6 +65,7 @@ export default async function ApprovalsPage({ searchParams }: Props) {
       pages={seiten}
       locale={locale}
       linkRows
+      rowActions="approvals"
     />
   );
 }

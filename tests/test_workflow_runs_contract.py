@@ -16,7 +16,7 @@ env_example = (ROOT / ".env.example").read_text()
 assert "governance.workflow_runs" in migration
 assert "workflow_failures" in migration
 error_names = {node["name"] for node in error_workflow["nodes"]}
-assert {"Fehler empfangen", "Lauf protokollieren", "Dauerfehler prüfen", "Fehler nach ci melden"} <= error_names
+assert {"Fehler empfangen", "Lauf protokollieren", "Dauerfehler prüfen", "Lokale Fehlerbenachrichtigung"} <= error_names
 assert "failure_count" in json.dumps(error_workflow)
 assert "ESKALATION: " in json.dumps(error_workflow)
 assert "Dauerfehler erkannt" in json.dumps(error_workflow)

@@ -1,4 +1,4 @@
-import { ownerReadScope } from "./access";
+import { genericWritePermissions, ownerReadScope } from "./access";
 import { query } from "./db";
 import type { Account } from "./session";
 
@@ -104,6 +104,7 @@ export async function accountRecord(id: string, account: Account | null): Promis
   return {
     id,
     entityKey: "accounts",
+    editable: genericWritePermissions("accounts", account).canEdit,
     values: row,
     heading: String(row.company),
     subheading: `Standort ${id} · Kunde ${row.customer_id}`,
@@ -222,6 +223,7 @@ export async function opportunityRecord(id: string, account: Account | null): Pr
   return {
     id,
     entityKey: "pipeline",
+    editable: genericWritePermissions("pipeline", account).canEdit,
     values: row,
     heading: String(row.title),
     subheading: `Vorgang ${id}${row.company ? ` · ${row.company}` : ""}`,
@@ -362,15 +364,18 @@ export async function contactRecord(id: string, account: Account | null): Promis
   };
 }
 
-export async function offerRecord(id: string, account: Account | null): Promise<Record_ | null> {
+export async function offerRecord(id: string, account: Account | null, requestedRevision?: number): Promise<Record_ | null> {
   const parameters: unknown[] = [id];
   const scope = ownerReadScope("o", account, parameters);
+  const revisionFilter = Number.isInteger(requestedRevision) && Number(requestedRevision) > 0
+    ? ` AND o.revision = $${parameters.push(Number(requestedRevision))}`
+    : "";
   const row = await one<Fields>(
     `SELECT o.*, a.company, c.first_name, c.last_name, c.email
        FROM crm.offers o
        LEFT JOIN crm.accounts a ON a.account_id = o.account_id
        LEFT JOIN crm.contacts c ON c.contact_id = o.contact_id
-      WHERE o.offer_id = $1 AND ${scope}
+      WHERE o.offer_id = $1 AND ${scope}${revisionFilter}
       ORDER BY o.revision DESC
       LIMIT 1`,
     parameters,

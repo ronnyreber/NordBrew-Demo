@@ -3,6 +3,7 @@ import { OfferActions } from "@/components/OfferActions";
 import { RecordView } from "@/components/RecordView";
 import { currentAccount } from "@/lib/session";
 import { offerRecord } from "@/lib/record";
+import { approvalRoleKey } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ export default async function OfferDetailPage({ params }: Props) {
           approvalStatus={String(record.values.approval_status ?? "")}
           status={String(record.values.status ?? "")}
           roleKey={account.role_key}
+          approvalRole={approvalRoleKey(record.values.approval_role)}
+          record={record}
         />
       }
     />
