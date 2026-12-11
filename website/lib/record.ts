@@ -32,8 +32,10 @@ export type Record_ = {
   values: Fields;
   heading: string;
   subheading: string;
-  fields: { label: string; value: unknown; kind?: string }[];
+  fields: { label: string; value: unknown; kind?: string; href?: string }[];
   related: Related[];
+  /** Read-only audit footer: created, last updated, and by whom. */
+  audit?: { created_at?: unknown; updated_at?: unknown; updated_by?: unknown };
 };
 
 export type OpportunityProduct = {
@@ -107,12 +109,17 @@ export async function accountRecord(id: string, account: Account | null): Promis
     values: row,
     heading: String(row.company),
     subheading: `Standort ${id} · Kunde ${row.customer_id}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
       { label: "Firma", value: row.company },
       { label: "Kundennummer", value: row.customer_id },
       {
         label: "Hauptstandort",
         value: row.parent_account_id === id ? "dieser Standort" : row.parent_account_id,
+        href:
+          row.parent_account_id && row.parent_account_id !== id
+            ? `/accounts/${encodeURIComponent(String(row.parent_account_id))}`
+            : undefined,
       },
       { label: "Status", value: row.status },
       { label: "Zuständig", value: row.owner },
@@ -225,10 +232,11 @@ export async function opportunityRecord(id: string, account: Account | null): Pr
     values: row,
     heading: String(row.title),
     subheading: `Vorgang ${id}${row.company ? ` · ${row.company}` : ""}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
       { label: "Titel", value: row.title },
-      { label: "Firma", value: row.company },
-      { label: "Standort", value: row.account_id },
+      { label: "Firma", value: row.company, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
+      { label: "Standort", value: row.account_id, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
       { label: "Phase", value: row.phase },
       { label: "Status", value: row.status },
       { label: "Zuständig", value: row.owner },
@@ -316,10 +324,11 @@ export async function contactRecord(id: string, account: Account | null): Promis
     values: row,
     heading: `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || id,
     subheading: `${row.role_title || "Kontakt"} · ${row.company || row.account_id || "ohne Account"}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
       { label: "Kontakt-ID", value: row.contact_id },
-      { label: "Account", value: row.company },
-      { label: "Standort", value: row.account_id },
+      { label: "Account", value: row.company, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
+      { label: "Standort", value: row.account_id, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
       { label: "Kundennummer", value: row.customer_id },
       { label: "Vorname", value: row.first_name },
       { label: "Nachname", value: row.last_name },
@@ -407,12 +416,13 @@ export async function offerRecord(id: string, account: Account | null): Promise<
     values: row,
     heading: `${id} · Revision ${revision}`,
     subheading: `${row.company || "Unbekannter Account"} · ${row.status || "Entwurf"}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
       { label: "Angebot", value: row.offer_id },
       { label: "Revision", value: row.revision, kind: "number" },
-      { label: "Account", value: row.company },
-      { label: "Vorgang", value: row.opportunity_id },
-      { label: "Kontakt", value: [row.first_name, row.last_name].filter(Boolean).join(" ") || row.contact_id },
+      { label: "Account", value: row.company, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
+      { label: "Vorgang", value: row.opportunity_id, href: row.opportunity_id ? `/pipeline/${encodeURIComponent(String(row.opportunity_id))}` : undefined },
+      { label: "Kontakt", value: [row.first_name, row.last_name].filter(Boolean).join(" ") || row.contact_id, href: row.contact_id ? `/contacts/${encodeURIComponent(String(row.contact_id))}` : undefined },
       { label: "Kontakt-E-Mail", value: row.email },
       { label: "Status", value: row.status },
       { label: "Freigabe", value: row.approval_status },
@@ -497,10 +507,11 @@ export async function contractRecord(id: string, account: Account | null): Promi
     values: row,
     heading: `Vertrag ${id}`,
     subheading: row.company ? String(row.company) : `Kunde ${row.customer_id}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
-      { label: "Firma", value: row.company },
+      { label: "Firma", value: row.company, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
       { label: "Kundennummer", value: row.customer_id },
-      { label: "Standort", value: row.account_id },
+      { label: "Standort", value: row.account_id, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
       { label: "Art", value: row.contract_type },
       { label: "Status", value: row.status },
       { label: "Zuständig", value: row.owner },
@@ -594,6 +605,7 @@ export async function productRecord(id: string): Promise<Record_ | null> {
     values: row,
     heading: String(row.name),
     subheading: `${row.category} · ${id}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
       { label: "Bezeichnung", value: row.name },
       { label: "Kategorie", value: row.category },

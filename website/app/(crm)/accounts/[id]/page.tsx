@@ -15,5 +15,5 @@ export default async function AccountDetailPage({ params }: Props) {
   const record = await accountRecord(decodeURIComponent(id), account);
   if (!record) notFound();
 
-  return <RecordView record={record} backHref="/accounts" backLabel="Accounts" />;
+  return <RecordView record={record} backHref="/accounts" backLabel="Accounts" roleKey={account?.role_key} />;
 }

@@ -1655,6 +1655,54 @@ a:focus-visible {
   font-size: 15px;
 }
 
+/* Detailseiten: Inhalt links (2fr), Aktionen rechts (1fr). Die Aktionsspalte
+   bleibt beim Scrollen sichtbar. Unter 1080px fällt alles in eine Spalte und
+   die Aktionen rutschen nach oben, damit sie auf schmalen Schirmen zuerst
+   erreichbar sind. */
+.detailraster {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.detailraster__inhalt {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.detailraster__aktionen {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  position: sticky;
+  top: 18px;
+}
+
+.tafel--datensatz {
+  color: var(--text-leise);
+}
+
+/* Eine Aktion, die der aktuellen Rolle fehlt, bleibt sichtbar, aber gesperrt
+   und ausgegraut — sperren statt ausblenden. */
+.knopf--gesperrt,
+button.knopf--gesperrt:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1080px) {
+  .detailraster {
+    grid-template-columns: 1fr;
+  }
+
+  .detailraster__aktionen {
+    position: static;
+    order: -1;
+  }
+}
+
 .tabelle {
   width: 100%;
   border-collapse: collapse;

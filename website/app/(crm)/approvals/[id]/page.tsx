@@ -26,6 +26,7 @@ export default async function ApprovalDetailPage({ params }: Props) {
           approvalStatus={String(record.values.approval_status ?? "")}
           status={String(record.values.status ?? "")}
           roleKey={account.role_key}
+          approvalRole={record.values.approval_role ? String(record.values.approval_role) : null}
         />
       }
     />

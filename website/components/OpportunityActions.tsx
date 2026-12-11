@@ -3,12 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { OpportunityProduct } from "@/lib/record";
+import type { Permission } from "@/lib/permissions";
 
-type Props = { opportunityId: string; products: OpportunityProduct[]; positions: Record<string, unknown>[] };
+type Props = {
+  opportunityId: string;
+  products: OpportunityProduct[];
+  positions: Record<string, unknown>[];
+  permission?: Permission;
+};
 type Operation = "add_position" | "remove_position" | "create_offer";
 
-export function OpportunityActions({ opportunityId, products, positions }: Props) {
+export function OpportunityActions({ opportunityId, products, positions, permission }: Props) {
   const router = useRouter();
+  const locked = permission ? !permission.allowed : false;
+  const lockClass = locked ? " knopf--gesperrt" : "";
   const [productId, setProductId] = useState(products[0]?.product_id ?? "");
   const [pricingType, setPricingType] = useState("purchase");
   const [quantity, setQuantity] = useState("1");
@@ -66,16 +74,17 @@ export function OpportunityActions({ opportunityId, products, positions }: Props
           <input value={rentalMonths} onChange={(event) => setRentalMonths(event.target.value)} inputMode="numeric" disabled={busy} />
         </label> : null}
         <div className="satzaktionen__zeile">
-          <button type="button" className="knopf knopf--klein" disabled={busy || !productId} onClick={() => void submit("add_position", { product_id: productId, pricing_type: pricingType, quantity, rental_months: rentalMonths || undefined })}>Position hinzufügen</button>
-          <button type="button" className="knopf knopf--klein knopf--intern" disabled={busy} onClick={() => void submit("create_offer")}>Angebot erstellen</button>
+          <button type="button" className={`knopf knopf--klein${lockClass}`} title={locked ? permission?.reason : undefined} disabled={busy || locked || !productId} onClick={() => void submit("add_position", { product_id: productId, pricing_type: pricingType, quantity, rental_months: rentalMonths || undefined })}>Position hinzufügen</button>
+          <button type="button" className={`knopf knopf--klein knopf--intern${lockClass}`} title={locked ? permission?.reason : undefined} disabled={busy || locked} onClick={() => void submit("create_offer")}>Angebot erstellen</button>
         </div>
       </div>
       {positions.length > 0 ? <div className="satzaktionen__positionen">
         {positions.map((position) => <div className="satzaktionen__positionszeile" key={String(position.position_id)}>
           <span>{String(position.source_product_name ?? position.product_id)} · {String(position.quantity)} {String(position.unit ?? "")}</span>
-          <button type="button" className="knopf knopf--klein knopf--gefahr" disabled={busy} onClick={() => void submit("remove_position", { position_id: position.position_id })}>Entfernen</button>
+          <button type="button" className={`knopf knopf--klein knopf--gefahr${lockClass}`} title={locked ? permission?.reason : undefined} disabled={busy || locked} onClick={() => void submit("remove_position", { position_id: position.position_id })}>Entfernen</button>
         </div>)}
       </div> : null}
+      {locked ? <p className="satzaktionen__hinweis">🔒 {permission?.reason}</p> : null}
       <p className="satzaktionen__hinweis">Der Nettowert wird nach jeder Positionsänderung systemisch aus den Positionen berechnet.</p>
       {message ? <p className={message.ok ? "meldung meldung--ok" : "meldung meldung--fehler"}>{message.text}</p> : null}
     </div>

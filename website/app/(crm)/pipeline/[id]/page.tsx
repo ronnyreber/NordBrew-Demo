@@ -3,6 +3,7 @@ import { OpportunityActions } from "@/components/OpportunityActions";
 import { RecordView } from "@/components/RecordView";
 import { activeOpportunityProducts, opportunityRecord } from "@/lib/record";
 import { currentAccount } from "@/lib/session";
+import { canActOnSalesDoc } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +17,10 @@ export default async function OpportunityDetailPage({ params }: Props) {
   const record = await opportunityRecord(decodeURIComponent(id), account);
   if (!record) notFound();
   if (!account) return null;
-  const canAct = account.role_key === "sales" || account.role_key === "teamlead_sales" || account.role_key === "ceo";
-  const products = canAct ? await activeOpportunityProducts() : [];
+  // Disable, don't hide: every signed-in role sees the action panel; roles
+  // without write rights get it locked with a reason.
+  const permission = canActOnSalesDoc(account.role_key);
+  const products = await activeOpportunityProducts();
 
   const positions = record.related.find((block) => block.title === "Positionen")?.rows ?? [];
 
@@ -25,6 +28,6 @@ export default async function OpportunityDetailPage({ params }: Props) {
     record={record}
     backHref="/pipeline"
     backLabel="Pipeline"
-    actions={canAct ? <OpportunityActions opportunityId={record.id} products={products} positions={positions} /> : null}
+    actions={<OpportunityActions opportunityId={record.id} products={products} positions={positions} permission={permission} />}
   />;
 }

@@ -61,6 +61,7 @@ type ListSpec = {
 
 export type AccountRow = {
   account_id: string;
+  parent_account_id: string | null;
   customer_id: string;
   company: string;
   city: string | null;
@@ -71,6 +72,7 @@ export type AccountRow = {
 
 export type OpportunityRow = {
   opportunity_id: string;
+  account_id: string | null;
   title: string;
   company: string | null;
   phase: string;
@@ -83,6 +85,7 @@ export type OpportunityRow = {
 
 export type ContractRow = {
   contract_id: string;
+  account_id: string | null;
   company: string | null;
   contract_type: string | null;
   status: string;
@@ -120,6 +123,7 @@ export type ContactRow = {
 export type OfferRow = {
   offer_id: string;
   revision: number;
+  account_id: string | null;
   opportunity_id: string | null;
   company: string | null;
   title: string | null;
@@ -147,7 +151,7 @@ const LATEST_OFFERS =
 
 const specs: Record<EntityKey, ListSpec> = {
   accounts: {
-    select: "a.account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
+    select: "a.account_id, a.parent_account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
     from: "crm.accounts a",
     sort: {
       account_id: "a.account_id",
@@ -165,7 +169,7 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   pipeline: {
     select:
-      "o.opportunity_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner",
+      "o.opportunity_id, o.account_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner",
     from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id",
     sort: {
       opportunity_id: "o.opportunity_id",
@@ -184,7 +188,7 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   contracts: {
     select:
-      "c.contract_id, a.company, c.contract_type, c.status, c.start_date, c.end_date, c.one_time_net, c.monthly_net, c.owner",
+      "c.contract_id, c.account_id, a.company, c.contract_type, c.status, c.start_date, c.end_date, c.one_time_net, c.monthly_net, c.owner",
     from: "crm.contracts c LEFT JOIN crm.accounts a ON a.account_id = c.account_id",
     sort: {
       contract_id: "c.contract_id",
@@ -243,7 +247,7 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   offers: {
     select:
-      "o.offer_id, o.revision, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link",
+      "o.offer_id, o.revision, o.account_id, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link",
     from: LATEST_OFFERS,
     sort: {
       offer_id: "o.offer_id",
@@ -262,7 +266,7 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   approvals: {
     select:
-      "o.offer_id, o.revision, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link, o.approval_role, o.approval_note",
+      "o.offer_id, o.revision, o.account_id, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link, o.approval_role, o.approval_note",
     from: LATEST_OFFERS,
     sort: {
       offer_id: "o.offer_id",
