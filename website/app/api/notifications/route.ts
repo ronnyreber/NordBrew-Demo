@@ -27,11 +27,22 @@ const entityPaths: Record<NotificationRow["entity"], string> = {
   contracts: "/contracts",
 };
 
+// Notifications that ask the recipient to grant an approval must lead to the
+// approval detail page, where they can decide. Every other offer notification
+// (granted, rejected, revised, escalated — the recipient is only informed)
+// leads to the offer itself.
+const DECISION_KINDS = new Set(["approval_requested"]);
+
+function hrefFor(row: NotificationRow): string {
+  const id = encodeURIComponent(row.entity_id);
+  if (row.entity === "offers" && DECISION_KINDS.has(row.kind)) {
+    return `/approvals/${id}`;
+  }
+  return `${entityPaths[row.entity]}/${id}`;
+}
+
 function withHref(row: NotificationRow) {
-  return {
-    ...row,
-    href: `${entityPaths[row.entity]}/${encodeURIComponent(row.entity_id)}`,
-  };
+  return { ...row, href: hrefFor(row) };
 }
 
 /** Returns only notifications belonging to the server-resolved fixture user. */

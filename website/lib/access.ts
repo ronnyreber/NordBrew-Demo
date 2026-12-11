@@ -36,12 +36,20 @@ export function ownerWriteScope(alias: string, account: Account | null | undefin
    ORDER BY owner_key LIMIT 1)`;
 }
 
-const GENERIC_WRITE_ENTITIES = new Set(["accounts", "pipeline"]);
+/** Accounts and Pipeline follow the Sales ownership chain. */
+const SALES_WRITE_ENTITIES = new Set(["accounts", "pipeline"]);
+/** The contact book and product catalogue are curated centrally. */
+const CATALOG_WRITE_ENTITIES = new Set(["contacts", "products"]);
+const CATALOG_WRITERS = new Set(["ceo", "admin_ai_ops"]);
+
+export function isWritableEntity(entity: string): boolean {
+  return SALES_WRITE_ENTITIES.has(entity) || CATALOG_WRITE_ENTITIES.has(entity);
+}
 
 /**
- * Generic CRM writes are deliberately narrower than reads. Business writes
- * are only valid for Accounts and Pipeline; Sales is restricted to its mapped
- * owner rows, while the Sales lead and CEO may work the wider Sales scope.
+ * Generic CRM writes are deliberately narrower than reads. Accounts and
+ * Pipeline follow the Sales chain (Sales only on its own rows); Contacts and
+ * the product catalogue are reserved for Geschäftsführung and Administration.
  */
 export function genericWriteScope(
   entity: string,
@@ -49,12 +57,20 @@ export function genericWriteScope(
   account: Account | null | undefined,
   parameters: unknown[],
 ): string {
-  if (!account || !GENERIC_WRITE_ENTITIES.has(entity)) return "FALSE";
-  if (["teamlead_sales", "ceo"].includes(account.role_key)) return "TRUE";
-  return account.role_key === "sales" ? ownerWriteScope(alias, account, parameters) : "FALSE";
+  if (!account) return "FALSE";
+  if (SALES_WRITE_ENTITIES.has(entity)) {
+    if (["teamlead_sales", "ceo"].includes(account.role_key)) return "TRUE";
+    return account.role_key === "sales" ? ownerWriteScope(alias, account, parameters) : "FALSE";
+  }
+  if (CATALOG_WRITE_ENTITIES.has(entity)) {
+    return CATALOG_WRITERS.has(account.role_key) ? "TRUE" : "FALSE";
+  }
+  return "FALSE";
 }
 
 export function canCreateGenericRow(entity: string, account: Account | null | undefined): boolean {
-  return Boolean(account && ["accounts", "pipeline"].includes(entity)
-    && ["teamlead_sales", "ceo"].includes(account.role_key));
+  if (!account) return false;
+  if (SALES_WRITE_ENTITIES.has(entity)) return ["teamlead_sales", "ceo"].includes(account.role_key);
+  if (CATALOG_WRITE_ENTITIES.has(entity)) return CATALOG_WRITERS.has(account.role_key);
+  return false;
 }
