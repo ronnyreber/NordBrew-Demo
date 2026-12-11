@@ -1571,13 +1571,14 @@ a:focus-visible {
   min-width: 0;
 }
 
-.konto__eintragrolle {
-  font-size: 14px;
-  font-weight: 600;
+.konto__eintragname {
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.konto__eintragname {
+.konto__eintragrolle {
   font-size: 12px;
+  font-weight: 400;
   color: var(--text-invers-leise);
 }
 
@@ -1590,7 +1591,7 @@ a:focus-visible {
   transform: rotate(-45deg);
 }
 
-.konto__eintrag--aktiv .konto__eintragrolle {
+.konto__eintrag--aktiv .konto__eintragname {
   color: var(--weiss);
 }
 
