@@ -17,6 +17,13 @@ export type Column = {
   key: string;
   label: string;
   kind?: ColumnKind;
+  /**
+   * Link this cell to another record. The target is
+   * `${linkBase}/${row[linkIdKey]}`, rendered only when that id is present.
+   * Used for cross-links such as a company name pointing at its account.
+   */
+  linkBase?: string;
+  linkIdKey?: string;
 };
 
 export type Row = Record<string, unknown>;
@@ -336,17 +343,24 @@ export function ListTable({
                       />
                     </td>
                   ) : null}
-                  {columns.map((column) => (
-                    <td key={column.key} className={cellClass(column.kind)}>
-                      {linkRows && column.key === entity.key ? (
-                        <Link href={`/${entityKey}/${encodeURIComponent(id)}`}>
-                          {cell(row[column.key], column.kind)}
-                        </Link>
-                      ) : (
-                        cell(row[column.key], column.kind)
-                      )}
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const content = cell(row[column.key], column.kind);
+                    // The row's own key links to its detail page; any other
+                    // column may carry a cross-link to a different record.
+                    const ownLink = linkRows && column.key === entity.key;
+                    const crossId = column.linkBase && column.linkIdKey ? row[column.linkIdKey] : null;
+                    return (
+                      <td key={column.key} className={cellClass(column.kind)}>
+                        {ownLink ? (
+                          <Link href={`/${entityKey}/${encodeURIComponent(id)}`}>{content}</Link>
+                        ) : crossId ? (
+                          <Link href={`${column.linkBase}/${encodeURIComponent(String(crossId))}`}>{content}</Link>
+                        ) : (
+                          content
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}

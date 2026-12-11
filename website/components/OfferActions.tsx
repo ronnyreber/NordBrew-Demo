@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { canDecideApproval } from "@/lib/access";
+import { canActOnSalesDoc, canDecideApproval, canReviseOffer } from "@/lib/permissions";
 import { OfferPreviewDrawer } from "./OfferPreviewDrawer";
 import type { Record_ } from "@/lib/record";
 
@@ -26,10 +26,17 @@ export function OfferActions({ offerId, revision, approvalStatus, status, roleKe
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const pending = String(approvalStatus || "").toLowerCase() === "ausstehend";
-  const canDecide = canDecideApproval(roleKey, approvalRole);
-  const canDispatch = roleKey === "sales" || canDecide;
+  const normalizedApproval = String(approvalStatus || "").toLowerCase();
+  const pending = normalizedApproval === "ausstehend";
+  const approvalNotRequired = normalizedApproval.includes("nicht erforderlich");
   const sent = String(status || "").toLowerCase().includes("versendet");
+  const released = String(status || "").toLowerCase().includes("freigegeben");
+
+  // "Disable, don't hide": each button renders for the matching offer state;
+  // whether it is clickable comes from the role, with a reason when locked.
+  const decide = canDecideApproval(roleKey, pending ? approvalRole : undefined);
+  const dispatch = canActOnSalesDoc(roleKey);
+  const revise = canReviseOffer(roleKey, pending ? approvalRole : undefined);
 
   async function submit() {
     if (!operation) return;
@@ -72,36 +79,37 @@ export function OfferActions({ offerId, revision, approvalStatus, status, roleKe
     <div className="satzaktionen satzaktionen--angebot">
       <div className="satzaktionen__zeile">
         <OfferPreviewDrawer offerId={offerId} revision={revision} pdfLink={record?.values.pdf_link} record={record} />
-        {pending && canDecide ? (
-          <button type="button" className="knopf knopf--klein" onClick={() => setOperation("approve")} disabled={busy}>
+        {pending ? (
+          <button type="button" className={`knopf knopf--klein${decide.allowed ? "" : " knopf--gesperrt"}`} title={decide.allowed ? undefined : decide.reason} onClick={() => setOperation("approve")} disabled={busy || !decide.allowed}>
             Freigeben
           </button>
         ) : null}
-        {pending && canDecide ? (
-          <button type="button" className="knopf knopf--klein knopf--gefahr" onClick={() => setOperation("reject")} disabled={busy}>
+        {pending ? (
+          <button type="button" className={`knopf knopf--klein knopf--gefahr${decide.allowed ? "" : " knopf--gesperrt"}`} title={decide.allowed ? undefined : decide.reason} onClick={() => setOperation("reject")} disabled={busy || !decide.allowed}>
             Ablehnen
           </button>
         ) : null}
-        {!pending && canDispatch ? (
-          <button type="button" className="knopf knopf--klein" onClick={() => setOperation("approve")} disabled={busy}>
+        {!pending && !approvalNotRequired ? (
+          <button type="button" className={`knopf knopf--klein${dispatch.allowed ? "" : " knopf--gesperrt"}`} title={dispatch.allowed ? undefined : dispatch.reason} onClick={() => setOperation("approve")} disabled={busy || !dispatch.allowed}>
             Versand freigeben
           </button>
         ) : null}
-        {!pending && canDispatch && (String(status || "").toLowerCase().includes("freigegeben") || sent) ? (
-          <button type="button" className="knopf knopf--klein" onClick={() => setOperation(sent ? "resend" : "send")} disabled={busy}>
+        {!pending && (approvalNotRequired || released || sent) ? (
+          <button type="button" className={`knopf knopf--klein${dispatch.allowed ? "" : " knopf--gesperrt"}`} title={dispatch.allowed ? undefined : dispatch.reason} onClick={() => setOperation(sent ? "resend" : "send")} disabled={busy || !dispatch.allowed}>
             {sent ? "Erneut als Draft vorbereiten" : "Als Draft vorbereiten"}
           </button>
         ) : null}
-        <button type="button" className="knopf knopf--klein knopf--intern" onClick={() => setOperation("revise")} disabled={busy}>
+        <button type="button" className={`knopf knopf--klein knopf--intern${revise.allowed ? "" : " knopf--gesperrt"}`} title={revise.allowed ? undefined : revise.reason} onClick={() => setOperation("revise")} disabled={busy || !revise.allowed}>
           Revision anfordern
         </button>
       </div>
 
+      {approvalNotRequired ? <p className="satzaktionen__hinweis">Dieses Angebot braucht keine Freigabe — der Status kann direkt auf versendet gesetzt werden.</p> : null}
       {message ? <p className={message.ok ? "meldung meldung--ok" : "meldung meldung--fehler"}>{message.text}</p> : null}
 
       {operation ? (
         <div className="satzaktionen__formular">
-          <strong>{operation === "approve" ? "Freigabe bestätigen" : operation === "reject" ? "Angebot ablehnen" : operation === "revise" ? "Neue Revision anfordern" : operation === "resend" ? "Angebot erneut als Draft vorbereiten" : "Angebot als Draft vorbereiten"}</strong>
+          <strong>{operation === "approve" ? "Freigabe bestätigen" : operation === "reject" ? "Angebot ablehnen" : operation === "revise" ? "Neue Revision anfordern" : operation === "resend" ? "Erneut als Draft vorbereiten" : "Als Draft vorbereiten"}</strong>
           {operation === "revise" ? (
             <label>
               Neuer Rabatt in Prozent (optional)

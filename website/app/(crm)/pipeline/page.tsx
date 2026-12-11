@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const columns = (locale: Locale): Column[] => [
   { key: "opportunity_id", label: translate(locale, "column.opportunity"), kind: "id" },
   { key: "title", label: translate(locale, "column.title") },
-  { key: "company", label: translate(locale, "column.company") },
+  { key: "company", label: translate(locale, "column.company"), linkBase: "/accounts", linkIdKey: "account_id" },
   { key: "phase", label: translate(locale, "column.phase") },
   { key: "expected_value", label: translate(locale, "column.netValue"), kind: "money" },
   { key: "probability_percent", label: translate(locale, "column.probability"), kind: "percent" },
