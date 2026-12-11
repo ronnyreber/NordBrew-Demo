@@ -53,6 +53,25 @@ async function one<T extends Fields>(sql: string, parameters: unknown[]): Promis
   return rows[0] ?? null;
 }
 
+/**
+ * Offer documents are served locally by the provider under /v1/documents/.
+ * A stored value may be that path, a bare file name, or (for older seeded
+ * offers) a Google Drive URL. The first two become a download through the
+ * website proxy; a Drive URL stays an external link until it is reseeded.
+ */
+function documentName(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const match = value.match(/\/v1\/documents\/([^/?#]+)$/) ?? value.match(/^([A-Za-z0-9._-]+\.(?:pdf|docx))$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function documentHref(value: unknown): string | undefined {
+  const name = documentName(value);
+  if (name) return `/api/documents/${encodeURIComponent(name)}`;
+  if (typeof value === "string" && /^https?:\/\//.test(value)) return value;
+  return undefined;
+}
+
 export async function activeOpportunityProducts(): Promise<OpportunityProduct[]> {
   return query<OpportunityProduct>(
     `SELECT product_id, name, unit, purchase_price, rental_price, service_price, rental_months
@@ -371,15 +390,22 @@ export async function contactRecord(id: string, account: Account | null): Promis
   };
 }
 
-export async function offerRecord(id: string, account: Account | null): Promise<Record_ | null> {
+export async function offerRecord(id: string, account: Account | null, wantRevision?: number): Promise<Record_ | null> {
   const parameters: unknown[] = [id];
   const scope = ownerReadScope("o", account, parameters);
+  // No revision given → the current (latest) one; a revision picks that exact
+  // one, so the revision-history detail page can show an earlier state.
+  let revisionFilter = "";
+  if (wantRevision !== undefined) {
+    parameters.push(wantRevision);
+    revisionFilter = `AND o.revision = $${parameters.length}`;
+  }
   const row = await one<Fields>(
     `SELECT o.*, a.company, c.first_name, c.last_name, c.email
        FROM crm.offers o
        LEFT JOIN crm.accounts a ON a.account_id = o.account_id
        LEFT JOIN crm.contacts c ON c.contact_id = o.contact_id
-      WHERE o.offer_id = $1 AND ${scope}
+      WHERE o.offer_id = $1 AND ${scope} ${revisionFilter}
       ORDER BY o.revision DESC
       LIMIT 1`,
     parameters,
@@ -437,8 +463,8 @@ export async function offerRecord(id: string, account: Account | null): Promise<
       { label: "Versendet am", value: row.sent_at, kind: "date" },
       { label: "Versandanzahl", value: row.dispatch_count, kind: "number" },
       { label: "Letzter Draft", value: row.last_draft_id },
-      { label: "Dokument", value: row.document_link },
-      { label: "PDF", value: row.pdf_link },
+      { label: "Dokument", value: documentName(row.document_link) ?? row.document_link, href: documentHref(row.document_link) },
+      { label: "PDF", value: documentName(row.pdf_link) ?? row.pdf_link, href: documentHref(row.pdf_link) },
     ],
     related: [
       {
@@ -468,6 +494,8 @@ export async function offerRecord(id: string, account: Account | null): Promise<
           { key: "updated_at", label: "Aktualisiert", kind: "date" },
         ],
         rows: revisions,
+        hrefBase: `/offers/${encodeURIComponent(id)}/revisions`,
+        hrefKey: "revision",
       },
     ],
   };
@@ -545,8 +573,8 @@ export async function contractRecord(id: string, account: Account | null): Promi
           { key: "net_total", label: "Summe netto", kind: "money" },
         ],
         rows: positions,
-        hrefBase: "/products",
-        hrefKey: "product_id",
+        hrefBase: `/contracts/${encodeURIComponent(id)}/positions`,
+        hrefKey: "position_id",
       },
       {
         title: "Geräte",
@@ -562,6 +590,44 @@ export async function contractRecord(id: string, account: Account | null): Promi
         rows: devices,
       },
     ],
+  };
+}
+
+export async function contractPositionRecord(
+  contractId: string,
+  positionId: string,
+): Promise<Record_ | null> {
+  const row = await one<Fields>(
+    `SELECT cp.*, a.company, c.status AS contract_status
+       FROM crm.contract_positions cp
+       JOIN crm.contracts c ON c.contract_id = cp.contract_id
+       LEFT JOIN crm.accounts a ON a.account_id = c.account_id
+      WHERE cp.contract_id = $1 AND cp.position_id = $2`,
+    [contractId, positionId],
+  );
+  if (!row) return null;
+
+  return {
+    id: positionId,
+    entityKey: "contracts",
+    values: row,
+    editable: false,
+    heading: `Position ${positionId}`,
+    subheading: `Vertrag ${contractId}${row.company ? ` · ${row.company}` : ""}`,
+    audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
+    fields: [
+      { label: "Vertrag", value: contractId, href: `/contracts/${encodeURIComponent(contractId)}` },
+      { label: "Produkt", value: row.product_id, href: row.product_id ? `/products/${encodeURIComponent(String(row.product_id))}` : undefined },
+      { label: "Bezeichnung", value: row.source_product_name },
+      { label: "Menge", value: row.quantity, kind: "number" },
+      { label: "Einheit", value: row.unit },
+      { label: "Kauf netto", value: row.purchase_price, kind: "money" },
+      { label: "Miete netto", value: row.rental_price, kind: "money" },
+      { label: "Service netto", value: row.service_price, kind: "money" },
+      { label: "Mietdauer in Monaten", value: row.rental_months, kind: "number" },
+      { label: "Summe netto", value: row.net_total, kind: "money" },
+    ],
+    related: [],
   };
 }
 
