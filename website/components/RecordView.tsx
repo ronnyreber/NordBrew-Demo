@@ -10,6 +10,10 @@ type Props = {
   backHref: string;
   backLabel: string;
   actions?: ReactNode;
+  /** Current role, so the default edit/delete actions can lock themselves. */
+  roleKey?: string;
+  /** Where to return after deleting this record. Defaults to the back link. */
+  deleteHref?: string;
 };
 
 function show(value: unknown, kind: string | undefined) {
@@ -35,32 +39,37 @@ function cellClass(kind: string | undefined) {
   return undefined;
 }
 
-export function RecordView({ record, backHref, backLabel, actions }: Props) {
-  return (
+export function RecordView({ record, backHref, backLabel, actions, roleKey, deleteHref }: Props) {
+  const actionNode =
+    actions ?? (record.editable === false ? null : (
+      <RecordActions
+        entityKey={record.entityKey}
+        id={record.id}
+        values={record.values}
+        roleKey={roleKey}
+        backHref={deleteHref ?? backHref}
+      />
+    ));
+
+  const inhalt = (
     <>
-      <nav className="zurueck">
-        <Link href={backHref}>← {backLabel}</Link>
-      </nav>
-
-      <header className="seitenkopf seitenkopf--mit-aktionen">
-        <div>
-          <h1>{record.heading}</h1>
-          <p className="seitenkopf__beschreibung">{record.subheading}</p>
-        </div>
-        {actions ?? (record.editable === false ? null : <RecordActions entityKey={record.entityKey} id={record.id} values={record.values} />)}
-      </header>
-
       <section className="tafel">
         <h2 className="tafel__titel">Stammdaten</h2>
         <dl className="stammdaten">
-          {record.fields.map((field) => (
-            <div key={field.label} className="stammdaten__paar">
-              <dt>{field.label}</dt>
-              <dd className={field.kind === "money" || field.kind === "number" || field.kind === "percent" ? "tabelle__zahl" : undefined}>
-                {show(field.value, field.kind)}
-              </dd>
-            </div>
-          ))}
+          {record.fields.map((field) => {
+            const rendered = show(field.value, field.kind);
+            // A field links elsewhere only when it carries an href and a value
+            // to show; an empty value stays a plain dash, not an empty link.
+            const linked = field.href && field.value !== null && field.value !== undefined && field.value !== "";
+            return (
+              <div key={field.label} className="stammdaten__paar">
+                <dt>{field.label}</dt>
+                <dd className={field.kind === "money" || field.kind === "number" || field.kind === "percent" ? "tabelle__zahl" : undefined}>
+                  {linked ? <Link href={field.href as string}>{rendered}</Link> : rendered}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       </section>
 
@@ -113,6 +122,50 @@ export function RecordView({ record, backHref, backLabel, actions }: Props) {
           </div>
         </section>
       ))}
+
+      {record.audit ? (
+        <section className="tafel tafel--datensatz">
+          <h2 className="tafel__titel">Datensatz</h2>
+          <dl className="stammdaten">
+            <div className="stammdaten__paar">
+              <dt>Erstellt am</dt>
+              <dd>{show(record.audit.created_at, "date")}</dd>
+            </div>
+            <div className="stammdaten__paar">
+              <dt>Zuletzt aktualisiert</dt>
+              <dd>{show(record.audit.updated_at, "date")}</dd>
+            </div>
+            <div className="stammdaten__paar">
+              <dt>Zuletzt geändert von</dt>
+              <dd>{show(record.audit.updated_by, "text")}</dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
+    </>
+  );
+
+  return (
+    <>
+      <nav className="zurueck">
+        <Link href={backHref}>← {backLabel}</Link>
+      </nav>
+
+      <header className="seitenkopf">
+        <div>
+          <h1>{record.heading}</h1>
+          <p className="seitenkopf__beschreibung">{record.subheading}</p>
+        </div>
+      </header>
+
+      {actionNode ? (
+        <div className="detailraster">
+          <div className="detailraster__inhalt">{inhalt}</div>
+          <aside className="detailraster__aktionen">{actionNode}</aside>
+        </div>
+      ) : (
+        inhalt
+      )}
     </>
   );
 }
