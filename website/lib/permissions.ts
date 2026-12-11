@@ -25,14 +25,35 @@ function deny(reason: string): Permission {
 
 const ROLE_LABELS: Record<string, string> = {
   sales: "Vertrieb",
-  teamlead_sales: "Teamleitung Vertrieb",
+  teamlead_sales: "Teamleitung Sales",
   ceo: "Geschäftsführung",
   admin_ai_ops: "Administration",
   purchasing: "Einkauf",
 };
 
+// The approval_role column stores German labels ("Geschäftsführung"), while the
+// session carries role keys ("ceo"). Accept either and reduce to the key, so
+// the rank check and the reason text line up.
+const LABEL_TO_KEY: Record<string, string> = {
+  "vertrieb": "sales",
+  "sales": "sales",
+  "teamleitung sales": "teamlead_sales",
+  "teamleitung vertrieb": "teamlead_sales",
+  "geschäftsführung": "ceo",
+  "geschaeftsfuehrung": "ceo",
+  "administration": "admin_ai_ops",
+  "einkauf": "purchasing",
+};
+
+export function normalizeRole(role: string | null | undefined): string | null {
+  if (!role) return null;
+  if (role in RANK || role in ROLE_LABELS) return role;
+  return LABEL_TO_KEY[role.trim().toLowerCase()] ?? null;
+}
+
 export function roleLabel(role: string | null | undefined): string {
-  return (role && ROLE_LABELS[role]) || "diese Rolle";
+  const key = normalizeRole(role);
+  return (key && ROLE_LABELS[key]) || "diese Rolle";
 }
 
 /**
@@ -59,8 +80,9 @@ export function canWriteEntity(entity: string, role: string | null | undefined):
 export function canDecideApproval(role: string | null | undefined, requiredRole?: string | null): Permission {
   if (!role) return deny("Bitte zuerst anmelden.");
   if (!DECIDERS.has(role)) return deny("Nur Teamleitung oder Geschäftsführung können freigeben.");
-  if (requiredRole && (RANK[role] ?? -1) < (RANK[requiredRole] ?? 99)) {
-    return deny(`Diese Freigabe liegt bei der ${roleLabel(requiredRole)}.`);
+  const required = normalizeRole(requiredRole);
+  if (required && (RANK[role] ?? -1) < (RANK[required] ?? 99)) {
+    return deny(`Diese Freigabe liegt bei der ${roleLabel(required)}.`);
   }
   return ALLOWED;
 }
@@ -74,8 +96,9 @@ export function canDecideApproval(role: string | null | undefined, requiredRole?
 export function canReviseOffer(role: string | null | undefined, requiredRole?: string | null): Permission {
   if (!role) return deny("Bitte zuerst anmelden.");
   if (!SALES_CHAIN.has(role)) return deny(`${roleLabel(role)} darf keine Revision anfordern.`);
-  if (requiredRole && (RANK[role] ?? -1) < (RANK[requiredRole] ?? 99)) {
-    return deny(`Solange die ${roleLabel(requiredRole)} entscheidet, kann diese Rolle keine Revision anstoßen.`);
+  const required = normalizeRole(requiredRole);
+  if (required && (RANK[role] ?? -1) < (RANK[required] ?? 99)) {
+    return deny(`Solange die ${roleLabel(required)} entscheidet, kann die ${roleLabel(role)} keine Revision anstoßen.`);
   }
   return ALLOWED;
 }
