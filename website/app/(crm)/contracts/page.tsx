@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const columns = (locale: Locale): Column[] => [
   { key: "contract_id", label: translate(locale, "column.contract"), kind: "id" },
-  { key: "company", label: translate(locale, "column.company") },
+  { key: "company", label: translate(locale, "column.company"), linkBase: "/accounts", linkIdKey: "account_id" },
   { key: "contract_type", label: translate(locale, "column.type") },
   { key: "status", label: translate(locale, "column.status") },
   { key: "start_date", label: translate(locale, "column.start"), kind: "date" },

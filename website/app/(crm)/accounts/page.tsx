@@ -15,6 +15,7 @@ const columns = (locale: Locale): Column[] => [
   { key: "employees", label: translate(locale, "column.employees"), kind: "number" },
   { key: "status", label: translate(locale, "column.status") },
   { key: "owner", label: translate(locale, "column.owner") },
+  { key: "parent_account_id", label: translate(locale, "column.parentSite"), kind: "id", linkBase: "/accounts", linkIdKey: "parent_account_id" },
 ];
 
 type Props = {

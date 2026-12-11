@@ -24,7 +24,12 @@ assert "genericWriteScope" in ACCESS
 assert "canCreateGenericRow" in WRITE_ROUTE
 assert "rejectGenericWrite" in WRITE_ROUTE
 assert "owner = (SELECT owner_key" in ACCESS
-assert 'readOnly: true' in ENTITIES[ENTITIES.index('products:'):ENTITIES.index('contacts:')]
+# Products and contacts are now writable (central catalogue / contact book);
+# offers and approvals stay read-only, driven by their own business process.
+assert 'readOnly: true' not in ENTITIES[ENTITIES.index('products:'):ENTITIES.index('contacts:')]
+assert 'readOnly: true' not in ENTITIES[ENTITIES.index('contacts:'):ENTITIES.index('offers:')]
+assert 'readOnly: true' in ENTITIES[ENTITIES.index('offers:'):ENTITIES.index('approvals:')]
+assert "isWritableEntity" in ACCESS
 for function_name in ("accountRecord", "opportunityRecord", "contactRecord", "offerRecord", "contractRecord"):
     assert f"{function_name}(id: string, account" in RECORD
 
