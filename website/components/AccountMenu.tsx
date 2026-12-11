@@ -91,8 +91,8 @@ export function AccountMenu({ account, accounts, locale }: { account: Account; a
                       {initials(entry.display_name)}
                     </span>
                     <span className="konto__eintragtext">
-                      <span className="konto__eintragrolle">{entry.role_label}</span>
                       <span className="konto__eintragname">{entry.display_name}</span>
+                      <span className="konto__eintragrolle">{entry.role_label}</span>
                     </span>
                     {active ? <span className="konto__haken" aria-hidden="true" /> : null}
                   </button>

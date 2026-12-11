@@ -1,6 +1,6 @@
 import { ListTable, type Column, type Row } from "./ListTable";
 import { entities, type EntityKey } from "@/lib/entities";
-import { sortableKeys, type Direction } from "@/lib/crm";
+import { sortableKeys, type Direction, type OwnerOption } from "@/lib/crm";
 import type { Locale } from "@/lib/i18n";
 import { translate } from "@/lib/i18n";
 import { currentAccount } from "@/lib/session";
@@ -25,6 +25,10 @@ type Props = {
   linkRows?: boolean;
   /** Adds domain-specific inline actions to each row. */
   rowActions?: "approvals";
+  /** Selectable owners for the "Zuständig" filter; empty hides the filter. */
+  owners?: OwnerOption[];
+  /** The currently active owner filter (CRM owner_key), or "" for all. */
+  owner?: string;
   locale: Locale;
 };
 
@@ -49,6 +53,8 @@ export async function ListShell({
   pages,
   linkRows = true,
   rowActions,
+  owners = [],
+  owner = "",
   locale,
 }: Props) {
   const account = await currentAccount().catch(() => null);
@@ -82,6 +88,8 @@ export async function ListShell({
             page={page}
             size={size}
             pages={pages}
+            owners={owners}
+            owner={owner}
             locale={locale}
             permissions={permissions}
             rowActions={rowActions}

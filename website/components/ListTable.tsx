@@ -7,6 +7,7 @@ import { Pagination } from "./Pagination";
 import { RecordDialog } from "./RecordDialog";
 import { ApprovalInlineActions } from "./ApprovalInlineActions";
 import type { Entity } from "@/lib/entities";
+import type { OwnerOption } from "@/lib/crm";
 import { count, day, money, percent, text } from "@/lib/format";
 import { translate, type Locale } from "@/lib/i18n";
 import type { GenericWritePermissions } from "@/lib/access";
@@ -49,6 +50,10 @@ type Props = {
   page: number;
   size: number;
   pages: number;
+  /** Selectable owners for the "Zuständig" filter; empty hides it. */
+  owners: OwnerOption[];
+  /** Active owner filter (CRM owner_key), or "" for all. */
+  owner: string;
   locale: Locale;
   permissions: GenericWritePermissions;
   rowActions?: "approvals";
@@ -92,6 +97,8 @@ export function ListTable({
   page,
   size,
   pages,
+  owners,
+  owner,
   locale,
   permissions,
   rowActions,
@@ -105,7 +112,30 @@ export function ListTable({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "fehler"; text: string } | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
   const allBox = useRef<HTMLInputElement>(null);
+  const filterBox = useRef<HTMLDivElement>(null);
+
+  // The owner filter is only useful when there is more than one owner to
+  // choose from; a single-owner scope hides it.
+  const canFilterOwner = owners.length > 1;
+  const activeOwner = owners.find((entry) => entry.owner_key === owner) ?? null;
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (filterBox.current && !filterBox.current.contains(event.target as Node)) setFilterOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setFilterOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [filterOpen]);
 
   const ids = useMemo(() => rows.map((row) => String(row[entity.key])), [rows, entity.key]);
   const allSelected = ids.length > 0 && selected.size === ids.length;
@@ -125,20 +155,22 @@ export function ListTable({
     });
   }, [ids]);
 
-  /** Writes search, order and page into the URL, so a view can be shared. */
-  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number }) {
+  /** Writes search, order, owner and page into the URL, so a view can be shared. */
+  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number; owner?: string }) {
     const params = new URLSearchParams();
     const q = next.q ?? search;
     const key = next.sort ?? sort;
     const direction = next.dir ?? dir;
     const rows = next.size ?? size;
-    // Searching, reordering or resizing makes the old page number
+    const ownerFilter = next.owner ?? owner;
+    // Searching, reordering, filtering or resizing makes the old page number
     // meaningless, so anything but an explicit page jump goes back to one.
     const target = next.page ?? 1;
     if (q.trim() !== "") params.set("q", q.trim());
     params.set("sort", key);
     params.set("dir", direction);
     params.set("size", String(rows));
+    if (ownerFilter.trim() !== "") params.set("owner", ownerFilter.trim());
     if (target > 1) params.set("page", String(target));
     const targetUrl = params.toString() ? `${pathname}?${params}` : pathname;
     router.replace(targetUrl, { scroll: false });
@@ -218,6 +250,60 @@ export function ListTable({
           {selected.size > 0 ? ` · ${selected.size} ${translate(locale, "list.selected")}` : ""}
         </p>
         <div className="werkzeuge__knoepfe">
+          {canFilterOwner ? (
+            <div className="filter" ref={filterBox}>
+              <button
+                type="button"
+                className={`filter__knopf${activeOwner ? " filter__knopf--aktiv" : ""}`}
+                onClick={() => setFilterOpen((value) => !value)}
+                aria-expanded={filterOpen}
+                aria-haspopup="menu"
+                title={translate(locale, "list.filterOwner")}
+              >
+                <span className="filter__zeichen" aria-hidden="true" />
+                <span className="filter__text">
+                  {activeOwner ? activeOwner.display_name : translate(locale, "list.filterOwner")}
+                </span>
+              </button>
+              {filterOpen ? (
+                <div className="filter__menue" role="menu">
+                  <p className="filter__ueberschrift">{translate(locale, "list.filterOwner")}</p>
+                  <ul className="filter__liste">
+                    <li>
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={owner === ""}
+                        className={`filter__eintrag${owner === "" ? " filter__eintrag--aktiv" : ""}`}
+                        onClick={() => {
+                          go({ owner: "" });
+                          setFilterOpen(false);
+                        }}
+                      >
+                        {translate(locale, "list.filterAll")}
+                      </button>
+                    </li>
+                    {owners.map((entry) => (
+                      <li key={entry.owner_key}>
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={owner === entry.owner_key}
+                          className={`filter__eintrag${owner === entry.owner_key ? " filter__eintrag--aktiv" : ""}`}
+                          onClick={() => {
+                            go({ owner: entry.owner_key });
+                            setFilterOpen(false);
+                          }}
+                        >
+                          {entry.display_name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <label className="suche">
             <span className="suche__beschriftung">{translate(locale, "list.searchLabel")}</span>
             <input
