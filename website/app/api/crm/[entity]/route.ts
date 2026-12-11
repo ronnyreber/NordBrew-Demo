@@ -172,6 +172,11 @@ export async function PATCH(request: Request, context: Context) {
         RETURNING crm_entity.${entity.key} AS id`,
       parameters,
     );
+    // A scoped write that matches no row means the selection lay outside this
+    // role's reach (e.g. Sales on another owner's record), not success.
+    if (rows.length === 0) {
+      return fail("Keine Zeile geändert — der Datensatz liegt außerhalb Ihres Zuständigkeitsbereichs.", 403);
+    }
     return NextResponse.json({ ok: true, updated: rows.length });
   } catch (error) {
     return fail(databaseMessage(error, entity.singular), 409);
@@ -204,6 +209,9 @@ export async function DELETE(request: Request, context: Context) {
         RETURNING crm_entity.${entity.key} AS id`,
       parameters,
     );
+    if (rows.length === 0) {
+      return fail("Keine Zeile gelöscht — der Datensatz liegt außerhalb Ihres Zuständigkeitsbereichs.", 403);
+    }
     return NextResponse.json({ ok: true, deleted: rows.length });
   } catch (error) {
     return fail(databaseMessage(error, entity.singular), 409);
