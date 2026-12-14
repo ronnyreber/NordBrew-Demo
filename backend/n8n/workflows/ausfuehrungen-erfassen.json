@@ -22,46 +22,72 @@
       "name": "Alle 15 Minuten",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
-      "position": [
-        0,
-        0
-      ]
+      "position": [0, 0]
+    },
+    {
+      "parameters": {},
+      "id": "collector-manual-trigger",
+      "name": "Manuell ausführen",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 180]
     },
     {
       "parameters": {
         "operation": "executeQuery",
         "query": "INSERT INTO governance.workflow_runs (execution_id, workflow_id, workflow_name, status, n8n_status, mode, started_at, stopped_at, duration_ms) SELECT e.id, e.\"workflowId\", COALESCE(w.name, '(Workflow gelöscht)'), CASE e.status WHEN 'success' THEN 'successful' WHEN 'error' THEN 'failed' WHEN 'crashed' THEN 'failed' WHEN 'canceled' THEN 'canceled' WHEN 'waiting' THEN 'waiting' ELSE 'running' END, e.status, e.mode, e.\"startedAt\", e.\"stoppedAt\", CASE WHEN e.\"startedAt\" IS NOT NULL AND e.\"stoppedAt\" IS NOT NULL THEN (EXTRACT(EPOCH FROM (e.\"stoppedAt\" - e.\"startedAt\")) * 1000)::bigint END FROM n8n.execution_entity e LEFT JOIN n8n.workflow_entity w ON w.id = e.\"workflowId\" WHERE e.\"deletedAt\" IS NULL AND e.\"workflowId\" <> $1 AND (e.\"stoppedAt\" IS NULL OR e.\"stoppedAt\" > now() - INTERVAL '2 days') ON CONFLICT (execution_id) DO UPDATE SET workflow_name = EXCLUDED.workflow_name, status = EXCLUDED.status, n8n_status = EXCLUDED.n8n_status, mode = EXCLUDED.mode, started_at = EXCLUDED.started_at, stopped_at = EXCLUDED.stopped_at, duration_ms = EXCLUDED.duration_ms, updated_at = now() WHERE governance.workflow_runs.status IS DISTINCT FROM EXCLUDED.status OR governance.workflow_runs.stopped_at IS DISTINCT FROM EXCLUDED.stopped_at RETURNING execution_id, workflow_name, status;",
-        "options": {
-          "queryReplacement": "={{ [ $workflow.id ] }}"
-        }
+        "options": {"queryReplacement": "={{ [ $workflow.id ] }}"}
       },
       "id": "0954f92a-0be6-48d7-ba3f-7da4c0fa07c5",
       "name": "Läufe übertragen",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
-      "position": [
-        224,
-        0
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "nordbrew-postgres",
-          "name": "NordBrew PostgreSQL"
-        }
-      }
+      "position": [240, 0],
+      "credentials": {"postgres": {"id": "nordbrew-postgres", "name": "NordBrew PostgreSQL"}}
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r.execution_id, d.data FROM governance.workflow_runs r JOIN n8n.execution_data d ON d.\"executionId\" = r.execution_id WHERE r.status = 'failed' AND (NULLIF(r.failed_node, '') IS NULL OR NULLIF(r.error_message, '') IS NULL OR r.detail_source = 'unknown') AND d.data IS NOT NULL ORDER BY r.execution_id DESC LIMIT 100;",
+        "options": {}
+      },
+      "id": "load-missing-workflow-details",
+      "name": "Fehlende Details laden",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [480, 0],
+      "credentials": {"postgres": {"id": "nordbrew-postgres", "name": "NordBrew PostgreSQL"}}
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst output = [];\n\nfunction resolve(value, table, depth = 0) {\n  if (depth > 40) return null;\n  if (typeof value === 'string' && /^\\d+$/.test(value)) {\n    const index = Number(value);\n    if (index >= 0 && index < table.length && table[index] !== value) return resolve(table[index], table, depth + 1);\n  }\n  if (Array.isArray(value)) return value.map((entry) => resolve(entry, table, depth + 1));\n  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, resolve(entry, table, depth + 1)]));\n  return value;\n}\n\nfunction classify(message, status) {\n  const text = String(status ?? '') + ' ' + String(message ?? '');\n  if (/403|forbidden|permission|role|berechtigung|freigabe.*nur/i.test(text) && !/credential|env vars denied|quota|rate limit/i.test(text)) return 'business_denial';\n  if (/credential|credentials|env vars denied|access to env/i.test(text)) return 'configuration';\n  if (/quota|rate limit|too many requests/i.test(text)) return 'quota';\n  if (/timeout|timed out|ETIMEDOUT|ECONNREFUSED|connection refused|connection reset|service unavailable/i.test(text)) return 'dependency';\n  return 'technical';\n}\n\nfor (const item of items) {\n  let parsed;\n  try { parsed = JSON.parse(String(item.json.data ?? '')); } catch { continue; }\n  const execution = { ...(resolve(parsed?.[0]?.executionData, parsed) ?? {}), ...(resolve(parsed?.[2], parsed) ?? {}) };\n  const error = execution.error && typeof execution.error === 'object' ? execution.error : {};\n  const status = error.httpCode ?? error.statusCode ?? error.status ?? '';\n  const message = String(error.message ?? error.description ?? '').trim();\n  const node = String(error.node?.name ?? error.nodeName ?? execution.lastNodeExecuted ?? '').trim();\n  if (!message && !node) continue;\n  const failureKind = classify(message, status);\n  const critical = failureKind !== 'business_denial' && /credential|credentials|env vars denied|access to env|crashed|out of memory|disk full|fatal/i.test(message);\n  output.push({ json: { execution_id: String(item.json.execution_id), failed_node: node.slice(0, 250), error_message: message.slice(0, 1000), error_log: JSON.stringify({ message: message.slice(0, 1000), name: error.name ?? null, node: node.slice(0, 250), stack: String(error.stack ?? '').slice(0, 2000), http_code: status || null, failure_kind: failureKind, severity: critical ? 'critical' : (failureKind === 'business_denial' ? 'info' : 'warning'), source: 'execution_data' }), failure_kind: failureKind, severity: critical ? 'critical' : (failureKind === 'business_denial' ? 'info' : 'warning') } });\n}\nreturn output;"
+      },
+      "id": "decode-missing-workflow-details",
+      "name": "n8n-Fehlerdetails entschlüsseln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE governance.workflow_runs SET failed_node = COALESCE(NULLIF($2, ''), failed_node), error_message = COALESCE(NULLIF($3, ''), error_message), error_log = COALESCE(NULLIF($4, '')::jsonb, error_log), failure_kind = CASE WHEN failure_kind = 'unknown' THEN COALESCE(NULLIF($5, ''), failure_kind) ELSE failure_kind END, severity = CASE WHEN severity = 'warning' THEN COALESCE(NULLIF($6, ''), severity) ELSE severity END, detail_source = CASE WHEN detail_source = 'unknown' THEN 'execution_data' ELSE detail_source END, diagnosed_at = COALESCE(diagnosed_at, now()), updated_at = now() WHERE execution_id = $1::bigint AND status = 'failed' RETURNING execution_id;",
+        "options": {"queryReplacement": "={{ [$json.execution_id, $json.failed_node, $json.error_message, $json.error_log, $json.failure_kind, $json.severity] }}"}
+      },
+      "id": "update-missing-workflow-details",
+      "name": "Details ergänzen",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [960, 0],
+      "credentials": {"postgres": {"id": "nordbrew-postgres", "name": "NordBrew PostgreSQL"}}
     }
   ],
   "connections": {
-    "Alle 15 Minuten": {
-      "main": [
-        [
-          {
-            "node": "Läufe übertragen",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    }
+    "Alle 15 Minuten": {"main": [[{"node": "Läufe übertragen", "type": "main", "index": 0}]]},
+    "Manuell ausführen": {"main": [[{"node": "Läufe übertragen", "type": "main", "index": 0}]]},
+    "Läufe übertragen": {"main": [[{"node": "Fehlende Details laden", "type": "main", "index": 0}]]},
+    "Fehlende Details laden": {"main": [[{"node": "n8n-Fehlerdetails entschlüsseln", "type": "main", "index": 0}]]},
+    "n8n-Fehlerdetails entschlüsseln": {"main": [[{"node": "Details ergänzen", "type": "main", "index": 0}]]}
   }
 }

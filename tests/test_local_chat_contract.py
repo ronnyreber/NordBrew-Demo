@@ -18,6 +18,10 @@ assert "OLLAMA_MODEL" in PROVIDER
 assert "def call_local_llm" in PROVIDER
 assert "def greeting_response" in PROVIDER
 assert "def identity_response" in PROVIDER
+assert "def contract_draft_response" in PROVIDER
+assert "draft_age_hours" in PROVIDER
+assert "live-crm" in PROVIDER
+assert "Versand vorbereitet" in PROVIDER
 assert "ROLE_GREETINGS" in PROVIDER
 assert "Teamleitung Sales" in PROVIDER
 assert "Geschäftsführung" in PROVIDER
@@ -41,6 +45,7 @@ assert "governance.notifications" in "".join(
     node.get("parameters", {}).get("query", "") for node in ERROR_WORKFLOW["nodes"]
 )
 assert "company-chat-local-v1" in START
-assert "knowledge-query-v1" not in START
+assert "import:workflow --input=/workflows/knowledge-query.json" not in START
+assert "disable_connector_workflow nordbrew-knowledge-query-v1" in START
 
 print("local chat contract: PASS")

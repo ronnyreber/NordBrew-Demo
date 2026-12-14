@@ -104,7 +104,7 @@ export function OfferActions({ offerId, revision, approvalStatus, status, roleKe
         </button>
       </div>
 
-      {approvalNotRequired ? <p className="satzaktionen__hinweis">Dieses Angebot braucht keine Freigabe — der Status kann direkt auf versendet gesetzt werden.</p> : null}
+      {approvalNotRequired ? <p className="satzaktionen__hinweis">Dieses Angebot braucht keine Freigabe — die lokale E-Mail kann direkt als Draft vorbereitet werden.</p> : null}
       {message ? <p className={message.ok ? "meldung meldung--ok" : "meldung meldung--fehler"}>{message.text}</p> : null}
 
       {operation ? (

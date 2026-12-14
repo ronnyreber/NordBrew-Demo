@@ -6,6 +6,7 @@
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "none",
+    "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
     "timezone": "Europe/Berlin"
   },
   "nodes": [

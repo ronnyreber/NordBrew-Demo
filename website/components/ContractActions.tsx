@@ -23,7 +23,7 @@ export function ContractActions({ contractId, revision, status, roleKey }: Props
   const locked = !permission.allowed;
   const lockClass = locked ? " knopf--gesperrt" : "";
   const normalizedStatus = String(status || "").toLowerCase();
-  const sent = normalizedStatus.includes("versendet");
+  const sent = normalizedStatus.includes("versendet") || normalizedStatus.includes("versand vorbereitet");
   const signed = normalizedStatus.includes("unterzeichnet") || normalizedStatus.includes("geschlossen");
 
   async function submit() {
@@ -41,7 +41,7 @@ export function ContractActions({ contractId, revision, status, roleKey }: Props
         setMessage({ ok: false, text: result.reason ?? result.error ?? "Die Aktion wurde abgelehnt." });
         return;
       }
-      setMessage({ ok: true, text: operation === "sign" ? "Vertrag als unterzeichnet markiert." : "E-Mail in Mailpit vorbereitet." });
+      setMessage({ ok: true, text: operation === "sign" ? "Vertrag als unterzeichnet markiert." : "E-Mail-Draft in Mailpit vorbereitet." });
       setOperation(null);
       router.refresh();
     } catch {

@@ -21,11 +21,16 @@ def main() -> None:
     assert "/repo-n8n/start-local.sh" in compose
     assert "healthz" in compose
     assert "condition: service_healthy" in compose
+    assert "NORDBREW_LEAD_WEBHOOK_URL" in compose
+    assert "http://local-provider:8090/v1/leads/intake" in compose
     start_script = ROOT / "backend/n8n/start-local.sh"
     assert start_script.stat().st_mode & 0o111
     assert "n8n publish:workflow" in start_script.read_text()
     assert "workflow-fehler.json" in start_script.read_text()
     assert "ausfuehrungen-erfassen.json" in start_script.read_text()
+    assert "workflow-runs-cleanup.json" in start_script.read_text()
+    assert "disable_connector_workflow" in start_script.read_text()
+    assert "nyeeuYDmeJNFGyJY" in start_script.read_text()
     snapshot_total = 0
     snapshot_keys = {
         "google-snapshot-sales.json": {"accounts", "contacts", "pipeline", "offers"},
@@ -56,6 +61,8 @@ def main() -> None:
     for local_workflow in (workflow, contract_workflow, offer_workflow):
         http_nodes = [node for node in local_workflow["nodes"] if node["type"] == "n8n-nodes-base.httpRequest"]
         assert http_nodes and http_nodes[0]["parameters"]["options"]["response"]["response"]["neverError"] is True
+        assert local_workflow["settings"]["errorWorkflow"] == "BoQ0fZWYvmbyz0Pb"
+        assert "$env" not in json.dumps(local_workflow)
     assert "http://local-provider:8090/v1/knowledge/query" == next(
         node for node in workflow["nodes"] if node["type"] == "n8n-nodes-base.httpRequest"
     )["parameters"]["url"]

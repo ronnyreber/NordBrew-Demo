@@ -21,5 +21,23 @@ ensure_workflow nordbrew-offer-actions-local-v1 /workflows/offer-actions-local.j
 ensure_workflow nordbrew-due-items-process-local-v1 /workflows/due-items-process-local.json
 ensure_workflow BoQ0fZWYvmbyz0Pb /workflows/workflow-fehler.json
 ensure_workflow o5DOPMtZRpYvZpCF /workflows/ausfuehrungen-erfassen.json
+ensure_workflow nordbrew-workflow-runs-cleanup-v1 /workflows/workflow-runs-cleanup.json
+
+# The self-contained demo must not execute connector workflows left in an
+# existing n8n volume. They remain available for a later integration profile,
+# but are unpublished here so missing Google/Discord credentials cannot create
+# misleading operational failures.
+disable_connector_workflow() {
+  n8n unpublish:workflow --id="$1" >/dev/null 2>&1 || true
+}
+
+disable_connector_workflow nordbrew-knowledge-query-v1
+disable_connector_workflow nordbrew-sales-process-v1
+disable_connector_workflow FjZv2RL8T2iS9sTm
+disable_connector_workflow nordbrew-offer-approval-required-v1
+disable_connector_workflow nordbrew-offer-approval-v1
+disable_connector_workflow nordbrew-offer-revise-v1
+disable_connector_workflow nordbrew-governance-v1
+disable_connector_workflow nyeeuYDmeJNFGyJY
 
 exec /docker-entrypoint.sh start

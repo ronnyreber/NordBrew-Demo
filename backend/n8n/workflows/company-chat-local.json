@@ -2,7 +2,7 @@
   "id": "nordbrew-company-chat-local-v1",
   "name": "NordBrew · Company Chat Local Provider v1",
   "active": false,
-  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none"},
+  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none", "errorWorkflow": "BoQ0fZWYvmbyz0Pb"},
   "nodes": [
     {
       "parameters": {"httpMethod": "POST", "path": "nordbrew/company-chat-local", "responseMode": "responseNode", "options": {}},
