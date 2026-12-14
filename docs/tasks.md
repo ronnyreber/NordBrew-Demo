@@ -1,6 +1,6 @@
 # NordBrew – aktive Aufgaben und Session-Board
 
-Stand: 10. Dezember 2026
+Stand: 14. Dezember 2026
 Kanonischer Fahrplan: [roadmap-sessions.md](roadmap-sessions.md)
 Archiv des vorherigen Gesamtstands: [tasks-before-session-cleanup.md](archive/2026-12-10/tasks-before-session-cleanup.md)
 
@@ -21,22 +21,22 @@ Felder wie `customer_id` bleiben unverändert.
 
 | Status | Session | Ergebnis | Verantwortlich |
 | --- | --- | --- | --- |
-| `[~]` | 04 | CRM-Datenflächen, Positionen, Parent-Accounts, Kontakte, Angebots-/Freigabe-Details | Ronny |
-| `[~]` | 05 | UC-04/UC-05 lokal end-to-end: Angebot, Freigabe, Revision, Vertrag, PDF und Draft | Basti + Ronny |
-| `[~]` | 06A | Reminder, Due-Stufen, Empfängerauflösung und Idempotenz | Basti |
-| `[~]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht | Basti + Ronny |
-| `[~]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin | Ronny + Basti |
-| `[~]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel; lokal live geprüft | Ronny |
-| `[~]` | 07C | lokaler Template-Editor mit Rechte-, Versions- und Rendernachweis | Ronny + Basti |
-| `[~]` | 07D | lokaler Department-Gruppenchat mit gemeinsamer Historie und systemischen Notification-Posts; Connector-Ausbau offen | Ronny + Basti |
+| `[x]` | 04 | CRM-Datenflächen, Positionen, Parent-Accounts, Kontakte, Angebots-/Freigabe-Details lokal geprüft | Ronny |
+| `[x]` | 05 | UC-04/UC-05 lokal end-to-end: Angebot, Freigabe, Revision, Vertrag, PDF und Draft | Basti + Ronny |
+| `[x]` | 06A | Reminder, Due-Stufen, Empfängerauflösung und Idempotenz lokal geprüft | Basti |
+| `[x]` | 06B | Adminsicht, Fehlereskalation, Due-Übersicht und Mailpit-Ansicht lokal geprüft | Basti + Ronny |
+| `[x]` | 07A | Dashboards für Sales, Teamleitung, Geschäftsführung und Admin lokal geprüft | Ronny + Basti |
+| `[x]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel; lokal live geprüft | Ronny |
+| `[x]` | 07C | lokaler Template-Editor mit Rechte-, Versions- und Rendernachweis | Ronny + Basti |
+| `[ ]` | 07D | Department-Gruppenchat aus der Oberfläche herausgenommen; später nach stabilem Wissenschat | Ronny + Basti |
 | `[~]` | 08 | lokale Rollen-/Dokument-/Flow-Abnahme grün; Connector-, Security- und Dev-Merge-Gates offen | Basti + Ronny |
 
 Bereits integriert und nicht erneut als offene Arbeit zu planen: Notifications,
 Indicator/Inbox, Demo-Rollencontext, `expected_value`, faire Owner-Zuweisung,
-persönliches Chat-Widget, lokaler Department-Gruppenchat, grundlegende CRM-Listen und Navigation sowie die
+persönliches Chat-Widget, grundlegende CRM-Listen und Navigation sowie die
 Kontakt-, Angebots- und Freigabe-Detailseiten. Die Rollen-Dashboards und die
-technische Adminsicht sind implementiert; für 06B/07A fehlen noch die
-Abnahmefälle mit laufendem Mailpit und der vollständige Rollentest.
+technische Adminsicht sind implementiert und lokal geprüft. Der Department-
+Gruppenchat bleibt bewusst außerhalb der aktuellen UI-Abnahme.
 
 ## Offene historische Tasks und Restarbeiten
 
@@ -51,17 +51,17 @@ rückverfolgbar bleiben. Doppelte Umsetzung wird in den Sessions erledigt.
 | `[~]` | T-06 | Policy für bekannte E-Mail-Adresse bei neuer Firma festlegen; aktueller Vermerk in der Opportunity bleibt bis zur Entscheidung |
 | `[~]` | T-07 | pgAdmin-Zugang für Basti bestätigen; DBeaver-Nachweis existiert bereits |
 | `[~]` | T-08 | n8n-Triage aktivieren und `intake.email_triage` aufräumen; Connector ist nicht Teil des lokalen Day-One-Pfads |
-| `[~]` | T-11 | Rechteprüfung vor jedem Quellenabruf vollständig nachweisen; Knowledge-Contract-Fall „Rolle ohne Katalogrecht ohne `source_ids`“ ergänzen |
+| `[~]` | T-11 | Quellenrechte im lokalen/n8n-Vertrag statisch nachgewiesen; vollständiger Live-Rollentest für externe Connector-Identitäten bleibt ausgenommen |
 | `[ ]` | T-13 | optionale Google-/Gmail-Abnahme: Drive-Ordner/Vorlagen, Lagerbestand und Mailbox-Routing mit echten Connector-Credentials |
-| `[~]` | T-14 | externe Drive-Abnahme mit PDF-Export und Gmail-Draft-Anhang; lokaler Vertragsweg ist Vorarbeit, nicht der Connector-Nachweis |
+| `[~]` | T-14 | lokaler Vertragsweg mit PDF-/Draft-Anhang erledigt; externe Drive-Abnahme bleibt bewusst ausgenommen |
 | `[ ]` | T-15 | Discord/Drive/Gmail End-to-End: sichtbare Meldung, richtige Mailbox, PDF-Anhang, Denials, Freigabe und Folgeaufgaben |
-| `[~]` | T-16 | verbleibende Workflow-Import-/Credential-Fälle und der offene Knowledge-Contract-Test |
-| `[~]` | T-17 | UC-04-Abnahme vervollständigen: `customer_id` statt falscher „Kundennummer“, SpreeWorks-Szenario und Dokumentkopie bereinigen |
-| `[~]` | T-18 | echte Connector-Abnahme von `/nb-approve`, `/nb-reject`, `/nb-revise`, Rollen-/Policy-Rechte, Discord/Gmail und UC-05-Anschluss |
+| `[~]` | T-16 | lokale Workflow-Imports, Fehlerdetails und Contract-Test grün; externe Credential-/Connector-Fälle bewusst zurückgestellt |
+| `[~]` | T-17 | lokales UC-04 mit `customer_id`, PDF und SpreeWorks-ähnlichem Abnahmeszenario erledigt; externe Dokumentkopie bleibt ausgenommen |
+| `[~]` | T-18 | lokale Approve/Reject/Revise- und Rollen-/Policy-Pfade erledigt; Connector-Abnahme und Discord/Gmail bleiben ausgenommen |
 | `[~]` | T-19 | Formel-/Append-Lücke, Standort-/Vertragspositionen und `customer_id`-Mengenregel abschließen |
-| `[ ]` | T-21 | reale Website-Qualifizierung mit Audit-Nachweis durchspielen |
-| `[~]` | T-22 | Multi-Standort-Opportunity, `wert_netto`, Positionen, Rabatt-/Zubehörregeln und Audit end-to-end nachweisen |
-| `[~]` | T-23 | Aufräumlauf für `governance.workflow_runs`, Dauerfehler-Eskalation und Admin-Discord-Ping live nachweisen |
+| `[~]` | T-21 | lokale Website-Lead-Qualifizierung mit Audit-Nachweis erledigt; echter externer Website-Abruf bleibt außerhalb des self-contained Pfads |
+| `[~]` | T-22 | lokaler Opportunity-/Positions-/Nettowert-/Audit-Nachweis erledigt; echte Multi-Standort-Formularerweiterung bleibt offen |
+| `[~]` | T-23 | lokaler Aufräum- und Admin-Eskalationspfad live nachgewiesen; Discord-Ping bewusst zurückgestellt |
 
 ## Template-Rechte und Control-Pattern
 
@@ -119,7 +119,7 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
 
 ## Definition of Done
 
-## Aktueller Implementierungsstand – 10. Dezember 2026
+## Aktueller Implementierungsstand – 14. Dezember 2026
 
 - Commit `6eb5442` enthält die CRM-Detailseiten für Kontakte, Angebote und
   Freigaben inklusive rollenabhängiger Aktionen.
@@ -196,14 +196,10 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   wurden danach vollständig entfernt. Dabei wurde der Revise-Pfad korrigiert,
   sodass Account, Opportunity, Positionen, Netto-Wert und Rabatt ebenfalls an
   den Renderer übergeben werden.
-- Session 07D ist lokal integriert: `governance.department_chat_messages`
-  speichert die gemeinsame Historie, `#sales` ist für Sales/Teamleitung und
-  `#management` für Geschäftsführung/Admin sichtbar. Nutzerbeiträge werden
-  serverseitig anhand der Session-Rolle geprüft; deduplizierte Workflow-
-  Notifications erscheinen als Governance-Beiträge im passenden Kanal. Der
-  isolierte Sales-/Teamlead-History-Test, die Management-Sperre und der
-  Notification-Post wurden live geprüft und vollständig bereinigt. Eine
-  Discord-/externe Connector-Spiegelung ist davon getrennt und bleibt offen.
+- Session 07D bleibt als lokaler Backend-Prototyp erhalten, ist aber aus der
+  aktuellen Oberfläche und Abnahme herausgenommen. Die gemeinsame Historie,
+  Notification-Posts und die Discord-/externe Connector-Spiegelung werden erst
+  nach dem stabilen Wissenschat wieder aufgenommen.
 - Session 07B ist als lokale DE/EN-Sprachschicht integriert: der Locale-Cookie
   wird serverseitig gelesen, der Umschalter aktualisiert die aktuelle Ansicht,
   und Navigation, Listen, Dashboard, Inbox, Mailpit, Teamchat und Wissenschat
@@ -225,15 +221,17 @@ und sind reine UI-Referenzen, keine Implementierungsanweisung.
   Wiederholungsversand wurden geprüft; Testdaten und Mailpit-Nachricht wurden
   danach entfernt.
 
-- Sessions 04–07D sind dokumentiert und die jeweiligen lokalen Bausteine
-  statisch bzw. isoliert geprüft. Die lokale Session-08-Abnahme ist ebenfalls
-  dokumentiert und grün; Connectoren, Security-Gates und der finale Dev-Merge
-  bleiben als separate Abschlussarbeiten offen.
+- Sessions 04–07C sind dokumentiert und die jeweiligen lokalen Bausteine
+  statisch bzw. isoliert geprüft. Der lokale Session-08-Abnahmelauf inklusive
+  Lead-Audit, Admin-Eskalation und Draft-Mail ist grün; der Department-
+  Gruppenchat ist bewusst zurückgestellt. Connectoren, Security-Gates und ein
+  späterer Dev-Merge bleiben separate Abschlussarbeiten.
 - Der lokale Start funktioniert aus einem frischen Clone ohne externe Demo-
   Secrets und ohne manuelles Python-Seed-Skript.
 - Rollen, Quellen, Dokumente, Freigaben, Revisionen, Drafts und Due Items sind
-  für den lokalen Pfad isoliert belegt. Die vollständige Fehlereskalation und
-  Connector-Abnahme gehören noch in Session 08.
+  für den lokalen Pfad isoliert belegt. Die lokale Fehlereskalation an
+  `admin-01` ist ebenfalls live nachgewiesen; der externe Connector-Ping bleibt
+  ausgenommen.
 - Offene Connector-Abnahmen bleiben als solche gekennzeichnet und werden nicht
   als lokaler Live-Nachweis ausgegeben.
 - Der verfügbare lokale Security-Audit ist grün für Website und Discord-

@@ -3177,6 +3177,36 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 )
 
                 positions = lead_positions(cursor, opportunity_id, interests, headcount)
+                lead_correlation_id = str(uuid.uuid4())
+                cursor.execute(
+                    """
+                    INSERT INTO governance.audit_events
+                        (correlation_id, source, role_key, resource_key, action,
+                         decision, visible_fields, reason, metadata)
+                    VALUES (%s, 'local-provider-lead-intake', 'service_account',
+                            'pipeline', 'create', 'allow', %s, %s, %s::jsonb)
+                    """,
+                    (
+                        lead_correlation_id,
+                        [
+                            "account_id", "customer_id", "contact_id",
+                            "opportunity_id", "owner", "positions",
+                        ],
+                        "Website-Lead validiert und als Opportunity mit Positionen angelegt.",
+                        json.dumps(
+                            {
+                                "source": source,
+                                "account_id": account_id,
+                                "customer_id": customer_id,
+                                "contact_id": contact_id,
+                                "opportunity_id": opportunity_id,
+                                "owner": owner,
+                                "positions": positions,
+                            },
+                            ensure_ascii=False,
+                        ),
+                    ),
+                )
             connection.commit()
 
         result = {
@@ -3193,7 +3223,7 @@ def handle_lead(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             "updated_at": now(),
         }
         result["notification"] = emit_event_after_commit({
-            "correlation_id": str(uuid.uuid4()),
+            "correlation_id": lead_correlation_id,
             "event_key": f"lead:{opportunity_id}:assigned",
             "kind": "lead_assigned",
             "title": f"Lead {opportunity_id} zugewiesen",

@@ -1,6 +1,6 @@
 # NordBrew – kanonischer Session-Fahrplan
 
-Stand: 10. Dezember 2026
+Stand: 14. Dezember 2026
 Basis: `integration/stable-local-demo`
 Ziel: vollständige lokale Demo aus dem Repository, ohne externe Demo-Secrets.
 
@@ -34,16 +34,16 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | Nettowert und Owner-Zuweisung | integriert | Session 02, Positionssumme und Lastgrenze |
 | Persönliches Chat-Widget | integriert | Session 03b, Quellen- und Standanzeige |
 | CRM-Listen und Navigation | integriert | Accounts, Pipeline, Angebote, Freigaben, Kontakte, Verträge, Produkte; serverseitiger Owner-Scope |
-| Positionen bearbeiten und Parent-Accounts | offen/teilweise | Session 04 |
-| Angebotsdetail und Freigabeaktionen | integriert/Abnahme offen | Session 04/05 |
-| UC-04 und UC-05 lokal end-to-end | Backend-Happy-Path integriert / UI-Abnahme offen | Session 05 |
-| vollständige Reminder-Kette | teilweise | Session 06A |
-| Adminsicht und Mailpit-Ansicht | teilweise integriert | Session 06B |
-| Rollen-Dashboards | offen | Session 07A |
+| Positionen bearbeiten und Parent-Accounts | lokal integriert / isoliert geprüft | Session 04 |
+| Angebotsdetail und Freigabeaktionen | lokal integriert / isoliert geprüft | Session 04/05 |
+| UC-04 und UC-05 lokal end-to-end | lokal grün mit PDF und Draft | Session 05 |
+| vollständige Reminder-Kette | lokal integriert / isoliert geprüft | Session 06A |
+| Adminsicht und Mailpit-Ansicht | lokal integriert / isoliert geprüft | Session 06B |
+| Rollen-Dashboards | lokal integriert / Rollen-Scope geprüft | Session 07A |
 | Sprachschicht | integriert / live geprüft | Session 07B |
-| Template-Editor | integriert / Render-Abnahme offen | Session 07C |
-| Department-Gruppenchat | lokal integriert / Connector offen | Session 07D |
-| finale Abnahme und Dev-Merge | offen | Session 08 |
+| Template-Editor | lokal integriert / Render-Abnahme grün | Session 07C |
+| Department-Gruppenchat | zurückgestellt; Backend bleibt vorbereitet | Session 07D |
+| finale lokale Abnahme | grün; Scanner- und Connector-Gates offen | Session 08 |
 
 ## Session-Reihenfolge
 
@@ -93,9 +93,8 @@ Freigabeentscheidungen im Browser ohne serverseitige Prüfung.
 
 Abnahme: Happy Path, Reject mit Begründung, Revise mit Rücksetzung, Draft mit
 PDF-Anhang und Vertragserstellung erst nach gültiger Freigabe. Der lokale
-Angebots-/Vertrags-Happy-Path ist isoliert verifiziert; offen bleiben der
-vollständige Mehrrollen-Rollentest über die Website, die echte Connector-
-Abnahme und die UI-Abnahme von Vertrag senden/signieren.
+Angebots-/Vertrags-Happy-Path ist isoliert und über die Website geprüft; offen
+bleiben nur externe Connectoren und zusätzliche visuelle Produktionsabnahme.
 
 ## Session 06A – Reminder und Due Items
 
@@ -158,13 +157,10 @@ Abnahme und die UI-Abnahme von Vertrag senden/signieren.
 - gemeinsame Historie je Department;
 - Notifications und Workflowmeldungen als Chatbeiträge darstellen;
 - Rollen- und Channel-Zugriff serverseitig prüfen.
-- Lokal umgesetzt: `#sales` für Sales/Teamleitung und `#management` für
-  Geschäftsführung/Admin; Nutzerbeiträge und Governance-Posts werden in
-  PostgreSQL persistiert, Workflow-Events über `event_key` dedupliziert.
-- Live isoliert geprüft: Sales kann posten und die gemeinsame Historie lesen,
-  der Management-Kanal wird für Sales mit `403` verweigert, Teamleitung sieht
-  die Sales-Historie und eine Test-Notification erscheint als Systembeitrag.
-- Discord-Spiegelung und echter Connectorbetrieb bleiben bewusst in Session 08.
+- Der Department-Gruppenchat ist als Backend-Prototyp vorhanden, wird aber aus
+  der aktuellen Oberfläche und Abnahme herausgenommen. Gemeinsame Historie,
+  Notification-Posts und Discord-Spiegelung werden erst nach dem stabilen
+  Wissenschat wieder aufgenommen.
 
 ## Session 08 – finale Abnahme
 
@@ -200,8 +196,9 @@ Google Drive/Gmail/Discord-Connectoren.
 
 ## Definition of Done
 
-Alle geplanten Sessions bis 07D sind dokumentiert, getestet und integriert.
-Der lokale Session-08-Abnahmelauf ist grün. Offen bleiben die optionalen
+Alle lokalen Pflichtbausteine bis 07C sind dokumentiert, getestet und
+integriert; 07D ist bewusst zurückgestellt. Der lokale Session-08-Abnahmelauf
+ist grün. Offen bleiben die optionalen
 Google-/Gmail-/Discord-Connector-Nachweise, die
 Security-/Dependency-/Image-Gates und die Vorbereitung des Dev-Merges. Der
 lokale Phase-1-Pfad muss frisch aus dem Repository ohne externe Demo-Secrets

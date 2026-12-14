@@ -1,8 +1,8 @@
 # Ausführungsprotokoll und Fehlermeldung
 
-Ziel: Jede Ausführung eines n8n-Workflows steht mit Status in der Governance-Datenbank, und jeder Fehlschlag erscheint zusätzlich im internen Discord-Kanal `ci`. Die Meldung ist kurz; die Einzelheiten holt sich der Admin über die `execution_id` aus der Tabelle.
+Ziel: Jede Ausführung eines n8n-Workflows steht mit Status in der Governance-Datenbank. Schwere oder wiederholte Fehler erzeugen zusätzlich eine interne Admin-Notification; die Einzelheiten holt sich der Admin über die `execution_id` aus der Tabelle. Discord bleibt ein späterer Connector.
 
-Stand vom 7. Dezember 2026: Tabelle, beide Workflows und die Discord-Meldung sind in Betrieb und mit einem erzwungenen Fehlschlag nachgewiesen.
+Stand vom 14. Dezember 2026: Tabelle, Fehlerdiagnose, Cleanup und die lokale Admin-Eskalation sind im self-contained Stack nachgewiesen. Der externe Discord-Ping ist bewusst nicht Teil dieser Abnahme.
 
 ## Aufbau
 
@@ -10,13 +10,13 @@ Stand vom 7. Dezember 2026: Tabelle, beide Workflows und die Discord-Meldung sin
 Fachworkflow scheitert
   → NordBrew · Workflow-Fehler melden v1 (Error Trigger)
       → governance.workflow_runs (Zeile mit status = failed und Begründung)
-      → Discord-Kanal ci
+      → governance.notifications (Admin bei schwerem oder wiederholtem Fehler)
 Zeitplan, alle 15 Minuten
   → NordBrew · Ausführungen erfassen v1
       → governance.workflow_runs (alle Ausführungen, auch die erfolgreichen)
 ```
 
-Zwei Wege, weil ein Weg allein es nicht leisten kann: Der Error Trigger feuert **nur** bei einem Fehlschlag, und zwar sofort — er ist die Quelle für Begründung und Discord-Meldung. Erfolgreiche Ausführungen melden sich nirgends, die müssen nachgetragen werden. Beide Wege treffen sich über die eindeutige `execution_id` auf derselben Zeile; der Nachtrag überschreibt eine schon erfasste Begründung nicht.
+Zwei Wege, weil ein Weg allein es nicht leisten kann: Der Error Trigger feuert **nur** bei einem Fehlschlag, und zwar sofort — er ist die Quelle für Begründung und die lokale Eskalation. Erfolgreiche Ausführungen melden sich nirgends, die müssen nachgetragen werden. Beide Wege treffen sich über die eindeutige `execution_id` auf derselben Zeile; der Nachtrag überschreibt eine schon erfasste Begründung nicht.
 
 ## Warum eine eigene Tabelle
 
@@ -52,36 +52,42 @@ SELECT * FROM governance.workflow_runs WHERE execution_id = 75;
 
 ## Der Fehler-Workflow
 
-`NordBrew · Workflow-Fehler melden v1`, drei Knoten: `Fehler empfangen` (Error Trigger) → `Lauf protokollieren` (Postgres) → `Fehler nach ci melden` (Discord).
+`NordBrew · Workflow-Fehler melden v1`, vier Knoten: `Fehler empfangen` (Error Trigger) → `Lauf protokollieren` (Postgres) → `Dauerfehler prüfen` (Postgres) → `Lokale Fehlerbenachrichtigung` (Admin-Notification).
 
 Er wird nicht verdrahtet, sondern **eingetragen**: bei jedem Fachworkflow unter *Settings → Error Workflow*. Damit steht die Fehlerbehandlung an einer Stelle, statt als Fehlerzweig in jedem Workflow zu liegen, und sie greift auch bei harten Abbrüchen, bei denen ein `onError` am Knoten nicht mehr zum Zug kommt.
 
-Fünf Festlegungen:
+Die lokale Demo hat dafür fünf Festlegungen:
 
-- **Erst schreiben, dann melden.** Scheitert das Schreiben in die Tabelle, geht die Discord-Meldung trotzdem heraus (`onError: continueRegularOutput`). Die Meldung ist wichtiger als ihre Ablage.
-- **Der Absender ist der Lead-Bot.** Entscheidung von Ronny am 7. Dezember 2026: Die Meldungen gehen über die bestehende Credential `NordBrew Lead Bot`, statt für den Governance-Bot eine zweite Discord-Credential in n8n anzulegen. Ein Bot, der in beide Kanäle schreibt, genügt für die Demo; der Token des Governance-Bots steht als `DISCORD_GOVERNANCE_BOT_TOKEN` in der lokalen `.env` und bleibt unbenutzt. Soll der Absender später trennen, genügt ein Wechsel am Discord-Knoten.
-- **Der Fehlertext wird nicht gefiltert.** Entscheidung von Ronny am 7. Dezember 2026: Die Meldung darf Einzelheiten nennen, Kundendaten eingeschlossen — gerade der verletzte Wert macht den Grund des Fehlers erkennbar. Gepostet werden bis zu 1000 Zeichen des Fehlertexts (Discord lässt 2000 je Nachricht zu), dieselben 1000 landen in `error_message`, der Anfang des Stacktrace im `error_log`. Preis dafür: Discord ist ein externer Dienst, und eine Meldung kann eine E-Mail-Adresse oder einen Firmennamen enthalten. Für die Demo mit synthetischen Daten unkritisch; vor einem echten Einsatz wäre das wie bei der Lead-Meldung zu klären (siehe [discord-lead-benachrichtigung.md](discord-lead-benachrichtigung.md), Abschnitt Datenschutz).
-- **Jeder Fehlschlag zählt einzeln.** Entscheidung von Ronny am 7. Dezember 2026: keine Bündelung und keine Dämpfung. Scheitert ein Workflow hundertmal, stehen hundert Zeilen in der Tabelle und hundert Meldungen im Kanal. Begründung: Ein zusammengefasster Eintrag verdeckt, wie oft und wie lange etwas schiefgeht. Ein Wiederholungsversuch derselben Ausführung bekommt in n8n eine neue Nummer und damit ebenfalls eine eigene Zeile.
-- **Ohne Ausführungsnummer wird nichts geschrieben.** Bei manchen Abbrüchen liefert der Error Trigger keine `execution.id`. Dann schreibt die Abfrage keine Zeile (`WHERE $1::bigint IS NOT NULL`), statt eine Kennung zu erfinden. Die Discord-Meldung geht gleichwohl heraus, mit dem Hinweis „ohne Kennung".
+- **Erst schreiben, dann benachrichtigen.** Der Fehlerlauf schreibt Diagnose und lokale Admin-Notification getrennt; die Fehlerdiagnose bleibt auch bei einem Benachrichtigungsfehler erhalten.
+- **Schwere und Dauerfehler eskalieren.** Ein einzelner normaler Fachfehler bleibt im Workflow-Log. Ab drei gleichen Fehlern im Zeitfenster oder bei einem schweren Betriebsfehler wird `admin-01` als `escalation` benachrichtigt.
+- **Der Fehlertext wird begrenzt.** Bis zu 1000 Zeichen landen in `error_message`; der Anfang des Stacktrace bleibt in `error_log`. Die lokale Demo arbeitet mit synthetischen Daten.
+- **Jeder Fehlschlag zählt einzeln.** Keine Bündelung und keine Dämpfung: Scheitert ein Workflow hundertmal, stehen hundert Zeilen in der Tabelle. Eine Admin-Notification wird dagegen nur über den eindeutigen `event_key` je Workflowfehler aktualisiert, damit Retries nicht die Inbox fluten. Ein Wiederholungsversuch derselben Ausführung bekommt in n8n eine neue Nummer und damit ebenfalls eine eigene Zeile.
+- **Ohne Ausführungsnummer wird nichts geschrieben.** Bei manchen Abbrüchen liefert der Error Trigger keine `execution.id`. Dann schreibt die Abfrage keine Zeile (`WHERE $1::bigint IS NOT NULL`), statt eine Kennung zu erfinden.
 
 ### Eingetragen bei
 
-Eingetragen ist er seit dem 7. Dezember 2026 bei allen Fachworkflows:
+Im lokalen self-contained Profil wird er gemeinsam mit den lokalen Workflows
+importiert und veröffentlicht:
 
 | Workflow | Aktiv |
 | --- | --- |
-| NordBrew · Lead Intake v1 | ja |
+| NordBrew · Company Chat Local Provider v1 | ja |
+| NordBrew · Contract Create Local v1 | ja |
+| NordBrew · Local Offer Actions v1 | ja |
+| NordBrew · Due Items Process Local v1 | ja |
+| NordBrew · Workflow-Fehler melden v1 | ja |
 | NordBrew · Ausführungen erfassen v1 | ja |
-| NordBrew · Governance Check v1/v2 | ja |
-| NordBrew · Knowledge Query v1 | ja |
-| NordBrew · Sales Draft and Approval v1 | ja |
-| NordBrew · E-Mail-Triage Sales-Postfach | noch nicht |
+| NordBrew · Workflow-Läufe aufräumen v1 | ja |
 
-Die drei älteren Workflows waren zunächst nicht erreichbar, weil ihnen der Schalter `availableInMCP` fehlte — sie entstanden, bevor es die MCP-Freigabe je Workflow gab. Ronny hat sie am 7. Dezember 2026 in n8n freigegeben, danach war der Eintrag eine Sache von drei Aufrufen. Die E-Mail-Triage hat den Eintrag ebenfalls, er greift, sobald der Workflow aktiv ist.
+Die lokalen Dateien liegen in `backend/n8n/workflows/`; ihr Error-Workflow-
+Eintrag wird beim Import aus `settings.errorWorkflow` übernommen. Die
+connector-gebundenen Workflows werden im lokalen Startscript absichtlich
+unpublished, damit fehlende Google-/Discord-Credentials keine Scheinfails
+erzeugen. Sie bleiben für eine spätere Integrationsabnahme im Repository.
 
-Der Eintrag steht auch in den exportierten Workflow-Dateien unter `backend/n8n/workflows/` (`settings.errorWorkflow`). Das ist nicht Zierde: `bootstrap-phase1.sh` importiert `knowledge-query.json` und `sales-process.json` bei jedem Bootstrap, und ohne den Eintrag in der Datei wäre die Einstellung nach einem Neuaufsetzen wieder weg.
-
-Ohne Eintrag bleiben: `NordBrew · Workflow-Fehler melden v1` selbst, damit er sich nicht selbst aufruft, und die archivierten Test- und Hilfsworkflows. Der Error Trigger feuert ohnehin nur bei Produktionsausführungen, nicht bei einem manuellen Testlauf im Editor.
+Ohne Eintrag bleibt nur der Fehler-Workflow selbst, damit er sich nicht
+rekursiv aufruft. Der Error Trigger feuert ohnehin nur bei
+Produktionsausführungen, nicht bei einem manuellen Testlauf im Editor.
 
 ## Der Erfassungslauf
 
@@ -104,12 +110,15 @@ Am 7. Dezember 2026 mit einem Wegwerf-Workflow `NordBrew · Fehlertest` (Webhook
 | Geprüft | Ergebnis |
 | --- | --- |
 | Zeile bei Fehlschlag | `execution_id` 75, `status` `failed`, `failed_node` `Absichtlich scheitern`, Meldung und Stacktrace im `error_log` |
-| Discord | Meldung im Kanal `ci`, mit Workflow, Ausführungsnummer, Knoten, Fehlertext, Adresse der Ausführung und dem Verweis auf die Tabelle |
+| Lokale Admin-Notification | Bei schwerem oder wiederholtem Fehler mit Workflow, Ausführungsnummer, Knoten, Fehlertext, Fehlerart und Fehleranzahl; Empfänger ist `admin-01` |
 | Nachtrag | Der Erfassungslauf ergänzte `n8n_status` `error` und `duration_ms` 65, ohne Knoten und Meldung zu überschreiben |
 | Erfolgreiche Läufe | Ausführung 74 (Lead-Eingang) als `successful` mit 24.805 ms erfasst |
 
 ## Eskalation und Aufräumen
 
-- Ein einzelner normaler Fachfehler wird in `#ci` gemeldet.
-- Ab drei gleichen Fehlern im letzten Zeitfenster oder bei einem schweren Betriebsfehler (Credential-/Berechtigungsfehler, Timeout/Verbindungsabbruch, Quota-/Rate-Limit, Aktivierungs- oder Ressourcenfehler) wird zusätzlich `ESKALATION` markiert und die in `NORDBREW_FAILURE_ESCALATION_ROLE_ID` konfigurierte Discord-Rolle erwähnt.
+- Ein einzelner normaler Fachfehler bleibt im Workflow-Log.
+- Ab drei gleichen Fehlern im letzten Zeitfenster oder bei einem schweren Betriebsfehler (Credential-/Berechtigungsfehler, Timeout/Verbindungsabbruch, Quota-/Rate-Limit, Aktivierungs- oder Ressourcenfehler) wird zusätzlich eine `escalation`-Notification für `admin-01` geschrieben.
+- Kontrollierte Geschäftsablehnungen (zum Beispiel eine nicht erlaubte Freigabe) werden protokolliert, aber nicht als Betriebsfehler an Admin eskaliert.
 - `workflow-runs-cleanup.json` löscht täglich Läufe älter als `NORDBREW_WORKFLOW_RUN_RETENTION_DAYS` (Default 90 Tage).
+
+Discord, Gmail und Drive sind dafür keine Voraussetzung. Ihre späteren Meldungs-, Mail- und Dokumentkopien werden als Connector-Schicht ergänzt; der lokale Admin-Empfänger und Mailpit bilden den Day-One-Nachweis.

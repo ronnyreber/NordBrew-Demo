@@ -1,6 +1,6 @@
 # Lokale NordBrew-Demo
 
-Stand: 2026-12-10
+Stand: 2026-12-14
 Geltungsbereich: `integration/stable-local-demo`
 
 Dieses Dokument ist die verbindliche Installations- und Betriebsanleitung für
@@ -147,9 +147,19 @@ Dependency- und Image-Scanning sowie ein externes Threat Model erforderlich.
 
 ```bash
 ./scripts/test-suite.sh
+./scripts/test-lead-intake-runtime.sh
+./scripts/test-admin-escalation.sh
+./scripts/test-ux-acceptance.sh
 docker compose config --quiet
 ./scripts/security-audit.sh
 ```
+
+Die drei Runtime-Skripte verwenden markierte Wegwerfdatensätze und räumen
+Opportunitys, Dokumente, Notifications, Due Items sowie Mailpit-Drafts nach
+dem Lauf wieder auf. Der Lead-Test prüft zusätzlich den Audit-Eintrag mit den
+erzeugten Positionen; der Eskalationstest prüft eine interne Admin-Notification
+für einen nicht auflösbaren Empfänger. Ein externer Discord-, Drive- oder
+Gmail-Nachweis ist darin absichtlich nicht enthalten.
 
 Der aktuelle npm-Audit ist für Website und Discord sauber (`0 vulnerabilities`).
 Website, Provider und Discord-Adapter verwenden zusätzlich auf Digest gepinnte
