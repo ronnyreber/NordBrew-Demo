@@ -57,8 +57,7 @@ cd NordBrew-Demo
 Das Skript:
 
 1. kopiert `.env.example` einmalig nach `.env`,
-2. erzeugt `POSTGRES_PASSWORD`, `N8N_ENCRYPTION_KEY` und
-   `N8N_ADAPTER_SHARED_SECRET` mit `openssl rand -hex 32`,
+2. erzeugt `POSTGRES_PASSWORD` und `N8N_ENCRYPTION_KEY` mit `openssl rand -hex 32`,
 3. setzt `.env` auf Modus `600`,
 4. prüft, dass `.env` nicht von Git verfolgt wird,
 5. startet `docker compose --profile self-contained up -d --build`.
@@ -119,6 +118,14 @@ Website-Pfad gesperrt.
 
 ## 6. Optionaler Discord-Adapter
 
+Der Standardstart benötigt weder Discord- noch Google-Zugangsdaten. Die alten
+Workflows sind im bestehenden n8n archiviert. Die Referenzen im Repository
+enthalten Platzhalter und sind inaktiv. Eine Reaktivierung erfordert neue
+Berechtigungen und Zuordnungen. Die lokalen Nachfolger der Eingangstriage
+und der automatischen Standortsuche sind als T-24 und T-25 im
+[Aufgabenboard](tasks.md) geplant.
+
+
 Discord ist ein optionaler Integrationsadapter, nicht die Voraussetzung für den
 lokalen Demo-Start. Er wird nur gestartet, wenn lokale Discord-Werte in `.env`
 gesetzt sind:
@@ -127,8 +134,9 @@ gesetzt sind:
 docker compose --profile discord up -d --build discord-adapter
 ```
 
-Der Adapter braucht insbesondere `DISCORD_GOVERNANCE_BOT_TOKEN` und
-`DISCORD_GUILD_ID`. Tokens gehören ausschließlich in `.env`; die Dateien unter
+Für eine spätere Aktivierung braucht der Adapter `DISCORD_GOVERNANCE_BOT_TOKEN`,
+`DISCORD_GUILD_ID` und ein neu erzeugtes `N8N_ADAPTER_SHARED_SECRET` sowie die
+passende n8n-Verbindung. Diese Werte gehören ausschließlich in `.env`. Die Dateien unter
 `secrets/` bleiben lokal und werden nicht committet. Die rollenbezogenen
 Commands sind in der Discord-Dokumentation beschrieben.
 
@@ -137,7 +145,7 @@ Commands sind in der Discord-Dokumentation beschrieben.
 - Ports werden standardmäßig ausschließlich an `127.0.0.1` gebunden.
 - `.env` ist ignoriert, wird mit zufälligen Werten erzeugt und muss Modus `600`
   haben.
-- PostgreSQL-, n8n- und Adapter-Secrets haben keine Compose-Fallbackwerte.
+- PostgreSQL und n8n verlangen lokale Secrets. Der optionale Discord-Adapter verweigert den Start ohne eigene Zugangsdaten.
 - Container-Images sind über Digest gepinnt; Updates erfolgen bewusst und mit
   erneutem Audit.
 - `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` verhindert den Zugriff importierter

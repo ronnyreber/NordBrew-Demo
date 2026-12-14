@@ -20,7 +20,7 @@ mode="$(stat -c '%a' .env 2>/dev/null || stat -f '%Lp' .env)"
   exit 1
 }
 
-for key in POSTGRES_PASSWORD N8N_ENCRYPTION_KEY N8N_ADAPTER_SHARED_SECRET; do
+for key in POSTGRES_PASSWORD N8N_ENCRYPTION_KEY; do
   value="$(sed -n "s/^${key}=//p" .env | tail -n 1)"
   if [[ ${#value} -lt 32 || "$value" == change_me* || "$value" == __* ]]; then
     echo "$key is missing or still a placeholder in .env." >&2

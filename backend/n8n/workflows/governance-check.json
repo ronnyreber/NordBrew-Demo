@@ -1,7 +1,7 @@
 {
   "id": "nordbrew-governance-v1",
   "name": "NordBrew · Governance Check v1/v2",
-  "active": true,
+  "active": false,
   "settings": {
     "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
     "executionOrder": "v1",
@@ -21,8 +21,10 @@
       "name": "Governance Check Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
-      "position": [-680, 0],
-      "webhookId": "nordbrew-governance-check",
+      "position": [
+        -680,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "nordbrew-discord-adapter",
@@ -38,7 +40,10 @@
       "name": "Validate Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-440, 0]
+      "position": [
+        -440,
+        0
+      ]
     },
     {
       "parameters": {
@@ -59,7 +64,10 @@
         }
       },
       "alwaysOutputData": true,
-      "position": [-160, 0]
+      "position": [
+        -160,
+        0
+      ]
     },
     {
       "parameters": {
@@ -69,7 +77,10 @@
       "name": "Build Decision",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [120, 0]
+      "position": [
+        120,
+        0
+      ]
     },
     {
       "parameters": {
@@ -89,7 +100,10 @@
           "name": "NordBrew PostgreSQL"
         }
       },
-      "position": [400, 0]
+      "position": [
+        400,
+        0
+      ]
     },
     {
       "parameters": {
@@ -101,14 +115,67 @@
       "name": "Return Decision",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [660, 0]
+      "position": [
+        660,
+        0
+      ]
     }
   ],
   "connections": {
-    "Governance Check Webhook": {"main": [[{"node": "Validate Request", "type": "main", "index": 0}]]},
-    "Validate Request": {"main": [[{"node": "Load Policy", "type": "main", "index": 0}]]},
-    "Load Policy": {"main": [[{"node": "Build Decision", "type": "main", "index": 0}]]},
-    "Build Decision": {"main": [[{"node": "Write Audit Event", "type": "main", "index": 0}]]},
-    "Write Audit Event": {"main": [[{"node": "Return Decision", "type": "main", "index": 0}]]}
+    "Governance Check Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Load Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Policy": {
+      "main": [
+        [
+          {
+            "node": "Build Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Decision": {
+      "main": [
+        [
+          {
+            "node": "Write Audit Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Audit Event": {
+      "main": [
+        [
+          {
+            "node": "Return Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   }
 }

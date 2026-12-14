@@ -24,7 +24,7 @@ for name, example in examples.items():
 
 node_names = {node["name"] for node in workflow["nodes"]}
 assert {"Governance Check Webhook", "Load Policy", "Write Audit Event", "Return Decision"}.issubset(node_names)
-assert workflow["active"] is True
+assert workflow["active"] is False
 assert workflow["id"] == "nordbrew-governance-v1"
 for node in workflow["nodes"]:
     if node["type"] == "n8n-nodes-base.postgres":

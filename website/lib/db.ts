@@ -11,7 +11,7 @@ export function pool(): Pool {
       port: Number(process.env.POSTGRES_PORT ?? 5432),
       database: process.env.POSTGRES_DB ?? "nordbrew",
       user: process.env.POSTGRES_USER ?? "nordbrew",
-      password: process.env.POSTGRES_PASSWORD ?? "REDACTED_LOCAL_PASSWORD",
+      password: process.env.POSTGRES_PASSWORD,
       max: 5,
       connectionTimeoutMillis: 3000,
     });

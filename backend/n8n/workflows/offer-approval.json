@@ -1,12 +1,12 @@
 {
   "id": "nordbrew-offer-approval-v1",
   "name": "NordBrew · Offer Approval Gate v1",
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "none",
-    "availableInMCP": true,
+    "availableInMCP": false,
     "timezone": "Europe/Berlin"
   },
   "nodes": [
@@ -72,7 +72,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -112,7 +112,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -132,7 +132,6 @@
         -1240,
         0
       ],
-      "webhookId": "nordbrew-offer-approval",
       "credentials": {
         "httpHeaderAuth": {
           "id": "nordbrew-discord-adapter",
@@ -209,8 +208,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -252,8 +250,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-80943a5e11",
-          "cachedResultName": "NordBrew – Produktkatalog"
+          "value": "demo-catalog"
         },
         "sheetName": {
           "__rl": true,
@@ -282,7 +279,7 @@
       ],
       "credentials": {
         "googleApi": {
-          "id": "nordbrew-google-sheets",
+          "id": "demo-googleApi",
           "name": "Google Service Account NordBrew Vertrieb"
         }
       }
@@ -295,8 +292,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -407,8 +403,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,

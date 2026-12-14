@@ -1,12 +1,12 @@
 {
   "id": "nordbrew-offer-approval-required-v1",
   "name": "NordBrew · Offer Approval Required Notification v1",
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "none",
-    "availableInMCP": true,
+    "availableInMCP": false,
     "timezone": "Europe/Berlin"
   },
   "nodes": [
@@ -25,7 +25,6 @@
         -1120,
         0
       ],
-      "webhookId": "nordbrew-offer-approval-required",
       "credentials": {
         "httpHeaderAuth": {
           "id": "nordbrew-discord-adapter",
@@ -55,8 +54,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-80943a5e11",
-          "cachedResultName": "NordBrew – Produktkatalog"
+          "value": "demo-catalog"
         },
         "sheetName": {
           "__rl": true,
@@ -98,8 +96,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,

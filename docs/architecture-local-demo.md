@@ -63,7 +63,7 @@ Mailpit
 - Der Local-Provider-Volume enthält die erzeugten lokalen Dokumente und
   `.eml`-Drafts. Mailpit hält die SMTP-/UI-Sicht.
 - Google Sheets/Drive/Gmail sind im lokalen Standardprofil weder erforderlich
-  noch führend. Die alten Connector-Workflows bleiben unpubliziert und dienen
+  noch führend. Die früheren Connector-Workflows sind in der bestehenden Demo archiviert und dienen
   nur als späterer Integrationspfad.
 
 ## 4. Laufzeit- und Datenflüsse

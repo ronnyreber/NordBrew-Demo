@@ -17,3 +17,19 @@ __pycache__/
 # Schluesseldateien von Dienstkonten, egal wo sie im Projekt landen.
 *service-account*.json
 *-serviceaccount*.json
+
+# Lokale Konfiguration und Zugangsdaten, auch in Unterprojekten
+.env.*
+!.env.example
+*.env
+*.pem
+*.p12
+*.pfx
+*.key
+*client_secret*.json
+*credentials*.json
+*service_account*.json
+*.dump
+*.pgpass
+*.sqlite
+*.sqlite3

@@ -1,7 +1,7 @@
 {
   "id": "nordbrew-angebot-revidieren-v1",
   "name": "NordBrew · Angebot revidieren v1",
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "timezone": "Europe/Berlin",
@@ -24,7 +24,6 @@
         -760,
         0
       ],
-      "webhookId": "nordbrew-legacy-offer-revise",
       "credentials": {
         "httpHeaderAuth": {
           "id": "nordbrew-discord-adapter",
@@ -119,8 +118,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -154,8 +152,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -234,8 +231,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,

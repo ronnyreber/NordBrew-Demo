@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -21,23 +22,23 @@ import psycopg
 NUMBER_RE = re.compile(r"[^0-9,.-]+")
 
 SOURCE_SHEETS = {
-    "accounts": ("demo-file-e2cb7e63c9", "Accounts", ("account_id",)),
-    "contacts": ("demo-file-e2cb7e63c9", "Kontakte", ("kontakt_id",)),
-    "pipeline": ("demo-file-e2cb7e63c9", "Pipeline", ("opportunity_id",)),
-    "pipeline_positions": ("demo-file-e2cb7e63c9", "Pipelinepositionen", ("position_id",)),
-    "offers": ("demo-file-e2cb7e63c9", "Angebote", ("angebot_id", "revision_id")),
-    "offer_positions": ("demo-file-e2cb7e63c9", "Angebotspositionen", ("position_id",)),
-    "contracts": ("demo-file-e2cb7e63c9", "Verträge", ("vertrag_id",)),
-    "contract_positions": ("demo-file-e2cb7e63c9", "Vertragspositionen", ("position_id",)),
-    "devices": ("demo-file-e2cb7e63c9", "Geräte", ("geraet_id",)),
-    "products": ("demo-file-80943a5e11", "Produkte", ("produkt_id",)),
-    "discounts": ("demo-file-80943a5e11", "Rabatte", ("regel_id",)),
-    "inventory": ("demo-file-bb7f8921c4", "Lagerbestand", ("artikel_id", "produkt_id")),
-    "suppliers": ("demo-file-621e743cdc", "Lieferanten", ("lieferant_id",)),
-    "purchase_prices": ("demo-file-621e743cdc", "Einkaufspreise", ("eintrag_id",)),
-    "orders": ("demo-file-96f9734ad1", "Bestellungen", ("bestellung_id",)),
-    "order_positions": ("demo-file-96f9734ad1", "Bestellpositionen", ("position_id",)),
-    "tickets": ("demo-file-cda4b7964d", "Tickets", ("ticket_id",)),
+    "accounts": ("demo-sales", "Accounts", ("account_id",)),
+    "contacts": ("demo-sales", "Kontakte", ("kontakt_id",)),
+    "pipeline": ("demo-sales", "Pipeline", ("opportunity_id",)),
+    "pipeline_positions": ("demo-sales", "Pipelinepositionen", ("position_id",)),
+    "offers": ("demo-sales", "Angebote", ("angebot_id", "revision_id")),
+    "offer_positions": ("demo-sales", "Angebotspositionen", ("position_id",)),
+    "contracts": ("demo-sales", "Verträge", ("vertrag_id",)),
+    "contract_positions": ("demo-sales", "Vertragspositionen", ("position_id",)),
+    "devices": ("demo-sales", "Geräte", ("geraet_id",)),
+    "products": ("demo-catalog", "Produkte", ("produkt_id",)),
+    "discounts": ("demo-catalog", "Rabatte", ("regel_id",)),
+    "inventory": ("demo-inventory", "Lagerbestand", ("artikel_id", "produkt_id")),
+    "suppliers": ("demo-purchasing", "Lieferanten", ("lieferant_id",)),
+    "purchase_prices": ("demo-purchasing", "Einkaufspreise", ("eintrag_id",)),
+    "orders": ("demo-orders", "Bestellungen", ("bestellung_id",)),
+    "order_positions": ("demo-orders", "Bestellpositionen", ("position_id",)),
+    "tickets": ("demo-tickets", "Tickets", ("ticket_id",)),
 }
 
 
@@ -652,7 +653,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=5432)
     parser.add_argument("--database", default="nordbrew")
     parser.add_argument("--user", default="nordbrew")
-    parser.add_argument("--password", default="REDACTED_LOCAL_PASSWORD")
+    parser.add_argument("--password", default=os.environ.get("POSTGRES_PASSWORD"))
     args = parser.parse_args()
     data: dict[str, Any] = {}
     for export in args.exports:

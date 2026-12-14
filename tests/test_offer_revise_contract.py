@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 workflow = json.loads((ROOT / "backend/n8n/workflows/offer-revise.json").read_text())
 names = {node["name"] for node in workflow["nodes"]}
 
-assert workflow["active"] is True
+assert workflow["active"] is False
 webhook = next(node for node in workflow["nodes"] if node["name"] == "Offer Revise Webhook")
 assert webhook["parameters"]["path"] == "nordbrew/offer-revise"
 for required in (

@@ -46,7 +46,7 @@ DB_HOST = os.environ.get("POSTGRES_HOST", "postgres")
 DB_PORT = int(os.environ.get("POSTGRES_PORT", "5432"))
 DB_NAME = os.environ.get("POSTGRES_DB", "nordbrew")
 DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
-DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "REDACTED_LOCAL_PASSWORD")
+DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
 PREFERRED_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
 OLLAMA_MODEL = ""
@@ -3697,7 +3697,6 @@ def bootstrap_repo_snapshot(connection: Any) -> None:
         "--port", str(DB_PORT),
         "--database", DB_NAME,
         "--user", DB_USER,
-        "--password", DB_PASSWORD,
     ]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
