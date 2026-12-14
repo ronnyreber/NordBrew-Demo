@@ -1,6 +1,6 @@
 {
   "source": "NordBrew – Produktkatalog, Blatt Produkte",
-  "spreadsheet": "https://docs.google.com/spreadsheets/d/demo-file-80943a5e11/edit#gid=1740658468",
+  "spreadsheet": "demo-catalog",
   "asOf": "2026-12-07",
   "note": "Abzug aus dem Produktkatalog. Fuehrende Quelle bleibt das Spreadsheet; bei Preisaenderungen wird diese Datei neu erzeugt.",
   "currency": "EUR",
