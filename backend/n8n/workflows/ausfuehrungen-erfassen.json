@@ -25,7 +25,9 @@
       "position": [0, 0]
     },
     {
-      "parameters": {},
+      "parameters": {
+        "inputSource": "passthrough"
+      },
       "id": "collector-manual-trigger",
       "name": "Manuell ausführen",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
