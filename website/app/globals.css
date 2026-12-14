@@ -1577,6 +1577,10 @@ a:focus-visible {
 }
 
 .konto__rolle {
+  max-width: 10rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 14px;
   font-weight: 500;
 }
@@ -1816,6 +1820,14 @@ button.knopf--gesperrt:disabled {
 /* Unter dieser Breite passen Marke, Navigation und Werkzeuge nicht mehr
    nebeneinander in drei Spalten: dann wieder Fluss, und die Navigation
    scrollt in sich statt die Marke umzubrechen. */
+@media (max-width: 1500px) {
+  .intern__kopfbahn { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .intern__link { padding-inline: 7px; font-size: 14px; }
+}
+@media (max-width: 1400px) {
+  .konto__rolle { max-width: 6rem; }
+}
+
 @media (max-width: 1080px) {
   .intern__kopfbahn {
     display: flex;
@@ -3127,4 +3139,27 @@ button.knopf--gesperrt:disabled {
     width: auto;
     max-width: none;
   }
+}
+
+.intern__toggle { display: none; }
+.intern__links { display: flex; gap: 4px; }
+@media (max-width: 1240px) {
+  .intern__kopfbahn { display: flex; gap: 10px; padding-inline: 12px; }
+  .intern__navigation { margin-right: auto; overflow: visible; }
+  .intern__toggle {
+    display: block; width: 40px; height: 40px; font-size: 22px;
+    background: transparent; color: var(--text-invers);
+    border: 1px solid var(--rahmen-dunkel); border-radius: var(--radius);
+  }
+  .intern__links { display: none; }
+  .intern__links--open {
+    display: grid; position: absolute; inset: 100% 0 auto; padding: 12px;
+    max-height: calc(100dvh - 60px); overflow-y: auto;
+    background: var(--gruen-kachel); box-shadow: 0 8px 18px #0003;
+  }
+  .intern__link { padding: 12px; font-size: 16px; }
+  .intern__link--aktiv { text-decoration: underline; }
+}
+@media (max-width: 460px) {
+  .intern__marke span { display: none; }
 }

@@ -24,13 +24,13 @@ const messages = {
     "notifications.label": "Benachrichtigungen",
     "notifications.noneUnread": "Benachrichtigungen, keine ungelesenen",
     "notifications.unread": "ungelesen",
-    "notifications.markAll": "Als gelesen markieren",
+    "notifications.markAll": "Alle als gelesen markieren",
     "notifications.loading": "Wird geladen …",
     "notifications.empty": "Keine Benachrichtigungen.",
     "notifications.loadError": "Die Notifications sind momentan nicht erreichbar.",
     "notifications.updateError": "Die Notification konnte nicht aktualisiert werden.",
     "notifications.updateAllError": "Die Notifications konnten nicht aktualisiert werden.",
-    "notifications.read": "Gelesen",
+    "notifications.read": "Als gelesen markieren",
     "list.entry": "Eintrag",
     "list.entries": "Einträge",
     "list.for": "für",
@@ -277,7 +277,7 @@ const messages = {
     "notifications.loadError": "Notifications are currently unavailable.",
     "notifications.updateError": "The notification could not be updated.",
     "notifications.updateAllError": "The notifications could not be updated.",
-    "notifications.read": "Read",
+    "notifications.read": "Mark as read",
     "list.entry": "entry",
     "list.entries": "entries",
     "list.for": "for",
@@ -510,5 +510,27 @@ export function translate(locale: Locale, key: MessageKey, values?: Record<strin
     value = value.replaceAll(`{${name}}`, String(replacement));
   }
   return value;
+}
+
+
+const englishValues: Record<string, string> = {
+  offen: "Open", gewonnen: "Won", verloren: "Lost", entwurf: "Draft",
+  "freigabe ausstehend": "Awaiting approval", ausstehend: "Pending", freigegeben: "Approved",
+  abgelehnt: "Rejected", "nicht erforderlich": "Not required", "versand vorbereitet": "Draft prepared",
+  versendet: "Sent", unterzeichnet: "Signed", aktiv: "Active", inaktiv: "Inactive",
+  "kündigung eingegangen": "Cancellation received", "antwort offen": "Awaiting reply",
+  "vertragsentwurf": "Contract draft", "vertrag im entwurf": "Contract draft",
+  "angebot erstellt": "Offer created", "angebot versendet": "Offer sent", "angebot freigegeben": "Offer approved",
+  "angebot in arbeit": "Preparing offer", "angebot in vorbereitung": "Preparing offer",
+  bedarfsanalyse: "Needs analysis", erstkontakt: "First contact", qualifizierung: "Qualification",
+  verhandlung: "Negotiation", abschluss: "Closing", angebot: "Offer", neu: "New",
+  kunde: "Customer", interessent: "Prospect", bestandskunde: "Existing customer",
+  kauf: "Purchase", miete: "Rental", verbrauchsmaterial: "Consumables", "teamleitung sales": "Sales lead",
+  geschäftsführung: "Management", "lokal verfügbar": "Available locally", verfügbar: "Available",
+};
+
+export function crmValue(locale: Locale, key: string, value: string) {
+  if (locale !== "en" || !/^(?:.*status|phase|response_state|approval_role|contract_type|product_type|availability|Freigabe|Freigaberolle|Art|Phase|Status)$/i.test(key)) return value;
+  return value.split(" + ").map((part) => englishValues[part.toLowerCase()] ?? part).join(" + ");
 }
 

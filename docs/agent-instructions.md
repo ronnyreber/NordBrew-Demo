@@ -25,6 +25,25 @@ ausdrücklich beschlossene Architekturentscheidung.
 
 Voraussetzungen sind Docker Compose v2, Git und `openssl`.
 
+### Lokales KI-Modell bei jeder Docker-Neueinrichtung
+
+Zur vollständigen Einrichtung der KI-Demo gehört ein lokal installiertes,
+aktuelles Chatmodell. Prüfe vor dem Start mit `ollama list` oder über
+`GET /api/tags`, welche Modelle auf dem Host vorhanden sind. Verwende ein
+vorhandenes geeignetes Modell unter seinem exakten Tag. Bevorzuge eine
+funktionierende explizite Auswahl, sonst das zuletzt aktualisierte geeignete
+lokale Modell. Keine reinen Embedding- oder Cloud-Modelle auswählen.
+
+Fehlt ein geeignetes Modell, informiere den Nutzer über die nötige Installation
+und schlage ein zur Hardware passendes lokales Modell vor, etwa
+`ollama pull gemma4:e4b` bei ausreichend Speicher oder ein kleineres
+`ollama pull qwen3:1.7b` für knappe Ressourcen. Bei nicht erreichbarem
+Ollama zuerst Dienst und Verbindung prüfen. Kein ungefragter Modelldownload.
+Nach der Installation den Provider neu starten und eine freie Frage über
+den Website-Chat stellen. Nur `response_mode=local_llm` mit dem passenden
+Modell bestätigt Inferenz. Regelantworten und Fallbacks getrennt ausweisen.
+Prüfe dies auch nach dem Neuaufbau eines Containers mit vorhandenem Volume.
+
 ```bash
 ./scripts/start-local-demo.sh
 ```
@@ -92,8 +111,9 @@ definierten Übergabebericht.
 
 - Die versionierten Snapshots unter `backend/local-provider/data/` sind die
   Demoquelle. Kein zweiter Excel-/Drive-Datenstand anlegen.
-- `backend/n8n/start-local.sh` importiert und veröffentlicht beim ersten
-  n8n-Start die drei lokalen Workflows. Einen manuellen Import nur bei einem
+- `backend/n8n/start-local.sh` importiert und veröffentlicht bei jedem
+  n8n-Start die sieben lokalen Workflows. Die lokale PostgreSQL-Verbindung
+  wird nur angelegt, wenn sie fehlt. Einen manuellen Import nur bei einem
   ausdrücklich dokumentierten Bestandsupdate verwenden.
 - Lokale interne Service-URLs gehören fest in die lokalen Workflowdefinitionen;
   externe Connectoren sind nicht Teil des Day-One-Pfads.

@@ -92,3 +92,19 @@ export async function visibleMailMessage(account: Account, id: string): Promise<
   const message = await fetchMessage(id);
   return message && canReadMail(account, message) ? message : null;
 }
+
+export async function visibleMailPdf(account: Account, id: string, part: string) {
+  if (!/^[\w-]{1,200}$/.test(id) || !/^\d+(?:\.\d+)*$/.test(part)) return null;
+  const message = await visibleMailMessage(account, id);
+  if (!Array.isArray(message?.Attachments)) return null;
+  const attachment = message.Attachments.find((entry) =>
+    entry?.PartID === part && entry.ContentType === "application/pdf" && /\.pdf$/i.test(entry.FileName));
+  if (!attachment) return null;
+  const file = await fetch(apiUrl(`/message/${id}/part/${part}`), {
+    cache: "no-store", signal: AbortSignal.timeout(5000),
+  });
+  if (!file.ok) return null;
+  const bytes = await file.arrayBuffer();
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return null;
+  return { bytes, name: String(attachment.FileName) };
+}

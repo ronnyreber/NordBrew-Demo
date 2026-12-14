@@ -32,19 +32,23 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version'
 
 ## Modell
 
-Der aktuelle lokale Demo-Stack verwendet standardmäßig:
-
-```powershell
-ollama pull mistral-nemo:latest
-```
-
-Die Auswahl ist über `.env` steuerbar:
+Prüfe zuerst `ollama list`. Ein vorhandenes lokales Chatmodell wird
+automatisch erkannt. Fehlt eines, ist zum Beispiel `ollama pull gemma4:e4b`
+eine Option, bei knappen Ressourcen `ollama pull qwen3:1.7b`. Danach
+`docker compose restart local-provider` ausführen. Erst eine freie Frage mit
+`response_mode=local_llm` bestätigt Inferenz. Die Auswahl ist über `.env` steuerbar:
 
 ```dotenv
 OLLAMA_URL=http://host.docker.internal:11434
-OLLAMA_MODEL=mistral-nemo:latest
-OLLAMA_TIMEOUT_SECONDS=45
+OLLAMA_MODEL=
+OLLAMA_TIMEOUT_SECONDS=150
 ```
+
+Der erste Aufruf kann länger als eine Minute dauern. Für die lokale Demo
+gelten 150 Sekunden beim Provider, 160 Sekunden bei n8n und 170 Sekunden
+im Website-Gateway. Bei bestehenden Installationen einen zu niedrigen
+`OLLAMA_TIMEOUT_SECONDS`-Wert in `.env` anpassen und den Provider mit
+`docker compose up -d --force-recreate local-provider` neu erzeugen.
 
 Wenn Ollama oder das Modell fehlen, antwortet der Provider mit der strukturierten
 Regellogik. Exakte Katalogabfragen bleiben dabei deterministisch, damit Preise,
@@ -85,7 +89,7 @@ Demo sendet keine API-Keys und keine Google-/Discord-Credentials an Ollama.
 
 ## Verifizierter Stand
 
-Am 11. Dezember 2026 wurde der komplette Pfad verifiziert: Ollama ist aus dem
-`local-provider`-Container erreichbar, `mistral-nemo:latest` liefert eine
-rollen-gefilterte Empfehlung, und die Antwort läuft über n8n bis zum Website-
-Chat. Ohne erreichbares Modell bleibt der Fallback aktiv.
+Am 14. Dezember 2026 hat der Provider das bereits installierte Modell
+`gemma4:e4b` ausgewählt. Eine freie Frage nach einer Maschine für ein kleines
+Team lieferte über n8n eine Empfehlung mit `response_mode=local_llm`.
+Im Website-Widget waren Modellname, Empfehlung und Quelle sichtbar.

@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         conversation: { conversation_id: `website-${user.fixture_key}`, message_id: crypto.randomUUID() },
         request: { intent: "ask", text: question, query_type: "auto" },
       }),
-      signal: AbortSignal.timeout(65000),
+      signal: AbortSignal.timeout(170000),
     });
     const raw = await response.text();
     let body: Record<string, unknown>;

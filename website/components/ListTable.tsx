@@ -9,7 +9,7 @@ import { ApprovalInlineActions } from "./ApprovalInlineActions";
 import type { Entity } from "@/lib/entities";
 import type { OwnerOption, ResponseFilter, ResponseOption, StatusFilter, StatusOption } from "@/lib/crm";
 import { count, day, money, percent, text } from "@/lib/format";
-import { translate, type Locale } from "@/lib/i18n";
+import { crmValue, translate, type Locale } from "@/lib/i18n";
 import type { GenericWritePermissions } from "@/lib/access";
 
 export type ColumnKind = "id" | "text" | "number" | "money" | "percent" | "date" | "boolean";
@@ -64,20 +64,20 @@ type Props = {
   roleKey?: string;
 };
 
-function cell(value: unknown, kind: ColumnKind | undefined) {
+function cell(value: unknown, kind: ColumnKind | undefined, locale: Locale, key: string) {
   switch (kind) {
     case "money":
-      return money(value as string | number | null);
+      return money(value as string | number | null, locale);
     case "percent":
-      return percent(value as string | number | null);
+      return percent(value as string | number | null, locale);
     case "number":
-      return count(value as string | number | null);
+      return count(value as string | number | null, locale);
     case "date":
-      return day(value as Date | string | null);
+      return day(value as Date | string | null, locale);
     case "boolean":
-      return value ? "ja" : "nein";
+      return locale === "en" ? (value ? "yes" : "no") : value ? "ja" : "nein";
     default:
-      return text(value as string | null);
+      return crmValue(locale, key, text(value == null ? null : String(value)));
   }
 }
 
@@ -532,7 +532,7 @@ export function ListTable({
                     </td>
                   ) : null}
                   {columns.map((column) => {
-                    const content = cell(row[column.key], column.kind);
+                    const content = cell(row[column.key], column.kind, locale, column.key);
                     // The row's own key links to its detail page; any other
                     // column may carry a cross-link to a different record.
                     const ownLink = linkRows && column.key === entity.key;

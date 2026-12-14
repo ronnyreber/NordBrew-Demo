@@ -1,3 +1,5 @@
+import { currentLocale } from "@/lib/locale-server";
+import { crmValue, type Locale } from "@/lib/i18n";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RecordActions } from "./RecordActions";
@@ -16,20 +18,20 @@ type Props = {
   deleteHref?: string;
 };
 
-function show(value: unknown, kind: string | undefined) {
+function formatField(value: unknown, kind: string | undefined, locale: Locale, key: string) {
   switch (kind) {
     case "money":
-      return money(value as string | number | null);
+      return money(value as string | number | null, locale);
     case "percent":
-      return percent(value as string | number | null);
+      return percent(value as string | number | null, locale);
     case "number":
-      return count(value as string | number | null);
+      return count(value as string | number | null, locale);
     case "date":
-      return day(value as Date | string | null);
+      return day(value as Date | string | null, locale);
     case "boolean":
-      return value === null || value === undefined ? "—" : value ? "ja" : "nein";
+      return value === null || value === undefined ? "—" : locale === "en" ? (value ? "yes" : "no") : value ? "ja" : "nein";
     default:
-      return text(value as string | null);
+      return crmValue(locale, key, text(value == null ? null : String(value)));
   }
 }
 
@@ -39,7 +41,9 @@ function cellClass(kind: string | undefined) {
   return undefined;
 }
 
-export function RecordView({ record, backHref, backLabel, actions, roleKey, deleteHref }: Props) {
+export async function RecordView({ record, backHref, backLabel, actions, roleKey, deleteHref }: Props) {
+  const locale = await currentLocale();
+  const show = (value: unknown, kind?: string, key = "") => formatField(value, kind, locale, key);
   const actionNode =
     actions ?? (record.editable === false ? null : (
       <RecordActions
@@ -57,7 +61,7 @@ export function RecordView({ record, backHref, backLabel, actions, roleKey, dele
         <h2 className="tafel__titel">Stammdaten</h2>
         <dl className="stammdaten">
           {record.fields.map((field) => {
-            const rendered = show(field.value, field.kind);
+            const rendered = show(field.value, field.kind, field.label);
             // A field links elsewhere only when it carries an href and a value
             // to show; an empty value stays a plain dash, not an empty link.
             const linked = field.href && field.value !== null && field.value !== undefined && field.value !== "";
@@ -100,7 +104,7 @@ export function RecordView({ record, backHref, backLabel, actions, roleKey, dele
                 {block.rows.map((row, index) => (
                   <tr key={index}>
                     {block.columns.map((column) => {
-                      const value = show(row[column.key], column.kind);
+                      const value = show(row[column.key], column.kind, column.key);
                       const linkable =
                         block.hrefBase && block.hrefKey === column.key && row[column.key];
                       return (
@@ -154,7 +158,7 @@ export function RecordView({ record, backHref, backLabel, actions, roleKey, dele
       <header className="seitenkopf">
         <div>
           <h1>{record.heading}</h1>
-          <p className="seitenkopf__beschreibung">{record.subheading}</p>
+          <p className="seitenkopf__beschreibung">{record.subheading.split(" · ").map((part, i) => i ? crmValue(locale, "status", part) : part).join(" · ")}</p>
         </div>
       </header>
 

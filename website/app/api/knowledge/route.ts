@@ -8,11 +8,11 @@ type PublicKnowledgeRequest = {
 };
 
 function validate(data: PublicKnowledgeRequest): string | null {
-  if (typeof data.question !== "string" || data.question.trim().length < 2) {
+  if (!data || typeof data.question !== "string" || data.question.trim().length < 2) {
     return "Bitte stellen Sie eine konkrete Frage.";
   }
   if (data.question.length > 1000) return "Die Frage ist zu lang.";
-  if (data.source_ids !== undefined && (!Array.isArray(data.source_ids) || data.source_ids.some((item) => typeof item !== "string"))) {
+  if (data.source_ids !== undefined && (!Array.isArray(data.source_ids) || data.source_ids.length !== 1 || data.source_ids[0] !== "product_catalog")) {
     return "Ungültige Quellenangabe.";
   }
   return null;
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         version: "1",
-        source: "website",
+        source: "website-public",
         query: {
           text: data.question,
           source_ids: data.source_ids ?? ["product_catalog"],
@@ -63,6 +63,8 @@ export async function POST(request: Request) {
     });
     const body = await response.json().catch(() => ({ error: "Ungültige Gateway-Antwort." }));
     if (!response.ok) return NextResponse.json({ ok: false, ...body }, { status: 502 });
+    if (body.status === "denied") return NextResponse.json({ ok: false, error: body.answer }, { status: 403 });
+    if (body.status !== "answered") return NextResponse.json({ ok: false, error: "Keine Antwort verfügbar." }, { status: 502 });
     return NextResponse.json({ ok: true, ...body });
   } catch (cause) {
     console.error("[knowledge] Gateway nicht erreichbar", cause);

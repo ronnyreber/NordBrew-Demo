@@ -5,6 +5,7 @@ COPY backend/local-provider/app.py /app/app.py
 COPY backend/local-provider/data /app/fixtures
 COPY backend/local-provider/requirements.txt /app/requirements.txt
 COPY scripts/import-google-snapshot.py /app/import-google-snapshot.py
+COPY backend/admin/db/06-workflow-runs.sql /app/06-workflow-runs.sql
 COPY backend/admin/db/10-notifications.sql /app/10-notifications.sql
 COPY backend/admin/db/11-data-quality-owner.sql /app/11-data-quality-owner.sql
 COPY backend/admin/db/12-offer-dispatch.sql /app/12-offer-dispatch.sql

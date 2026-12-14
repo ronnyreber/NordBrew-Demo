@@ -395,6 +395,7 @@ export async function contactRecord(id: string, account: Account | null): Promis
 export async function offerRecord(id: string, account: Account | null, requestedRevision?: number): Promise<Record_ | null> {
   const parameters: unknown[] = [id];
   const scope = ownerReadScope("o", account, parameters);
+  const contractScope = ownerReadScope("ct", account, parameters);
   // No revision given → the current (latest) one; a revision picks that exact
   // one, so the revision-history detail page can show an earlier state.
   let revisionFilter = "";
@@ -403,7 +404,10 @@ export async function offerRecord(id: string, account: Account | null, requested
     revisionFilter = `AND o.revision = $${parameters.length}`;
   }
   const row = await one<Fields>(
-    `SELECT o.*, a.company, c.first_name, c.last_name, c.email
+    `SELECT o.*, a.company, c.first_name, c.last_name, c.email,
+            (SELECT ct.contract_id FROM crm.contracts ct WHERE ct.offer_id = o.offer_id
+               AND ct.offer_revision = o.revision AND ${contractScope}
+             ORDER BY ct.revision DESC LIMIT 1) AS contract_id
        FROM crm.offers o
        LEFT JOIN crm.accounts a ON a.account_id = o.account_id
        LEFT JOIN crm.contacts c ON c.contact_id = o.contact_id
@@ -447,6 +451,7 @@ export async function offerRecord(id: string, account: Account | null, requested
     audit: { created_at: row.created_at, updated_at: row.updated_at, updated_by: row.updated_by },
     fields: [
       { label: "Angebot", value: row.offer_id },
+      { label: "Vertrag", value: row.contract_id, href: row.contract_id ? `/contracts/${encodeURIComponent(String(row.contract_id))}` : undefined },
       { label: "Revision", value: row.revision, kind: "number" },
       { label: "Account", value: row.company, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
       { label: "Vorgang", value: row.opportunity_id, href: row.opportunity_id ? `/pipeline/${encodeURIComponent(String(row.opportunity_id))}` : undefined },
@@ -543,6 +548,8 @@ export async function contractRecord(id: string, account: Account | null): Promi
       { label: "Firma", value: row.company, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
       { label: "Kundennummer", value: row.customer_id },
       { label: "Standort", value: row.account_id, href: row.account_id ? `/accounts/${encodeURIComponent(String(row.account_id))}` : undefined },
+      { label: "Aus Angebot", value: row.offer_id ? `${row.offer_id} · Revision ${row.offer_revision}` : null,
+        href: row.offer_id && row.offer_revision ? `/offers/${encodeURIComponent(String(row.offer_id))}/revisions/${row.offer_revision}` : undefined },
       { label: "Art", value: row.contract_type },
       { label: "Status", value: row.status },
       { label: "Zuständig", value: row.owner },
@@ -556,7 +563,6 @@ export async function contractRecord(id: string, account: Account | null): Promi
       { label: "Monatlich netto", value: row.monthly_net, kind: "money" },
       { label: "Rabatt", value: row.discount_percent, kind: "percent" },
       { label: "Nächste Wartung", value: row.maintenance_next, kind: "date" },
-      { label: "Aus Angebot", value: row.offer_id },
       { label: "Versendet am", value: row.sent_at, kind: "date" },
       { label: "Drafts", value: row.dispatch_count, kind: "number" },
       { label: "Unterschrieben am", value: row.signed_at, kind: "date" },

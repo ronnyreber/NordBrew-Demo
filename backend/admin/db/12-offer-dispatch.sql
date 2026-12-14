@@ -4,6 +4,12 @@
 -- may be retried after a network timeout without sending a second draft.
 -- Existing demo volumes created before the normalized account hierarchy need
 -- this additive column before the contract flow can resolve a main account.
+-- Store the amount after any position-specific discount but before the
+-- offer discount. Old local revision 1 rows already contain this amount.
+ALTER TABLE crm.offer_positions ADD COLUMN IF NOT EXISTS base_net NUMERIC(12,2);
+UPDATE crm.offer_positions SET base_net = net_total
+ WHERE revision = 1 AND base_net IS NULL AND net_total IS NOT NULL;
+
 ALTER TABLE crm.accounts
     ADD COLUMN IF NOT EXISTS parent_account_id TEXT;
 

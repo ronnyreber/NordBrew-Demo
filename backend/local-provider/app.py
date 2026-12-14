@@ -10,10 +10,9 @@ available.
 from __future__ import annotations
 
 import json
-from html import unescape
+from html import escape, unescape
 import os
 import re
-import shutil
 import smtplib
 import subprocess
 import sys
@@ -49,8 +48,10 @@ DB_NAME = os.environ.get("POSTGRES_DB", "nordbrew")
 DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
 DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "REDACTED_LOCAL_PASSWORD")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
-OLLAMA_TIMEOUT_SECONDS = max(5, int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "45")))
+PREFERRED_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
+OLLAMA_MODEL = ""
+MODEL_STATUS = "unavailable"
+OLLAMA_TIMEOUT_SECONDS = max(5, int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "150")))
 
 ROLES = {"sales", "teamlead_sales", "ceo", "admin_ai_ops"}
 ROLE_LABELS = {
@@ -81,7 +82,7 @@ DEMO_OWNER_KEYS = {
     "sales-04": "n.steiner",
     "sales-05": "r.pawlak",
 }
-SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
+SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertr(?:ag|äg|aeg)|contract|offer|customer|role|rolle|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
 NOTIFICATION_KINDS = {
     "lead_assigned", "approval_requested", "approval_granted", "approval_revised",
     "approval_rejected", "offer_sent", "offer_accepted", "contract_created",
@@ -411,7 +412,7 @@ NORMALIZED_QUERIES = {
         FROM crm.tickets ORDER BY ticket_id
     """,
     "contracts": """
-        SELECT contract_id AS reference, revision, customer_id, account_id,
+        SELECT contract_id AS reference, revision, customer_id, account_id, offer_id, offer_revision, signed_at,
                status, maintenance_next, owner, document_link, pdf_link,
                created_at, drafted_at, sent_at
         FROM crm.contracts ORDER BY contract_id, revision
@@ -424,10 +425,10 @@ NORMALIZED_QUERIES = {
 }
 
 
-def normalized_rows(kind: str) -> list[dict[str, Any]]:
+def normalized_rows(kind: str) -> list[dict[str, Any]] | None:
     statement = NORMALIZED_QUERIES.get(kind)
     if not statement:
-        return []
+        return None
     try:
         import psycopg
         from psycopg.rows import dict_row
@@ -447,7 +448,7 @@ def normalized_rows(kind: str) -> list[dict[str, Any]]:
                 return [{key: json_value(value) for key, value in dict(row).items()}
                         for row in cursor.fetchall()]
     except Exception:
-        return []
+        return None
 
 
 def db_rows(kind: str) -> list[dict[str, Any]]:
@@ -1345,11 +1346,41 @@ def llm_context(result: dict[str, Any]) -> str:
     if not isinstance(records, list):
         records = []
     # Keep prompts bounded and send only server-side, role-filtered records.
-    context = json.dumps(records[:40], ensure_ascii=False, separators=(",", ":"))
-    return context[:12000]
+    if result.get("source_evidence", {}).get("source_id") == "product_catalog":
+        fields = ("name", "people_from", "people_to", "purchase_price", "rental_price", "availability")
+        records = [{key: row.get(key) for key in fields} for row in records]
+    context = json.dumps(records[:16], ensure_ascii=False, separators=(",", ":"))
+    return context[:3200]
+
+
+def discover_local_model() -> tuple[str, str]:
+    """Only choose an installed model that can generate text locally."""
+    if not OLLAMA_URL:
+        return "", "unavailable"
+    try:
+        with urlopen(f"{OLLAMA_URL}/api/tags", timeout=4) as response:
+            models = json.load(response)["models"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "", "unavailable"
+    for item in sorted(models, key=lambda m: (m.get("name") == PREFERRED_MODEL,
+                                              m.get("modified_at", "")), reverse=True):
+        name = item.get("name", "")
+        if not name or "cloud" in name.lower() or item.get("remote_host"):
+            continue
+        request = Request(f"{OLLAMA_URL}/api/show", data=json.dumps({"model": name}).encode(),
+                          headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(request, timeout=4) as response:
+                info = json.load(response)
+            if "completion" in info.get("capabilities", []) and not info.get("remote_host"):
+                return name, "available"
+        except (OSError, ValueError, TypeError):
+            continue
+    return "", "missing"
 
 
 def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
+    global MODEL_STATUS
     if not OLLAMA_URL or not OLLAMA_MODEL:
         return None
     system = (
@@ -1370,7 +1401,8 @@ def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
             {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ],
-        "options": {"temperature": 0.1},
+        "think": False,
+        "options": {"temperature": 0.1, "num_predict": 128, "num_ctx": 2048},
     }).encode("utf-8")
     request = Request(
         f"{OLLAMA_URL}/api/chat",
@@ -1382,8 +1414,10 @@ def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
         with urlopen(request, timeout=OLLAMA_TIMEOUT_SECONDS) as response:
             parsed = json.loads(response.read().decode("utf-8"))
         answer = parsed.get("message", {}).get("content") if isinstance(parsed, dict) else None
-        return str(answer).strip() if answer and str(answer).strip() else None
+        MODEL_STATUS = "verified" if str(answer or "").strip() else "empty_response"
+        return str(answer or "").strip() or None
     except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
+        MODEL_STATUS = "inference_failed"
         print(f"local-provider: Ollama fallback active: {error}", flush=True)
         return None
 
@@ -1398,41 +1432,47 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
         return {"status": "denied", "answer": "Bitte stelle eine konkrete Frage.", "source_evidence": {"read_at": now()}}
     if public and (SENSITIVE.search(question) or source_ids != ["product_catalog"]):
         return {"status": "denied", "answer": "Im öffentlichen Chat sind nur generische Fragen zum Produktkatalog erlaubt.", "source_evidence": {"read_at": now()}}
-    if not public and role is None:
+    if public:
+        answer, rows = answer_catalog(question)
+        return {"status": "answered", "response_mode": "local_rule", "role_key": "public",
+                "answer": answer, "records": rows,
+                "source_evidence": {"source_id": "product_catalog", "read_at": now()}}
+    if role is None:
         return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
     if re.search(r"wer\s+bin\s+ich|meine\s+rolle|welche\s+rolle|who\s+am\s+i|what(?:'s|\s+is)\s+my\s+role|\bmy\s+role\b", question, re.I):
         return identity_response(body, role)
-    if re.search(r"vertrag.*(?:draft|entwurf|raus|versand|offen|liegen|seit wann)|(?:draft|entwurf).*(?:vertrag|liegen|seit wann)|welche verträge müssen raus", question, re.I):
+    if re.search(r"vertr(?:ag|äg|aeg).*(?:draft|entwurf|entwürf|raus|versand|liegen|seit wann)|(?:draft|entwurf|entwürf).*(?:vertr(?:ag|äg|aeg)|liegen|seit wann)", question, re.I):
         return contract_draft_response(body, role)
     if re.fullmatch(r"(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend)(?:[!. ]*)", question, re.I):
         return greeting_response(role)
     if not source_ids:
-        if re.search(r"opportunit|pipeline|offen|angebot|vertr|pdf", question, re.I):
+        if re.search(r"opportunit|pipeline|verkaufschance|angebot|offer|contract|vertr(?:ag|äg|aeg)|pdf", question, re.I):
             source_ids = ["customer_database_sales"]
         elif re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
             source_ids = ["product_catalog"]
-    if source_ids == ["product_catalog"] or re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
+    if source_ids == ["product_catalog"]:
         answer, rows = answer_catalog(question)
         return {"status": "answered", "answer": answer, "records": rows, "role_key": role or "public",
                 "source_evidence": {"source_id": "product_catalog", "display_name": "Lokaler Produktkatalog",
                                     "version": "snapshot-2026-12-09", "read_at": now()}}
-    records = fixture_records()
     lowered = question.lower()
     kind, source_id, label = None, None, None
-    if re.search(r"opportunit|pipeline|offen", lowered):
-        kind, source_id, label = "opportunities", "customer_database_sales", "Opportunity(s)"
-    elif re.search(r"angebot|pdf", lowered):
-        kind, source_id, label = "offers", "offers_and_documents", "Angebot/Angebote"
-    elif re.search(r"vertr|wartung", lowered):
-        kind, source_id, label = "contracts", "contracts_and_documents", "Vertrag/Verträge"
+    if re.search(r"opportunit|pipeline|verkaufschance", lowered):
+        kind, source_id, label = "opportunities", "customer_database_sales", ("Verkaufschance", "Verkaufschancen")
+    elif re.search(r"angebot|offer|pdf", lowered):
+        kind, source_id, label = "offers", "offers_and_documents", ("Angebot", "Angebote")
+    elif re.search(r"vertr(?:ag|äg|aeg)|contract|wartung", lowered):
+        kind, source_id, label = "contracts", "contracts_and_documents", ("Vertrag", "Verträge")
     elif re.search(r"ticket|störung|stoerung", lowered):
-        kind, source_id, label = "tickets", "tickets", "Ticket(s)"
+        kind, source_id, label = "tickets", "tickets", ("Ticket", "Tickets")
     elif re.search(r"lager|bestand", lowered):
-        kind, source_id, label = "inventory", "inventory", "Bestandsdatensatz/-daten"
+        kind, source_id, label = "inventory", "inventory", ("Bestandsdatensatz", "Bestandsdatensätze")
     elif re.search(r"lieferant|einkauf|bestellung", lowered):
-        kind, source_id, label = "purchasing", "purchasing", "Einkaufsdatensatz/-daten"
+        kind, source_id, label = "purchasing", "purchasing", ("Einkaufsdatensatz", "Einkaufsdatensätze")
     if kind:
-        all_rows = records.get(kind, [])
+        live_rows = normalized_rows(kind)
+        fallback = fixture_records() if live_rows is None else {}
+        all_rows = live_rows if live_rows is not None else fallback.get(kind, [])
         principal = body.get("principal") or {}
         fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "").strip()
         owner_key = owner_key_for_fixture(fixture_user) if role == "sales" else None
@@ -1442,8 +1482,33 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
             or str(row.get("owner")) == fixture_user
             or (owner_key and str(row.get("owner")) == owner_key)
         ]
-        return {"status": "answered", "answer": f"{len(visible)} {label} sind im lokalen Snapshot für deine Rolle sichtbar.", "records": visible,
-                "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "version": "snapshot-2026-12-09", "read_at": now()}}
+        only_open = bool(re.search(r"\b(?:offen\w*|open)\b", lowered))
+        if only_open:
+            closed = {"gewonnen", "verloren", "abgelehnt", "rejected", "unterzeichnet", "aktiv",
+                      "abgeschlossen", "storniert", "beendet", "kündigung eingegangen", "closed", "signed"}
+            if kind in {"offers", "contracts"}:
+                latest = {}
+                for row in sorted(visible, key=lambda r: int(r.get("revision") or 0)):
+                    latest[row.get("reference") or row.get("offer_id") or row.get("contract_id")] = row
+                visible = list(latest.values())
+            if kind == "offers":
+                contracts = normalized_rows("contracts") if live_rows is not None else fallback.get("contracts")
+                converted = {c.get("offer_id") for c in contracts or [] if c.get("offer_id")}
+                visible = [r for r in visible if (r.get("reference") or r.get("offer_id")) not in converted]
+            visible = [r for r in visible if not r.get("signed_at") and
+                       not any(str(r.get(key) or "").lower() in closed for key in ("status", "phase", "approval_status"))]
+        elif kind == "contracts" and re.search(r"\b(?:aktiv\w*|active)\b", lowered):
+            visible = [r for r in visible if str(r.get("status")).lower() in {"aktiv", "active"}]
+        ids = [r.get("reference") or r.get("opportunity_id") for r in visible]
+        state = "offen" if only_open else "sichtbar"
+        noun = label[0 if len(visible) == 1 else 1]
+        answer = f"Für deine Rolle {'ist' if len(visible) == 1 else 'sind'} {len(visible)} {noun} {state}."
+        if any(ids):
+            answer += " " + ", ".join(str(key) for key in ids if key)
+        return {"status": "answered", "response_mode": "local_rule", "answer": answer, "records": visible,
+                "role_key": role, "source_evidence": {"source_id": source_id,
+                    "display_name": "Lokales CRM" if live_rows is not None else "Lokaler strukturierter Snapshot",
+                    "version": "live-crm" if live_rows is not None else "snapshot-2026-12-09", "read_at": now()}}
     return {"status": "answered", "answer": "Die lokale Wissensquelle kennt dazu im Demo-Snapshot noch keinen strukturierten Datensatz.",
             "role_key": role, "source_evidence": {"source_id": "local_snapshot", "display_name": "Lokaler NordBrew Snapshot", "read_at": now()}}
 
@@ -1456,7 +1521,7 @@ def query(body: dict[str, Any]) -> dict[str, Any]:
     # Simple catalog lookups stay deterministic so prices and ranges remain exact.
     simple_lookup = bool(re.search(r"(?:für|fuer|mit)\s+[0-9]+|(?:produkt|katalog)\s+(?:liste|ausgabe|preise)", question, re.I))
     if simple_lookup or result.get("response_mode") == "local_rule":
-        result.setdefault("response_mode", "deterministic_fallback")
+        result.setdefault("response_mode", "local_rule")
         return result
     answer = call_local_llm(question, result)
     if answer:
@@ -1473,30 +1538,40 @@ def write_docx(path: Path, title: str, text: str) -> None:
     content += "</w:body></w:document>"
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>")
+        archive.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>")
+        archive.writestr("_rels/.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+        </Relationships>""")
         archive.writestr("word/document.xml", content)
 
 
 def write_pdf(path: Path, title: str, text: str) -> None:
-    """Write a tiny dependency-free one-page PDF fallback."""
-    def pdf_text(value: str) -> bytes:
-        return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("latin-1", "replace")
+    """Render wrapped A4 pages in the local image without an office installation."""
+    import textwrap
 
-    lines = [title, *text.splitlines()]
-    commands = [b"BT", b"/F1 14 Tf", b"50 780 Td"]
-    for index, line in enumerate(lines[:35]):
-        if index:
-            commands.append(b"0 -20 Td")
-        commands.append(b"(" + pdf_text(line) + b") Tj")
-    commands.append(b"ET")
-    stream = b"\n".join(commands)
+    def pdf_text(value: str) -> bytes:
+        return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("cp1252", "replace")
+
+    lines = [line for paragraph in [title, *text.replace("−", "-").splitlines()]
+             for line in (textwrap.wrap(paragraph, width=82) or [""])]
+    pages = [lines[i:i + 48] for i in range(0, len(lines), 48)]
+    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>",
     ]
+    for index, page in enumerate(pages):
+        commands = [b"BT /F1 10 Tf 48 790 Td 15 TL"]
+        commands.extend(b"(" + pdf_text(line) + b") Tj T*" for line in page)
+        commands.append(f"ET BT /F1 9 Tf 48 36 Td (NordBrew    {index + 1} / {len(pages)}) Tj ET".encode())
+        stream = b"\n".join(commands)
+        objects.extend([
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> "
+            + f"/Contents {5 + 2 * index} 0 R >>".encode(),
+            b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        ])
+    path.parent.mkdir(parents=True, exist_ok=True)
     document = bytearray(b"%PDF-1.4\n")
     offsets = [0]
     for number, obj in enumerate(objects, 1):
@@ -1517,14 +1592,10 @@ def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     stem = DOC_DIR / reference
     html = stem.with_suffix(".html")
     docx = stem.with_suffix(".docx")
-    html.write_text(f"<html><body><h1>{title}</h1><p>{text.replace(chr(10), '<br>')}</p></body></html>", encoding="utf-8")
+    html.write_text(f"<html><body><h1>{escape(title)}</h1><p>{escape(text).replace(chr(10), '<br>')}</p></body></html>", encoding="utf-8")
     write_docx(docx, title, text)
     pdf = stem.with_suffix(".pdf")
-    converter = shutil.which("libreoffice")
-    if converter:
-        os.system(f"{converter} --headless --convert-to pdf --outdir {DOC_DIR} {docx} >/dev/null 2>&1")
-    if not pdf.exists():
-        write_pdf(pdf, title, text)
+    write_pdf(pdf, title, text)
     return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
 
 
@@ -1615,9 +1686,89 @@ def render_template_text(cursor: Any, kind: str, values: dict[str, Any], fallbac
     )
     row = cursor.fetchone()
     content = str(row["content_html"] if isinstance(row, dict) else row[0]) if row else fallback
-    for key, value in values.items():
-        content = content.replace("{{" + key + "}}", str(value or ""))
-    return unescape(re.sub(r"<[^>]+>", " ", content)).replace("\\n", "\n").strip()
+    content = re.sub(r"<br\s*/?>|</(?:p|h[1-6]|tr|div|li)>", "\n", content, flags=re.I)
+    content = re.sub(r"</(?:th|td)>\s*<(?:th|td)[^>]*>", " | ", content, flags=re.I)
+    content = unescape(re.sub(r"<[^>]+>", "", content)).replace("\\n", "\n")
+
+    def fill(line: str, fields: dict[str, Any]) -> str:
+        def resolve(match: re.Match) -> str:
+            key = match.group(1).strip()
+            if key not in fields:
+                raise ValueError(f"Unbekanntes Vorlagenfeld: {key}")
+            value = fields[key]
+            return "offen" if value is None else str(value)
+        return re.sub(r"{{([^{}]+)}}", resolve, line)
+
+    lines = []
+    for line in content.splitlines():
+        if "{{pos_" in line:
+            lines.extend(fill(line, {**values, **item}) for item in values["items"])
+        elif line.strip():
+            lines.append(fill(line.strip(), values))
+    return "\n".join(lines)
+
+
+def contract_fields(cursor, offer, customer, positions, contract_id, contract_type, term, package, costs):
+    cursor.execute("SELECT * FROM crm.accounts WHERE account_id=%s", (offer["account_id"],))
+    site = cursor.fetchone() or customer
+    cursor.execute("SELECT * FROM crm.contacts WHERE contact_id=%s", (offer["contact_id"],))
+    contact = cursor.fetchone() or {}
+    cursor.execute("""SELECT f.display_name FROM governance.fixture_user_owner_map m
+                      JOIN governance.fixture_users f USING (fixture_key)
+                      WHERE m.owner_key=%s AND m.active AND f.active ORDER BY m.fixture_key LIMIT 1""",
+                   (offer["owner"],))
+    owner = cursor.fetchone() or {}
+
+    def money(amount):
+        return f"{amount:,.2f}".translate(str.maketrans(".,", ",.")) + " €"
+
+    items = []
+    amounts = {7: Decimal(0), 19: Decimal(0)}
+    base = Decimal(0)
+    for number, item in enumerate(positions, 1):
+        kind = item["product_type"]
+        net = item["net_total"]
+        basis = item["base_net"] if item["base_net"] is not None else net
+        if kind in {"Kauf", "Verbrauchsmaterial"}:
+            base += basis
+            rate = item["tax_rate_percent"]
+            if rate not in amounts:
+                raise ValueError("Für die Vertragsvorlage fehlt ein unterstützter Steuersatz.")
+            amounts[rate] += net
+        months = item["rental_months"] if kind != "Kauf" else None
+        unit = item[{"Verbrauchsmaterial": "purchase_price", "Kauf": "purchase_price", "Miete": "rental_price", "Service": "service_price"}[kind]]
+        items.append(dict(pos_nr=number, pos_produkt=item["product_name"], pos_menge=item["quantity"],
+                          pos_einheit=item["unit"], pos_art=kind, pos_laufzeit=f"{months} Monate" if months else "–",
+                          pos_einzelpreis_netto=money(unit if unit is not None else basis / item["quantity"]),
+                          pos_position_netto=money(net)))
+    vat = {r: (n * r / 100).quantize(Decimal("0.01")) for r, n in amounts.items()}
+    monthly = costs["Miete"] + costs["Service"]
+    monthly_tax = (monthly * Decimal("0.19")).quantize(Decimal("0.01"))
+    return dict(
+        items=items, status_hinweis="Vertragsentwurf · offene Angaben vor Unterzeichnung ergänzen",
+        kunde_firma=customer["company"], kunde_strasse=customer["street"], kunde_plz=customer["postal_code"],
+        kunde_ort=customer["city"], kunde_land=customer["country"], customer_id=customer["customer_id"],
+        kontakt_anrede="", kontakt_vorname=contact.get("first_name", ""), kontakt_nachname=contact.get("last_name", ""),
+        vertrag_id=contract_id, revision_id=1, vertrag_typ=contract_type, erstellt_am=datetime.now().strftime("%d.%m.%Y"),
+        angebot_id=offer["offer_id"], angebot_revision=offer["revision"],
+        angebot_datum=offer["created_on"].strftime("%d.%m.%Y") if offer["created_on"] else None,
+        owner_name=owner.get("display_name") or offer["owner"], owner_rolle="Vertrieb",
+        owner_email="vertrieb@nordbrew.example", owner_telefon="030 5550 1180",
+        aufstellungsort=", ".join(filter(None, (site["company"], site["street"], site["postal_code"], site["city"]))),
+        einmalig_netto=money(base), rabatt_prozent=f'{offer["discount_percent"] or 0} %'.replace(".", ","),
+        rabatt_betrag=money(base - costs["Kauf"]), einmalig_netto_rabattiert=money(costs["Kauf"]),
+        einmalig_netto_19=money(amounts[19]), einmalig_netto_7=money(amounts[7]),
+        einmalig_mwst_19=money(vat[19]), einmalig_mwst_7=money(vat[7]),
+        einmalig_brutto=money(costs["Kauf"] + sum(vat.values())),
+        miete_monat_netto=money(costs["Miete"]), service_monat_netto=money(costs["Service"]),
+        monatlich_netto=money(monthly), monatlich_mwst_19=money(monthly_tax), monatlich_brutto=money(monthly + monthly_tax),
+        zahlungsziel_tage="[offen]", vertragsbeginn="[offen]", laufzeit_monate=term or "[siehe Positionen]",
+        vertragsende="[offen]", kuendigungsfrist_monate="[offen]", verlaengerung="[offen]",
+        liefertermin="[offen]", service_paket=package or "kein Servicepaket", wartungsintervall="[offen]",
+        reaktionszeit="[offen]", zusatzvereinbarungen="Zusatzvereinbarungen: offen",
+        unterschriftsort="Berlin", unterschriftsdatum="____________",
+        unterschriftsort_kunde=customer["city"] or "____________", unterschriftsdatum_kunde="____________",
+    )
 
 
 def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -1649,8 +1800,9 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 cursor.execute(
                     """
                     SELECT offer_id, revision, opportunity_id, customer_id, account_id,
-                           contact_id, title, status, approval_status, owner, pdf_link
-                    FROM crm.offers WHERE offer_id = %s AND revision = %s
+                           contact_id, title, status, approval_status, owner, pdf_link, discount_percent,
+                           COALESCE(created_on, created_at::date) AS created_on
+                    FROM crm.offers WHERE offer_id = %s AND revision = %s FOR UPDATE
                     """,
                     (offer_id, offer_revision),
                 )
@@ -1691,7 +1843,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 if not customer_id:
                     return 422, {"status": "invalid", "reason": "Die freigegebene Angebotsrevision hat keine customer_id."}
                 cursor.execute(
-                    "SELECT customer_id, company FROM crm.accounts"
+                    "SELECT * FROM crm.accounts"
                     " WHERE customer_id = %s AND parent_account_id = account_id",
                     (customer_id,),
                 )
@@ -1699,6 +1851,37 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 if not customer:
                     return 422, {"status": "invalid", "reason": "Zur customer_id gibt es keinen Hauptstandort."}
 
+                cursor.execute("""
+                    SELECT p.*, COALESCE(p.source_product_name, pr.name, p.product_id) AS product_name,
+                           pr.tax_rate_percent
+                      FROM crm.offer_positions p LEFT JOIN crm.products pr USING (product_id)
+                     WHERE p.offer_id = %s AND p.revision = %s ORDER BY p.position_id
+                """, (offer_id, offer_revision))
+                positions = cursor.fetchall()
+                if not positions:
+                    return 409, {"status": "blocked", "reason": "Das Angebot enthält keine Positionen."}
+                costs = {"Kauf": Decimal(0), "Miete": Decimal(0), "Service": Decimal(0)}
+                terms, packages = set(), []
+                for item in positions:
+                    kind = item["product_type"] or "Kauf"
+                    cost_key = "Kauf" if kind == "Verbrauchsmaterial" else kind
+                    if cost_key not in costs or item["net_total"] is None:
+                        return 409, {"status": "blocked", "reason": "Positionsart oder Nettopreis fehlt."}
+                    item["product_type"] = kind
+                    months = item["rental_months"] if kind != "Kauf" else None
+                    if months:
+                        terms.add(months)
+                    if kind == "Service":
+                        packages.append(item["product_name"])
+                    # Imported monthly rows store one month in purchase_price.
+                    monthly_rate = item["service_price"] if kind == "Service" else item["rental_price"]
+                    divisor = months if months and monthly_rate is not None else 1
+                    costs[cost_key] += (item["net_total"] / divisor).quantize(Decimal("0.01"))
+                term = next(iter(terms)) if len(terms) == 1 else None
+                package = ", ".join(dict.fromkeys(packages)) or None
+                contract_type = " + ".join(dict.fromkeys(p["product_type"] for p in positions))
+                monthly = costs["Miete"] + costs["Service"]
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtext('crm.contracts.number'))")
                 cursor.execute("SELECT contract_id FROM crm.contracts WHERE contract_id ~ '^VT-[0-9]+$'")
                 numbers = []
                 for row in cursor.fetchall():
@@ -1708,10 +1891,11 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         continue
                 contract_id = f"VT-{(max(numbers) if numbers else 0) + 1:04d}"
                 contract_title = str(offer.get("title") or customer["company"])
-                text = str(body.get("text") or render_template_text(
+                text = render_template_text(
                     cursor,
                     "contract",
                     {
+                        **contract_fields(cursor, offer, customer, positions, contract_id, contract_type, term, package, costs),
                         "contract_title": f"Vertragsentwurf {contract_title}",
                         "company": customer["company"],
                         "offer_id": offer_id,
@@ -1722,7 +1906,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     f"Vertragsentwurf für {customer['company']}\n"
                     f"Quelle: Angebot {offer_id}, Revision {offer_revision}\n"
                     "Die Konditionen stammen aus der freigegebenen Angebotsrevision.",
-                ))
+                )
                 rendered = handle_document({"reference": contract_id, "title": f"{contract_id} Vertrag {contract_title}", "text": text})
                 document_link = f"/v1/documents/{contract_id}.docx"
                 pdf_link = f"/v1/documents/{contract_id}.pdf"
@@ -1730,45 +1914,30 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     """
                     INSERT INTO crm.contracts
                         (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
-                         contact_id, status, owner, document_link, pdf_link)
-                    VALUES (%s, 1, %s, %s, %s, %s, %s, 'Entwurf', %s, %s, %s)
+                         contact_id, status, owner, document_link, pdf_link, contract_type, term_months,
+                         service_package, one_time_net, monthly_net, discount_percent)
+                    VALUES (%s, 1, %s, %s, %s, %s, %s, 'Entwurf', %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     (contract_id, offer_id, offer_revision, customer_id, offer.get("account_id"),
-                     offer.get("contact_id"), offer.get("owner") or fixture_user, document_link, pdf_link),
+                     offer.get("contact_id"), offer.get("owner") or fixture_user, document_link, pdf_link,
+                     contract_type, term, package, costs["Kauf"], monthly, offer["discount_percent"] or 0),
                 )
 
-                cursor.execute(
-                    """
-                    SELECT position_id, product_id, quantity, unit, purchase_price,
-                           rental_price, service_price, rental_months, net_total
-                    FROM crm.offer_positions WHERE offer_id = %s AND revision = %s
-                    ORDER BY position_id
-                    """,
-                    (offer_id, offer_revision),
-                )
-                for position in cursor.fetchall():
+                for position in positions:
                     cursor.execute(
                         """
                         INSERT INTO crm.contract_positions
                             (position_id, contract_id, product_id, quantity, unit,
-                             purchase_price, rental_price, service_price, rental_months, net_total)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                             purchase_price, rental_price, service_price, rental_months, net_total,
+                             source_product_name, tax_rate_percent, product_type)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
                         (f"{contract_id}-{position['position_id']}", contract_id, position["product_id"],
                          position["quantity"], position["unit"], position["purchase_price"],
                          position["rental_price"], position["service_price"], position["rental_months"],
-                         position["net_total"]),
+                         position["net_total"], position["product_name"], position["tax_rate_percent"], position["product_type"]),
                     )
 
-                if offer.get("opportunity_id"):
-                    cursor.execute(
-                        """
-                        UPDATE crm.opportunities
-                        SET phase = 'gewonnen', status = 'gewonnen', updated_at = now()
-                        WHERE opportunity_id = %s
-                        """,
-                        (offer["opportunity_id"],),
-                    )
             connection.commit()
         result = {
             "status": "created", "idempotent": False, "contract_id": contract_id,
@@ -1904,6 +2073,15 @@ def handle_contract_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         """,
                         (f"Vertrag unterzeichnet durch {fixture_user}", contract_id),
                     )
+                    cursor.execute("""UPDATE crm.opportunities p
+                                      SET phase='gewonnen', status='gewonnen', updated_at=now()
+                                      FROM crm.offers o WHERE o.opportunity_id=p.opportunity_id
+                                        AND o.offer_id=%s AND o.revision=%s""",
+                                   (contract.get("offer_id"), contract.get("offer_revision")))
+                    cursor.execute("""UPDATE governance.due_items SET resolved_at=now(), resolved_reason=%s
+                                      WHERE entity='offers' AND entity_id=%s AND kind='offer_no_reply'
+                                        AND resolved_at IS NULL""",
+                                   (f"Vertrag {contract_id} unterzeichnet", contract.get("offer_id")))
                     result = {"status": "signed", "contract_id": contract_id,
                               "revision": revision, "signed_by": fixture_user, "updated_at": now()}
                     connection.commit()
@@ -2034,6 +2212,10 @@ def _opportunity_price(product: dict[str, Any], pricing_type: str) -> tuple[str,
     return choices.get(pricing_type, ("", None, None))
 
 
+def discounted_net(base: Decimal, discount: Decimal) -> Decimal:
+    return (base * (Decimal(100) - discount) / Decimal(100)).quantize(Decimal("0.01"))
+
+
 def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Change local opportunity positions or create its first offer.
 
@@ -2152,9 +2334,8 @@ def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]
                 positions = cursor.fetchall()
                 if not positions:
                     return 409, {"status": "blocked", "reason": "Vor der Angebotserstellung muss mindestens eine Position angelegt werden."}
-                gross_total = sum((Decimal(str(row.get("net_total") or 0)) for row in positions), Decimal("0"))
                 discount = Decimal(str(opportunity.get("discount_percent") or 0))
-                offer_total = (gross_total * (Decimal("1") - discount / Decimal("100"))).quantize(Decimal("0.01"))
+                offer_total = sum(discounted_net(row["net_total"], discount) for row in positions)
                 needs_approval = discount >= 5
                 offer_status = "Freigabe ausstehend" if needs_approval else "Entwurf"
                 approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
@@ -2200,12 +2381,12 @@ def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]
                         """INSERT INTO crm.offer_positions
                            (position_id, offer_id, revision, product_id, quantity, unit,
                             purchase_price, rental_price, service_price, rental_months,
-                            net_total, source_product_name, valid_from, product_type)
-                           VALUES (%s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, %s)""",
+                            base_net, net_total, source_product_name, valid_from, product_type)
+                           VALUES (%s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, %s)""",
                         (f"{offer_id}-{index:02d}", offer_id, position["product_id"], position["quantity"],
                          position["unit"], position["purchase_price"], position["rental_price"],
                          position["service_price"], position["rental_months"], position["net_total"],
-                         position["source_product_name"], position["product_type"]),
+                         discounted_net(position["net_total"], discount), position["source_product_name"], position["product_type"]),
                     )
                 cursor.execute(
                     "UPDATE crm.opportunities SET phase = %s, updated_at = now() WHERE opportunity_id = %s",
@@ -2355,7 +2536,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     SELECT o.*, a.company AS account_company
                     FROM crm.offers o
                     LEFT JOIN crm.accounts a ON a.account_id = o.account_id
-                    WHERE o.offer_id=%s AND o.revision=%s
+                    WHERE o.offer_id=%s AND o.revision=%s FOR UPDATE OF o
                     """,
                     (offer_id, revision),
                 )
@@ -2373,18 +2554,22 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     discount = float(discount)
                 except (TypeError, ValueError):
                     return 422, {"status": "invalid", "reason": "discount muss eine Zahl sein."}
-                if discount < 0 or discount > 100:
+                if not 0 <= discount <= 100:
                     return 422, {"status": "invalid", "reason": "discount muss zwischen 0 und 100 liegen."}
 
+                cursor.execute("SELECT MAX(revision) AS latest FROM crm.offers WHERE offer_id=%s", (offer_id,))
+                if revision != cursor.fetchone()["latest"]:
+                    return 409, {"status": "blocked", "reason": "Bitte die aktuelle Revision öffnen."}
                 if operation == "revise":
-                    cursor.execute("SELECT COALESCE(MAX(revision), 0) AS max_revision FROM crm.offers WHERE offer_id=%s", (offer_id,))
-                    next_revision = int(cursor.fetchone()["max_revision"]) + 1
+                    if approval in {"ausstehend", "freigabe_ausstehend", "pending"}:
+                        required = approval_role_key(cursor, offer.get("approval_role"))
+                        if role not in {"teamlead_sales", "ceo"} or APPROVAL_ROLE_RANK.get(role, -1) < APPROVAL_ROLE_RANK.get(required, 99):
+                            return 403, {"status": "denied", "reason": "Die zugewiesene Freigaberolle ist erforderlich."}
+                    next_revision = revision + 1
                     needs_approval = discount >= 5
                     status = "Freigabe ausstehend" if needs_approval else "Entwurf"
                     approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
-                    approval_role = str(body.get("approval_role") or offer.get("approval_role") or "").strip() or None
-                    if needs_approval and not approval_role:
-                        approval_role = "Teamleitung Sales"
+                    approval_role = (offer.get("approval_role") or "Teamleitung Sales") if needs_approval else None
                     event_role = approval_role_key(cursor, approval_role) if needs_approval else None
                     if needs_approval and not event_role:
                         return 409, {"status": "blocked", "reason": f"Die approval_role ist unbekannt: {approval_role}"}
@@ -2406,7 +2591,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     cursor.execute(
                         """
                         SELECT position_id, product_id, quantity, unit, purchase_price,
-                               rental_price, service_price, rental_months, net_total,
+                               rental_price, service_price, rental_months, net_total, base_net,
                                source_product_name, product_type
                         FROM crm.offer_positions
                         WHERE offer_id = %s AND revision = %s
@@ -2419,7 +2604,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         cursor.execute(
                             """
                             SELECT position_id, product_id, quantity, unit, purchase_price,
-                                   rental_price, service_price, rental_months, net_total,
+                                   rental_price, service_price, rental_months, net_total, net_total AS base_net,
                                    source_product_name, product_type
                             FROM crm.opportunity_positions
                             WHERE opportunity_id = %s
@@ -2430,29 +2615,31 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         source_positions = cursor.fetchall()
                     revised_total = Decimal("0")
                     for index, position in enumerate(source_positions, start=1):
-                        base_total = position.get("net_total") if isinstance(position, dict) else position[8]
-                        line_total = None
-                        if base_total is not None:
-                            line_total = (Decimal(str(base_total)) * (Decimal("100") - Decimal(str(discount))) / Decimal("100")).quantize(Decimal("0.01"))
-                            revised_total += line_total
-                        values = position if isinstance(position, dict) else {
-                            "product_id": position[1], "quantity": position[2], "unit": position[3],
-                            "purchase_price": position[4], "rental_price": position[5],
-                            "service_price": position[6], "rental_months": position[7],
-                            "source_product_name": position[9], "product_type": position[10],
-                        }
+                        base_total = position.get("base_net")
+                        if base_total is None:
+                            # Legacy revisions stored only their discounted result.
+                            rate = {"Kauf": "purchase_price", "Verbrauchsmaterial": "purchase_price", "Miete": "rental_price",
+                                    "Service": "service_price"}.get(position.get("product_type"))
+                            price = position.get(rate)
+                            if price is None:
+                                raise ValueError("Keine verlässliche Preisbasis für diese Revision.")
+                            months = 1 if rate == "purchase_price" else position.get("rental_months") or 1
+                            base_total = price * position["quantity"] * months
+                        line_total = discounted_net(base_total, Decimal(str(discount)))
+                        revised_total += line_total
+                        values = position
                         cursor.execute(
                             """
                             INSERT INTO crm.offer_positions
                                 (position_id, offer_id, revision, product_id, quantity, unit,
                                  purchase_price, rental_price, service_price, rental_months,
-                                 net_total, source_product_name, product_type)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                 base_net, net_total, source_product_name, product_type)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                             """,
                             (f"{offer_id}-r{next_revision}-{index:02d}", offer_id, next_revision,
                              values.get("product_id"), values.get("quantity"), values.get("unit"),
                              values.get("purchase_price"), values.get("rental_price"),
-                             values.get("service_price"), values.get("rental_months"), line_total,
+                             values.get("service_price"), values.get("rental_months"), base_total, line_total,
                              values.get("source_product_name"), values.get("product_type")),
                         )
                     if source_positions:
@@ -2470,6 +2657,14 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                             ("Freigabe ausstehend" if needs_approval else "Angebot erstellt",
                              discount, offer["opportunity_id"]),
                         )
+                    if approval in {"ausstehend", "freigabe_ausstehend", "pending"}:
+                        cursor.execute("""UPDATE crm.offers SET status='Abgelehnt', approval_status='abgelehnt',
+                                          approval_note=%s WHERE offer_id=%s AND revision=%s""",
+                                       (f"Ersetzt durch Revision {next_revision}", offer_id, revision))
+                    cursor.execute("""UPDATE governance.due_items SET resolved_at=now(), resolved_reason=%s
+                                      WHERE entity='offers' AND entity_id=%s AND resolved_at IS NULL
+                                        AND kind IN ('approval_pending','offer_no_reply')""",
+                                   (f"Ersetzt durch Revision {next_revision}", offer_id))
                     rendered = handle_document({
                         "reference": f"{offer_id}-r{next_revision}",
                         "title": f"{offer_id} Revision {next_revision}",
@@ -2635,6 +2830,8 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         return 200, {"status": "already_applied", "idempotent": True,
                                      "offer_id": offer_id, "revision": revision,
                                      "approval_status": approval}
+                    if terminal_approval:
+                        return 409, {"status": "blocked", "reason": "Bereits entschieden. Bitte neue Revision anlegen."}
                     required_role = approval_role_key(cursor, offer.get("approval_role")) if pending else None
                     if pending and not required_role:
                         return 409, {"status": "blocked", "reason": "Die approval_role ist unbekannt oder fehlt."}
@@ -3371,7 +3568,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {
                 "ok": True,
                 "service": "local-provider",
-                "mode": "local_llm" if OLLAMA_URL and OLLAMA_MODEL else "deterministic_fallback",
+                "mode": "local_llm" if MODEL_STATUS == "verified" else "deterministic_fallback",
+                "model_status": MODEL_STATUS,
                 "llm_model": OLLAMA_MODEL or None,
             })
         elif path == "/v1/catalog":
@@ -3512,6 +3710,11 @@ if __name__ == "__main__":
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
         with connect_normalized_database() as connection:
+            runs_sql = ROOT / "06-workflow-runs.sql"
+            if not runs_sql.is_file():
+                runs_sql = ROOT.parent / "admin" / "db" / runs_sql.name
+            connection.execute(runs_sql.read_text(encoding="utf-8"))
+            connection.commit()
             ensure_notification_schema(connection)
             ensure_data_quality_schema(connection)
             ensure_offer_dispatch_schema(connection)
@@ -3540,5 +3743,11 @@ if __name__ == "__main__":
         print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
     except Exception as error:
         print(f"local-provider: Postgres unavailable, fixture fallback active: {error}", flush=True)
+    OLLAMA_MODEL, MODEL_STATUS = discover_local_model()
+    if OLLAMA_MODEL:
+        print(f"Local model selected: {OLLAMA_MODEL} (inference not yet verified)", flush=True)
+    else:
+        print(f"Ollama {MODEL_STATUS}. Prüfe Ollama und installiere ggf. ein lokales Chatmodell "
+              "mit ollama pull gemma4:e4b. Danach den Provider neu starten.", flush=True)
     print(f"local-provider listening on :{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

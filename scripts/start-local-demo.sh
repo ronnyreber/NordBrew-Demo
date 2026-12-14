@@ -8,6 +8,15 @@ cd "$ROOT_DIR"
 ./scripts/check-local-demo-env.sh
 docker compose --profile self-contained up -d --build
 
+docker compose exec -T local-provider python -c '
+import json, urllib.request
+health = json.load(urllib.request.urlopen("http://127.0.0.1:8090/health", timeout=5))
+if health["llm_model"]:
+    print("Lokales Modell:", health["llm_model"], "– Inferenz im Wissenschat prüfen.")
+else:
+    print("KI nicht verfügbar:", health["model_status"], "– Ollama prüfen. Falls kein Chatmodell vorhanden ist, ollama pull gemma4:e4b ausführen und den Provider neu starten.")
+'
+
 website_binding="$(docker compose port website 3000 2>/dev/null || true)"
 if [[ -n "$website_binding" ]]; then
   website_url="http://${website_binding}/chat"

@@ -69,8 +69,8 @@ services:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:5678/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 15s
+      retries: 36
+      start_period: 120s
     ports:
       - "127.0.0.1:${N8N_HOST_PORT:-4269}:5678"
     volumes:
@@ -99,8 +99,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
       NORDBREW_OWNER_MAX_ACCOUNTS: ${NORDBREW_OWNER_MAX_ACCOUNTS:-50}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-mistral-nemo:latest}
-      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-45}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-150}
       MAILPIT_HOST: mailpit
       MAILPIT_PORT: 1025
     healthcheck:

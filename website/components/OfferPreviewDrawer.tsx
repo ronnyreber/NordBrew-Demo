@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import { useEffect, useId, useRef, useState } from "react";
 import type { Record_ } from "@/lib/record";
 import { count, day, money, percent, text } from "@/lib/format";
@@ -93,7 +95,7 @@ export function OfferPreviewDrawer({ offerId, revision, pdfLink, record: initial
         </span>
       )}
 
-      {open ? (
+      {open ? createPortal(
         <div
           className="angebot-drawer__backdrop"
           role="presentation"
@@ -147,7 +149,8 @@ export function OfferPreviewDrawer({ offerId, revision, pdfLink, record: initial
               </>
             ) : null}
           </aside>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
