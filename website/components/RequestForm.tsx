@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   catalog,
   formatCount,
@@ -31,6 +31,13 @@ export function RequestForm() {
   const [headcountInput, setHeadcountInput] = useState("");
   const [sending, setSending] = useState(false);
   const [response, setResponse] = useState<ApiResponse | null>(null);
+
+  const confirmation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!response?.ok) return;
+    confirmation.current?.focus({ preventScroll: true });
+    confirmation.current?.scrollIntoView({ block: "center" });
+  }, [response]);
 
   const headcount = useMemo(() => parseHeadcount(headcountInput), [headcountInput]);
   const recommendation = useMemo(() => recommendationFor(headcount), [headcount]);
@@ -106,7 +113,7 @@ export function RequestForm() {
           </p>
 
           {response?.ok ? (
-            <div className="meldung meldung--erfolg" role="status" style={{ marginTop: 28 }}>
+            <div ref={confirmation} tabIndex={-1} className="meldung meldung--erfolg" role="status" style={{ marginTop: 28 }}>
               <strong>Vielen Dank, Ihre Anfrage ist eingegangen.</strong>
               <p style={{ marginTop: 6 }}>
                 Wir melden uns innerhalb eines Werktags unter der angegebenen E-Mail-Adresse.
