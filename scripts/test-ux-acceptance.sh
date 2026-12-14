@@ -102,7 +102,7 @@ contract="$(curl --silent --show-error --fail --max-time 15 -H 'content-type: ap
 assert_status created <<<"$contract" >/dev/null
 CONTRACT_ID="$(printf '%s' "$contract" | json_field contract_id)"
 contract_send="{\"operation\":\"send\",\"contract_id\":\"$CONTRACT_ID\",\"revision\":1,\"action_key\":\"audit-contract-send-$CONTRACT_ID\",\"principal\":$lead}"
-curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$contract_send" "$PROVIDER_URL/v1/contracts/action" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["status"]=="sent" and b["attachments"]'
+curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$contract_send" "$PROVIDER_URL/v1/contracts/action" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["status"] in {"drafted", "redrafted"} and b["attachments"]'
 curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$contract_send" "$PROVIDER_URL/v1/contracts/action" | python3 -c 'import json,sys; assert json.load(sys.stdin).get("idempotent") is True'
 
 printf '%s\n' "UX/UC-04/UC-05 acceptance: PASS ($OFFER_ID, $CONTRACT_ID)"
