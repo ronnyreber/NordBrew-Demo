@@ -1577,6 +1577,10 @@ a:focus-visible {
 }
 
 .konto__rolle {
+  max-width: 10rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 14px;
   font-weight: 500;
 }
@@ -1816,6 +1820,14 @@ button.knopf--gesperrt:disabled {
 /* Unter dieser Breite passen Marke, Navigation und Werkzeuge nicht mehr
    nebeneinander in drei Spalten: dann wieder Fluss, und die Navigation
    scrollt in sich statt die Marke umzubrechen. */
+@media (max-width: 1500px) {
+  .intern__kopfbahn { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .intern__link { padding-inline: 7px; font-size: 14px; }
+}
+@media (max-width: 1400px) {
+  .konto__rolle { max-width: 6rem; }
+}
+
 @media (max-width: 1080px) {
   .intern__kopfbahn {
     display: flex;
