@@ -33,7 +33,11 @@ def test_open_records():
         "opportunities": [{"opportunity_id": "X", "status": "gewonnen"}, {"opportunity_id": "Y"}],
     }
     principal = {"fixture_user": "sales-lead-01", "role_key": "teamlead_sales"}
-    with patch.object(app, "fixture_records", return_value=records), \
+    with patch.object(app, "normalized_rows", return_value=[]), patch.object(app, "fixture_records", side_effect=AssertionError):
+        empty = app.query({"question": "Welche Angebote sind offen?", "principal": principal})
+        assert empty["records"] == [] and empty["source_evidence"]["version"] == "live-crm"
+    with patch.object(app, "normalized_rows", return_value=None), \
+            patch.object(app, "fixture_records", return_value=records), \
             patch.object(app, "call_local_llm", side_effect=AssertionError):
         for name, expected in [("Angebote", [records["offers"][1]]), ("Verträge", []),
                                ("Opportunities", [records["opportunities"][1]])]:

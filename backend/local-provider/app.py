@@ -425,10 +425,10 @@ NORMALIZED_QUERIES = {
 }
 
 
-def normalized_rows(kind: str) -> list[dict[str, Any]]:
+def normalized_rows(kind: str) -> list[dict[str, Any]] | None:
     statement = NORMALIZED_QUERIES.get(kind)
     if not statement:
-        return []
+        return None
     try:
         import psycopg
         from psycopg.rows import dict_row
@@ -448,7 +448,7 @@ def normalized_rows(kind: str) -> list[dict[str, Any]]:
                 return [{key: json_value(value) for key, value in dict(row).items()}
                         for row in cursor.fetchall()]
     except Exception:
-        return []
+        return None
 
 
 def db_rows(kind: str) -> list[dict[str, Any]]:
@@ -1446,32 +1446,33 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
     if re.fullmatch(r"(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend)(?:[!. ]*)", question, re.I):
         return greeting_response(role)
     if not source_ids:
-        if re.search(r"opportunit|pipeline|offen|angebot|vertr|pdf", question, re.I):
+        if re.search(r"opportunit|pipeline|verkaufschance|angebot|offer|contract|vertr(?:ag|äg|aeg)|pdf", question, re.I):
             source_ids = ["customer_database_sales"]
         elif re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
             source_ids = ["product_catalog"]
-    if source_ids == ["product_catalog"] or not source_ids and re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
+    if source_ids == ["product_catalog"]:
         answer, rows = answer_catalog(question)
         return {"status": "answered", "answer": answer, "records": rows, "role_key": role or "public",
                 "source_evidence": {"source_id": "product_catalog", "display_name": "Lokaler Produktkatalog",
                                     "version": "snapshot-2026-12-09", "read_at": now()}}
-    records = fixture_records()
     lowered = question.lower()
     kind, source_id, label = None, None, None
     if re.search(r"opportunit|pipeline|verkaufschance", lowered):
-        kind, source_id, label = "opportunities", "customer_database_sales", "Opportunity(s)"
+        kind, source_id, label = "opportunities", "customer_database_sales", ("Verkaufschance", "Verkaufschancen")
     elif re.search(r"angebot|offer|pdf", lowered):
-        kind, source_id, label = "offers", "offers_and_documents", "Angebot/Angebote"
+        kind, source_id, label = "offers", "offers_and_documents", ("Angebot", "Angebote")
     elif re.search(r"vertr(?:ag|äg|aeg)|contract|wartung", lowered):
-        kind, source_id, label = "contracts", "contracts_and_documents", "Vertrag/Verträge"
+        kind, source_id, label = "contracts", "contracts_and_documents", ("Vertrag", "Verträge")
     elif re.search(r"ticket|störung|stoerung", lowered):
-        kind, source_id, label = "tickets", "tickets", "Ticket(s)"
+        kind, source_id, label = "tickets", "tickets", ("Ticket", "Tickets")
     elif re.search(r"lager|bestand", lowered):
-        kind, source_id, label = "inventory", "inventory", "Bestandsdatensatz/-daten"
+        kind, source_id, label = "inventory", "inventory", ("Bestandsdatensatz", "Bestandsdatensätze")
     elif re.search(r"lieferant|einkauf|bestellung", lowered):
-        kind, source_id, label = "purchasing", "purchasing", "Einkaufsdatensatz/-daten"
+        kind, source_id, label = "purchasing", "purchasing", ("Einkaufsdatensatz", "Einkaufsdatensätze")
     if kind:
-        all_rows = records.get(kind, [])
+        live_rows = normalized_rows(kind)
+        fallback = fixture_records() if live_rows is None else {}
+        all_rows = live_rows if live_rows is not None else fallback.get(kind, [])
         principal = body.get("principal") or {}
         fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "").strip()
         owner_key = owner_key_for_fixture(fixture_user) if role == "sales" else None
@@ -1491,16 +1492,23 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
                     latest[row.get("reference") or row.get("offer_id") or row.get("contract_id")] = row
                 visible = list(latest.values())
             if kind == "offers":
-                converted = {c.get("offer_id") for c in records.get("contracts", []) if c.get("offer_id")}
+                contracts = normalized_rows("contracts") if live_rows is not None else fallback.get("contracts")
+                converted = {c.get("offer_id") for c in contracts or [] if c.get("offer_id")}
                 visible = [r for r in visible if (r.get("reference") or r.get("offer_id")) not in converted]
             visible = [r for r in visible if not r.get("signed_at") and
                        not any(str(r.get(key) or "").lower() in closed for key in ("status", "phase", "approval_status"))]
+        elif kind == "contracts" and re.search(r"\b(?:aktiv\w*|active)\b", lowered):
+            visible = [r for r in visible if str(r.get("status")).lower() in {"aktiv", "active"}]
         ids = [r.get("reference") or r.get("opportunity_id") for r in visible]
-        answer = f"{len(visible)} {label} {'offen' if only_open else 'sichtbar'} für deine Rolle."
+        state = "offen" if only_open else "sichtbar"
+        noun = label[0 if len(visible) == 1 else 1]
+        answer = f"Für deine Rolle {'ist' if len(visible) == 1 else 'sind'} {len(visible)} {noun} {state}."
         if any(ids):
             answer += " " + ", ".join(str(key) for key in ids if key)
         return {"status": "answered", "response_mode": "local_rule", "answer": answer, "records": visible,
-                "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "version": "snapshot-2026-12-09", "read_at": now()}}
+                "role_key": role, "source_evidence": {"source_id": source_id,
+                    "display_name": "Lokales CRM" if live_rows is not None else "Lokaler strukturierter Snapshot",
+                    "version": "live-crm" if live_rows is not None else "snapshot-2026-12-09", "read_at": now()}}
     return {"status": "answered", "answer": "Die lokale Wissensquelle kennt dazu im Demo-Snapshot noch keinen strukturierten Datensatz.",
             "role_key": role, "source_evidence": {"source_id": "local_snapshot", "display_name": "Lokaler NordBrew Snapshot", "read_at": now()}}
 
