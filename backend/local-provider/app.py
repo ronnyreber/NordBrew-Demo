@@ -2393,7 +2393,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     SELECT o.*, a.company AS account_company
                     FROM crm.offers o
                     LEFT JOIN crm.accounts a ON a.account_id = o.account_id
-                    WHERE o.offer_id=%s AND o.revision=%s
+                    WHERE o.offer_id=%s AND o.revision=%s FOR UPDATE OF o
                     """,
                     (offer_id, revision),
                 )
@@ -2411,18 +2411,22 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     discount = float(discount)
                 except (TypeError, ValueError):
                     return 422, {"status": "invalid", "reason": "discount muss eine Zahl sein."}
-                if discount < 0 or discount > 100:
+                if not 0 <= discount <= 100:
                     return 422, {"status": "invalid", "reason": "discount muss zwischen 0 und 100 liegen."}
 
+                cursor.execute("SELECT MAX(revision) AS latest FROM crm.offers WHERE offer_id=%s", (offer_id,))
+                if revision != cursor.fetchone()["latest"]:
+                    return 409, {"status": "blocked", "reason": "Bitte die aktuelle Revision öffnen."}
                 if operation == "revise":
-                    cursor.execute("SELECT COALESCE(MAX(revision), 0) AS max_revision FROM crm.offers WHERE offer_id=%s", (offer_id,))
-                    next_revision = int(cursor.fetchone()["max_revision"]) + 1
+                    if approval in {"ausstehend", "freigabe_ausstehend", "pending"}:
+                        required = approval_role_key(cursor, offer.get("approval_role"))
+                        if role not in {"teamlead_sales", "ceo"} or APPROVAL_ROLE_RANK.get(role, -1) < APPROVAL_ROLE_RANK.get(required, 99):
+                            return 403, {"status": "denied", "reason": "Die zugewiesene Freigaberolle ist erforderlich."}
+                    next_revision = revision + 1
                     needs_approval = discount >= 5
                     status = "Freigabe ausstehend" if needs_approval else "Entwurf"
                     approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
-                    approval_role = str(body.get("approval_role") or offer.get("approval_role") or "").strip() or None
-                    if needs_approval and not approval_role:
-                        approval_role = "Teamleitung Sales"
+                    approval_role = (offer.get("approval_role") or "Teamleitung Sales") if needs_approval else None
                     event_role = approval_role_key(cursor, approval_role) if needs_approval else None
                     if needs_approval and not event_role:
                         return 409, {"status": "blocked", "reason": f"Die approval_role ist unbekannt: {approval_role}"}
@@ -2510,6 +2514,14 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                             ("Freigabe ausstehend" if needs_approval else "Angebot erstellt",
                              discount, offer["opportunity_id"]),
                         )
+                    if approval in {"ausstehend", "freigabe_ausstehend", "pending"}:
+                        cursor.execute("""UPDATE crm.offers SET status='Abgelehnt', approval_status='abgelehnt',
+                                          approval_note=%s WHERE offer_id=%s AND revision=%s""",
+                                       (f"Ersetzt durch Revision {next_revision}", offer_id, revision))
+                    cursor.execute("""UPDATE governance.due_items SET resolved_at=now(), resolved_reason=%s
+                                      WHERE entity='offers' AND entity_id=%s AND resolved_at IS NULL
+                                        AND kind IN ('approval_pending','offer_no_reply')""",
+                                   (f"Ersetzt durch Revision {next_revision}", offer_id))
                     rendered = handle_document({
                         "reference": f"{offer_id}-r{next_revision}",
                         "title": f"{offer_id} Revision {next_revision}",
@@ -2675,6 +2687,8 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         return 200, {"status": "already_applied", "idempotent": True,
                                      "offer_id": offer_id, "revision": revision,
                                      "approval_status": approval}
+                    if terminal_approval:
+                        return 409, {"status": "blocked", "reason": "Bereits entschieden. Bitte neue Revision anlegen."}
                     required_role = approval_role_key(cursor, offer.get("approval_role")) if pending else None
                     if pending and not required_role:
                         return 409, {"status": "blocked", "reason": "Die approval_role ist unbekannt oder fehlt."}
