@@ -18,6 +18,7 @@ python_files=(
   tests/test_session06_contract.py
   tests/test_self_contained_stack.py
   tests/test_demo_fixes.py
+  tests/test_repository_hygiene.py
   tests/test_local_domain_model.py
   tests/test_session_02_data_quality.py
   tests/test_google_snapshot_contract.py
