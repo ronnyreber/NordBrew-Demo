@@ -52,7 +52,7 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
 PREFERRED_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
 OLLAMA_MODEL = ""
 MODEL_STATUS = "unavailable"
-OLLAMA_TIMEOUT_SECONDS = max(5, int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "45")))
+OLLAMA_TIMEOUT_SECONDS = max(5, int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "150")))
 
 ROLES = {"sales", "teamlead_sales", "ceo", "admin_ai_ops"}
 ROLE_LABELS = {
@@ -1347,8 +1347,11 @@ def llm_context(result: dict[str, Any]) -> str:
     if not isinstance(records, list):
         records = []
     # Keep prompts bounded and send only server-side, role-filtered records.
-    context = json.dumps(records[:40], ensure_ascii=False, separators=(",", ":"))
-    return context[:12000]
+    if result.get("source_evidence", {}).get("source_id") == "product_catalog":
+        fields = ("name", "people_from", "people_to", "purchase_price", "rental_price", "availability")
+        records = [{key: row.get(key) for key in fields} for row in records]
+    context = json.dumps(records[:16], ensure_ascii=False, separators=(",", ":"))
+    return context[:3200]
 
 
 def discover_local_model() -> tuple[str, str]:
@@ -1400,7 +1403,7 @@ def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
             {"role": "user", "content": prompt},
         ],
         "think": False,
-        "options": {"temperature": 0.1, "num_predict": 192, "num_ctx": 4096},
+        "options": {"temperature": 0.1, "num_predict": 128, "num_ctx": 2048},
     }).encode("utf-8")
     request = Request(
         f"{OLLAMA_URL}/api/chat",

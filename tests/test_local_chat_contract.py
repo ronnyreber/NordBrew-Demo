@@ -29,7 +29,7 @@ assert "deterministic_fallback" in PROVIDER
 assert "OLLAMA_MODEL: ${OLLAMA_MODEL:-}" in COMPOSE
 assert "discover_local_model()" in PROVIDER
 assert "host.docker.internal:host-gateway" in COMPOSE
-assert 'AbortSignal.timeout(65000)' in CHAT_ROUTE
+assert 'AbortSignal.timeout(170000)' in CHAT_ROUTE
 
 assert WORKFLOW["nodes"]
 assert all(
@@ -39,7 +39,7 @@ assert all(
 )
 http_nodes = [node for node in WORKFLOW["nodes"] if node["name"] == "Call Local Knowledge Provider"]
 assert len(http_nodes) == 1
-assert http_nodes[0]["parameters"]["options"]["timeout"] == 60000
+assert http_nodes[0]["parameters"]["options"]["timeout"] == 160000
 
 assert all(node["type"] != "n8n-nodes-base.discord" for node in ERROR_WORKFLOW["nodes"])
 assert "governance.notifications" in "".join(
