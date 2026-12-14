@@ -412,7 +412,8 @@ NORMALIZED_QUERIES = {
     """,
     "contracts": """
         SELECT contract_id AS reference, revision, customer_id, account_id,
-               status, maintenance_next, owner, document_link, pdf_link
+               status, maintenance_next, owner, document_link, pdf_link,
+               created_at, drafted_at, sent_at
         FROM crm.contracts ORDER BY contract_id, revision
     """,
     "templates": """
@@ -1232,6 +1233,86 @@ def greeting_response(role: str | None) -> dict[str, Any]:
     }
 
 
+def contract_draft_rows(body: dict[str, Any], role: str | None) -> list[dict[str, Any]]:
+    """Return live, role-filtered contract drafts with their waiting age."""
+    if role is None:
+        return []
+    principal = body.get("principal") or {}
+    fixture_user = str(principal.get("fixture_user") or principal.get("external_user_id") or "").strip()
+    parameters: list[Any] = []
+    owner_filter = ""
+    if role == "sales":
+        owner_key = owner_key_for_fixture(fixture_user) or fixture_user
+        parameters.append(owner_key)
+        owner_filter = f"AND c.owner = %s"
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER,
+                             password=DB_PASSWORD, connect_timeout=3,
+                             row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"""
+                    SELECT c.contract_id, c.revision, c.status, c.owner,
+                           c.account_id, a.company, c.created_at, c.drafted_at,
+                           COALESCE(c.drafted_at, c.created_at) AS draft_since,
+                           EXTRACT(EPOCH FROM (now() - COALESCE(c.drafted_at, c.created_at))) / 3600
+                               AS draft_age_hours
+                      FROM crm.contracts c
+                      LEFT JOIN crm.accounts a ON a.account_id = c.account_id
+                     WHERE lower(c.status) IN ('entwurf', 'versand vorbereitet', 'draft', 'draft erstellt')
+                       {owner_filter}
+                     ORDER BY COALESCE(c.drafted_at, c.created_at) ASC, c.contract_id
+                    """,
+                    parameters,
+                )
+                rows = []
+                for row in cursor.fetchall():
+                    payload = dict(row)
+                    for key, value in list(payload.items()):
+                        if isinstance(value, Decimal):
+                            payload[key] = float(value)
+                        elif hasattr(value, "isoformat"):
+                            payload[key] = value.isoformat()
+                    rows.append(payload)
+                return rows
+    except Exception as error:
+        print(f"local-provider: contract draft lookup unavailable: {error}", flush=True)
+        return []
+
+
+def contract_draft_response(body: dict[str, Any], role: str) -> dict[str, Any]:
+    rows = contract_draft_rows(body, role)
+    if not rows:
+        answer = "Aktuell liegen keine offenen Vertragsentwürfe im Draft."
+    else:
+        lines = []
+        for row in rows:
+            age = float(row.get("draft_age_hours") or 0)
+            age_text = f"{age:.1f} Stunden" if age < 48 else f"{age / 24:.1f} Tage"
+            company = row.get("company") or row.get("account_id") or "ohne Account"
+            lines.append(
+                f"{row.get('contract_id')} – {company} – seit {age_text} im Draft; "
+                f"zuständig: {row.get('owner') or 'nicht zugewiesen'}"
+            )
+        answer = f"{len(rows)} offene Vertragsentwürfe müssen noch bearbeitet oder versendet werden:\n" + "\n".join(lines)
+    return {
+        "status": "answered",
+        "answer": answer,
+        "records": rows,
+        "role_key": role,
+        "response_mode": "local_rule",
+        "source_evidence": {
+            "source_id": "contracts_and_documents",
+            "display_name": "Lokale CRM-Verträge",
+            "version": "live-crm",
+            "read_at": now(),
+        },
+    }
+
+
 def identity_response(body: dict[str, Any], role: str) -> dict[str, Any]:
     """Answer identity questions from the authenticated demo principal."""
     principal = body.get("principal") or {}
@@ -1321,6 +1402,8 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
         return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
     if re.search(r"wer\s+bin\s+ich|meine\s+rolle|welche\s+rolle|who\s+am\s+i|what(?:'s|\s+is)\s+my\s+role|\bmy\s+role\b", question, re.I):
         return identity_response(body, role)
+    if re.search(r"vertrag.*(?:draft|entwurf|raus|versand|offen|liegen|seit wann)|(?:draft|entwurf).*(?:vertrag|liegen|seit wann)|welche verträge müssen raus", question, re.I):
+        return contract_draft_response(body, role)
     if re.fullmatch(r"(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend)(?:[!. ]*)", question, re.I):
         return greeting_response(role)
     if not source_ids:
@@ -1443,6 +1526,80 @@ def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     if not pdf.exists():
         write_pdf(pdf, title, text)
     return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
+
+
+def ensure_offer_documents(connection: Any) -> int:
+    """Repair missing local offer documents from the versioned demo snapshot."""
+    repaired = 0
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT o.offer_id, o.revision, o.opportunity_id, o.account_id,
+                   o.title, o.net_total, o.discount_percent, o.document_link,
+                   o.pdf_link, a.company
+              FROM crm.offers o
+              LEFT JOIN crm.accounts a ON a.account_id = o.account_id
+             WHERE o.pdf_link IS NULL OR btrim(o.pdf_link) = ''
+             ORDER BY o.offer_id, o.revision
+            """,
+        )
+        offers = cursor.fetchall()
+        for offer in offers:
+            offer_id = str(offer["offer_id"] if isinstance(offer, dict) else offer[0])
+            revision = int(offer["revision"] if isinstance(offer, dict) else offer[1] or 1)
+            opportunity_id = offer["opportunity_id"] if isinstance(offer, dict) else offer[2]
+            account_id = offer["account_id"] if isinstance(offer, dict) else offer[3]
+            title = offer["title"] if isinstance(offer, dict) else offer[4]
+            net_total = offer["net_total"] if isinstance(offer, dict) else offer[5]
+            discount = offer["discount_percent"] if isinstance(offer, dict) else offer[6]
+            company = offer["company"] if isinstance(offer, dict) else offer[9]
+            reference = offer_id if revision == 1 else f"{offer_id}-r{revision}"
+            cursor.execute(
+                """
+                SELECT source_product_name, product_id, quantity
+                  FROM crm.offer_positions
+                 WHERE offer_id = %s AND revision = %s
+                 ORDER BY position_id
+                """,
+                (offer_id, revision),
+            )
+            positions = cursor.fetchall()
+            position_names = []
+            for position in positions:
+                if isinstance(position, dict):
+                    position_names.append(str(position.get("source_product_name") or position.get("product_id") or "Position"))
+                else:
+                    position_names.append(str(position[0] or position[1] or "Position"))
+            rendered = handle_document({
+                "reference": reference,
+                "title": f"{offer_id} Angebot {company or opportunity_id or ''}".strip(),
+                "text": render_template_text(
+                    cursor,
+                    "offer",
+                    {
+                        "offer_title": f"{offer_id} Angebot {company or opportunity_id or ''}".strip(),
+                        "company": company or account_id or "unbekannter Account",
+                        "opportunity_id": opportunity_id or "",
+                        "positions": ", ".join(position_names),
+                        "net_total": net_total or 0,
+                        "discount": f"{discount or 0}%",
+                    },
+                    f"Angebot für {company or account_id or opportunity_id}\nWert netto: {net_total or 0}\nRabatt: {discount or 0}%",
+                ),
+            })
+            cursor.execute(
+                """
+                UPDATE crm.offers
+                   SET document_link = COALESCE(NULLIF(document_link, ''), %s),
+                       pdf_link = COALESCE(NULLIF(pdf_link, ''), %s),
+                       updated_at = now()
+                 WHERE offer_id = %s AND revision = %s
+                """,
+                (f"/v1/documents/{reference}.docx", f"/v1/documents/{reference}.pdf", offer_id, revision),
+            )
+            repaired += 1
+            print(f"local-provider: repaired offer documents {offer_id} revision {revision}: {rendered['files']}", flush=True)
+    return repaired
 
 
 def render_template_text(cursor: Any, kind: str, values: dict[str, Any], fallback: str) -> str:
@@ -1721,7 +1878,7 @@ def handle_contract_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     if current_status in {"unterzeichnet", "closed", "geschlossen"}:
                         return 200, {"status": "already_applied", "idempotent": True,
                                      "contract_id": contract_id, "revision": revision}
-                    if current_status not in {"versendet", "entwurf"}:
+                    if current_status not in {"versendet", "versand vorbereitet", "entwurf"}:
                         return 409, {"status": "blocked", "reason": "Der Vertragsentwurf ist noch nicht versandbereit."}
                     cursor.execute(
                         """
@@ -1804,13 +1961,14 @@ def handle_contract_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 cursor.execute(
                     """
                     UPDATE crm.contracts
-                    SET status = 'Versendet', sent_at = now(), last_draft_id = %s,
-                        dispatch_count = dispatch_count + 1, updated_at = now()
+                    SET status = 'Versand vorbereitet', drafted_at = now(),
+                        last_draft_id = %s, dispatch_count = dispatch_count + 1,
+                        updated_at = now()
                     WHERE contract_id = %s AND revision = %s
                     """,
                     (draft_id, contract_id, revision),
                 )
-                result = {"status": "resent" if operation == "resend" else "sent",
+                result = {"status": "redrafted" if operation == "resend" else "drafted",
                           "contract_id": contract_id, "revision": revision,
                           "draft_id": draft_id, "to": recipient,
                           "attachments": draft.get("attachments", []),
@@ -3340,6 +3498,7 @@ if __name__ == "__main__":
                     for row in records.get(kind, []):
                         cursor.execute("INSERT INTO local_knowledge_records (kind, record_key, payload) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (kind, row.get(key_name), json.dumps(row)))
                 seed_normalized(connection, catalog, records)
+                ensure_offer_documents(connection)
                 ensure_template_seed(connection, records)
                 ensure_contract_template_alignment(connection)
             connection.commit()

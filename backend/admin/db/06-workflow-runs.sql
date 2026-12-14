@@ -42,14 +42,29 @@ CREATE TABLE IF NOT EXISTS governance.workflow_runs (
     failed_node TEXT,
     error_message TEXT,
     error_log JSONB,
+    -- Normalized diagnosis used to separate technical failures from expected
+    -- business denials and connector/configuration problems.
+    failure_kind TEXT NOT NULL DEFAULT 'unknown',
+    severity TEXT NOT NULL DEFAULT 'warning',
+    detail_source TEXT NOT NULL DEFAULT 'unknown',
+    diagnosed_at TIMESTAMPTZ,
     recorded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Keep the migration safe for the already-running local demo volume.
+ALTER TABLE governance.workflow_runs
+    ADD COLUMN IF NOT EXISTS failure_kind TEXT NOT NULL DEFAULT 'unknown',
+    ADD COLUMN IF NOT EXISTS severity TEXT NOT NULL DEFAULT 'warning',
+    ADD COLUMN IF NOT EXISTS detail_source TEXT NOT NULL DEFAULT 'unknown',
+    ADD COLUMN IF NOT EXISTS diagnosed_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS workflow_runs_status_idx
     ON governance.workflow_runs (status, started_at DESC);
 CREATE INDEX IF NOT EXISTS workflow_runs_workflow_idx
     ON governance.workflow_runs (workflow_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS workflow_runs_failure_kind_idx
+    ON governance.workflow_runs (failure_kind, severity, started_at DESC);
 
 COMMENT ON TABLE governance.workflow_runs IS
     'Run log of the n8n workflows; failures with a reason. No customer data, no secrets.';
@@ -57,6 +72,12 @@ COMMENT ON COLUMN governance.workflow_runs.status IS
     'successful, failed, canceled, running or waiting.';
 COMMENT ON COLUMN governance.workflow_runs.error_log IS
     'Technical details of the failure: message, node, type, start of the stack trace. No payload.';
+COMMENT ON COLUMN governance.workflow_runs.failure_kind IS
+    'technical, business_denial, configuration, dependency, quota or unknown.';
+COMMENT ON COLUMN governance.workflow_runs.severity IS
+    'info, warning or critical; only critical and repeated failures notify admins.';
+COMMENT ON COLUMN governance.workflow_runs.detail_source IS
+    'error_trigger, execution_data, collector or unknown.';
 
 -- A view for the admin's quick look: the failures of the last seven days,
 -- newest first.
@@ -66,7 +87,11 @@ SELECT execution_id,
        started_at,
        duration_ms,
        failed_node,
-       error_message
+       error_message,
+       failure_kind,
+       severity,
+       detail_source,
+       diagnosed_at
 FROM governance.workflow_runs
 WHERE status = 'failed'
   AND started_at > now() - INTERVAL '7 days'

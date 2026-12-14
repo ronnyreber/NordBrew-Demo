@@ -29,10 +29,11 @@ export async function GET() {
       query(
         `SELECT run_id, execution_id, workflow_id, workflow_name, status,
                 n8n_status, mode, started_at, stopped_at, duration_ms,
-                COALESCE(failed_node,
+                failure_kind, severity, detail_source, diagnosed_at,
+                COALESCE(NULLIF(failed_node, ''),
                   CASE WHEN status = 'failed' THEN 'n8n: Detail nicht erfasst' END
                 ) AS failed_node,
-                COALESCE(error_message,
+                COALESCE(NULLIF(error_message, ''),
                   CASE WHEN status = 'failed'
                     THEN 'n8n meldete einen Fehler; Execution-ID: ' || execution_id::text
                   END

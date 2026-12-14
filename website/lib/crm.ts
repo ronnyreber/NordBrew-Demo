@@ -86,6 +86,9 @@ export type OpportunityRow = {
   probability_percent: string | null;
   expected_close: Date | null;
   owner: string | null;
+  contract_id: string | null;
+  contract_status: string | null;
+  contract_draft_age_hours: number | null;
 };
 
 export type ContractRow = {
@@ -174,8 +177,8 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   pipeline: {
     select:
-      "o.opportunity_id, o.account_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner",
-    from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id",
+      "o.opportunity_id, o.account_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner, contract.contract_id, contract.contract_status, contract.contract_draft_age_hours",
+    from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id LEFT JOIN LATERAL (SELECT c.contract_id, c.status AS contract_status, EXTRACT(EPOCH FROM (now() - COALESCE(c.drafted_at, c.created_at))) / 3600 AS contract_draft_age_hours FROM crm.contracts c JOIN crm.offers co ON co.offer_id = c.offer_id AND co.revision = c.offer_revision WHERE co.opportunity_id = o.opportunity_id ORDER BY c.created_at DESC LIMIT 1) contract ON TRUE",
     sort: {
       opportunity_id: "o.opportunity_id",
       title: "o.title",
@@ -185,10 +188,12 @@ const specs: Record<EntityKey, ListSpec> = {
       probability_percent: "o.probability_percent",
       expected_close: "o.expected_close",
       owner: "o.owner",
+      contract_status: "contract.contract_status",
+      contract_draft_age_hours: "contract.contract_draft_age_hours",
     },
     defaultSort: "expected_close",
     defaultDir: "asc",
-    search: ["o.opportunity_id", "o.title", "a.company", "o.phase", "o.owner"],
+    search: ["o.opportunity_id", "o.title", "a.company", "o.phase", "o.owner", "contract.contract_id", "contract.contract_status"],
     tiebreak: "o.opportunity_id",
   },
   contracts: {

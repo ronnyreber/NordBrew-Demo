@@ -17,6 +17,8 @@ assert "claim_dispatch_action" in PROVIDER
 assert "complete_dispatch_action" in PROVIDER
 assert "attachment_paths" in PROVIDER
 assert "offer_no_reply" in PROVIDER
+assert "ensure_offer_documents" in PROVIDER
+assert "repaired offer documents" in PROVIDER
 assert "offer.get(\"contact_id\")" in PROVIDER
 assert 'operation not in {"revise", "approve", "reject", "send", "resend"}' in PROVIDER
 assert 'self.path == "/v1/offers/action"' in PROVIDER
@@ -24,5 +26,6 @@ assert '"send", "resend"' in ROUTE
 assert "crypto.randomUUID" in ROUTE
 assert '"send" | "resend"' in COMPONENT
 assert "Erneut als Draft vorbereiten" in COMPONENT
+assert "lokale E-Mail kann direkt als Draft vorbereitet werden" in COMPONENT
 
 print("offer dispatch contract: PASS")

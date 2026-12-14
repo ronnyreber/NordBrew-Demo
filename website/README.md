@@ -19,7 +19,7 @@ Die Seite läuft dann auf `http://localhost:3100`. `npm run build` erzeugt den P
 
 ## Anfrageformular
 
-Das Formular sendet an die eigene Route `app/api/lead/route.ts`. Diese prüft die Eingaben serverseitig und leitet sie an den Lead-Webhook weiter, der in `NORDBREW_LEAD_WEBHOOK_URL` steht; `.env.example` zeigt die Felder. Die Webhook-Adresse bleibt damit auf dem Server und taucht nicht im Browser auf.
+Das Formular sendet an die eigene Route `app/api/lead/route.ts`. Diese prüft die Eingaben serverseitig und leitet sie im self-contained Demo-Stack standardmäßig an den lokalen Provider (`/v1/leads/intake`) weiter. Ein anderes Ziel, etwa ein n8n-Webhook für eine spätere Integration, kann über `NORDBREW_LEAD_WEBHOOK_URL` gesetzt werden; die Adresse bleibt auf dem Server und taucht nicht im Browser auf.
 
 Ist kein Webhook gesetzt oder nicht erreichbar, nimmt die Seite die Anfrage trotzdem an, hält sie im Server-Log fest und zeigt unter der Bestätigung einen sichtbaren technischen Hinweis. So lässt sich die Demo zeigen, bevor der Lead-Workflow in n8n existiert, ohne dass ein Fehlschlag unbemerkt bleibt.
 
