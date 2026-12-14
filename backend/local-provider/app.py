@@ -82,7 +82,7 @@ DEMO_OWNER_KEYS = {
     "sales-04": "n.steiner",
     "sales-05": "r.pawlak",
 }
-SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
+SENSITIVE = re.compile(r"\b(opportunit|pipeline|kunden?|angebot|vertr(?:ag|äg|aeg)|contract|offer|customer|role|rolle|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*", re.I)
 NOTIFICATION_KINDS = {
     "lead_assigned", "approval_requested", "approval_granted", "approval_revised",
     "approval_rejected", "offer_sent", "offer_accepted", "contract_created",
@@ -1432,7 +1432,12 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
         return {"status": "denied", "answer": "Bitte stelle eine konkrete Frage.", "source_evidence": {"read_at": now()}}
     if public and (SENSITIVE.search(question) or source_ids != ["product_catalog"]):
         return {"status": "denied", "answer": "Im öffentlichen Chat sind nur generische Fragen zum Produktkatalog erlaubt.", "source_evidence": {"read_at": now()}}
-    if not public and role is None:
+    if public:
+        answer, rows = answer_catalog(question)
+        return {"status": "answered", "response_mode": "local_rule", "role_key": "public",
+                "answer": answer, "records": rows,
+                "source_evidence": {"source_id": "product_catalog", "read_at": now()}}
+    if role is None:
         return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
     if re.search(r"wer\s+bin\s+ich|meine\s+rolle|welche\s+rolle|who\s+am\s+i|what(?:'s|\s+is)\s+my\s+role|\bmy\s+role\b", question, re.I):
         return identity_response(body, role)
