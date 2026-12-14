@@ -2066,6 +2066,10 @@ def _opportunity_price(product: dict[str, Any], pricing_type: str) -> tuple[str,
     return choices.get(pricing_type, ("", None, None))
 
 
+def discounted_net(base: Decimal, discount: Decimal) -> Decimal:
+    return (base * (Decimal(100) - discount) / Decimal(100)).quantize(Decimal("0.01"))
+
+
 def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Change local opportunity positions or create its first offer.
 
@@ -2184,9 +2188,8 @@ def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]
                 positions = cursor.fetchall()
                 if not positions:
                     return 409, {"status": "blocked", "reason": "Vor der Angebotserstellung muss mindestens eine Position angelegt werden."}
-                gross_total = sum((Decimal(str(row.get("net_total") or 0)) for row in positions), Decimal("0"))
                 discount = Decimal(str(opportunity.get("discount_percent") or 0))
-                offer_total = (gross_total * (Decimal("1") - discount / Decimal("100"))).quantize(Decimal("0.01"))
+                offer_total = sum(discounted_net(row["net_total"], discount) for row in positions)
                 needs_approval = discount >= 5
                 offer_status = "Freigabe ausstehend" if needs_approval else "Entwurf"
                 approval_status = "ausstehend" if needs_approval else "nicht erforderlich"
@@ -2232,12 +2235,12 @@ def handle_opportunity_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]
                         """INSERT INTO crm.offer_positions
                            (position_id, offer_id, revision, product_id, quantity, unit,
                             purchase_price, rental_price, service_price, rental_months,
-                            net_total, source_product_name, valid_from, product_type)
-                           VALUES (%s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, %s)""",
+                            base_net, net_total, source_product_name, valid_from, product_type)
+                           VALUES (%s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, %s)""",
                         (f"{offer_id}-{index:02d}", offer_id, position["product_id"], position["quantity"],
                          position["unit"], position["purchase_price"], position["rental_price"],
                          position["service_price"], position["rental_months"], position["net_total"],
-                         position["source_product_name"], position["product_type"]),
+                         discounted_net(position["net_total"], discount), position["source_product_name"], position["product_type"]),
                     )
                 cursor.execute(
                     "UPDATE crm.opportunities SET phase = %s, updated_at = now() WHERE opportunity_id = %s",
@@ -2438,7 +2441,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     cursor.execute(
                         """
                         SELECT position_id, product_id, quantity, unit, purchase_price,
-                               rental_price, service_price, rental_months, net_total,
+                               rental_price, service_price, rental_months, net_total, base_net,
                                source_product_name, product_type
                         FROM crm.offer_positions
                         WHERE offer_id = %s AND revision = %s
@@ -2451,7 +2454,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         cursor.execute(
                             """
                             SELECT position_id, product_id, quantity, unit, purchase_price,
-                                   rental_price, service_price, rental_months, net_total,
+                                   rental_price, service_price, rental_months, net_total, net_total AS base_net,
                                    source_product_name, product_type
                             FROM crm.opportunity_positions
                             WHERE opportunity_id = %s
@@ -2462,29 +2465,31 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         source_positions = cursor.fetchall()
                     revised_total = Decimal("0")
                     for index, position in enumerate(source_positions, start=1):
-                        base_total = position.get("net_total") if isinstance(position, dict) else position[8]
-                        line_total = None
-                        if base_total is not None:
-                            line_total = (Decimal(str(base_total)) * (Decimal("100") - Decimal(str(discount))) / Decimal("100")).quantize(Decimal("0.01"))
-                            revised_total += line_total
-                        values = position if isinstance(position, dict) else {
-                            "product_id": position[1], "quantity": position[2], "unit": position[3],
-                            "purchase_price": position[4], "rental_price": position[5],
-                            "service_price": position[6], "rental_months": position[7],
-                            "source_product_name": position[9], "product_type": position[10],
-                        }
+                        base_total = position.get("base_net")
+                        if base_total is None:
+                            # Legacy revisions stored only their discounted result.
+                            rate = {"Kauf": "purchase_price", "Miete": "rental_price",
+                                    "Service": "service_price"}.get(position.get("product_type"))
+                            price = position.get(rate)
+                            if price is None:
+                                raise ValueError("Keine verlässliche Preisbasis für diese Revision.")
+                            months = 1 if rate == "purchase_price" else position.get("rental_months") or 1
+                            base_total = price * position["quantity"] * months
+                        line_total = discounted_net(base_total, Decimal(str(discount)))
+                        revised_total += line_total
+                        values = position
                         cursor.execute(
                             """
                             INSERT INTO crm.offer_positions
                                 (position_id, offer_id, revision, product_id, quantity, unit,
                                  purchase_price, rental_price, service_price, rental_months,
-                                 net_total, source_product_name, product_type)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                 base_net, net_total, source_product_name, product_type)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                             """,
                             (f"{offer_id}-r{next_revision}-{index:02d}", offer_id, next_revision,
                              values.get("product_id"), values.get("quantity"), values.get("unit"),
                              values.get("purchase_price"), values.get("rental_price"),
-                             values.get("service_price"), values.get("rental_months"), line_total,
+                             values.get("service_price"), values.get("rental_months"), base_total, line_total,
                              values.get("source_product_name"), values.get("product_type")),
                         )
                     if source_positions:
