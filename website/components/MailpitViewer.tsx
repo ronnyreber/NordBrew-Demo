@@ -26,6 +26,16 @@ function attachmentName(attachment: unknown): string {
   return "Anhang";
 }
 
+export function MailAttachments({ mail, empty }: { mail: MailDetail; empty: string }) {
+  if (!Array.isArray(mail.Attachments) || !mail.Attachments.length) return empty;
+  return mail.Attachments.map((entry, index) => {
+    const name = attachmentName(entry);
+    const url = `/api/mail/${encodeURIComponent(String(mail.ID))}/attachments/${encodeURIComponent(entry?.PartID)}`;
+    return <span key={index}>{index > 0 && ", "}{entry?.ContentType === "application/pdf" && entry.PartID
+      ? <a href={url} target="_blank" rel="noopener noreferrer">{name}</a> : name}</span>;
+  });
+}
+
 export function MailpitViewer({ locale }: { locale: Locale }) {
   const [mails, setMails] = useState<MailSummary[]>([]);
   const [selected, setSelected] = useState<MailDetail | null>(null);
@@ -50,7 +60,7 @@ export function MailpitViewer({ locale }: { locale: Locale }) {
       setError(body.error ?? translate(locale, "mail.notFound"));
       return;
     }
-    setSelected(body.message);
+    setSelected({ ...body.message, ID: id });
   }
 
   return (
@@ -64,7 +74,7 @@ export function MailpitViewer({ locale }: { locale: Locale }) {
           {mails.length === 0 ? <tr><td colSpan={6}>{translate(locale, "mail.empty")}</td></tr> : null}
         </tbody></table></div>
       </section>
-      {selected ? <section className="tafel"><h2 className="tafel__titel">{translate(locale, "mail.content")} <span className="tafel__titelzahl">read-only</span></h2><pre className="mailpit__inhalt">{String(selected.Text ?? selected.HTML ?? selected.Body ?? JSON.stringify(selected, null, 2))}</pre>{Array.isArray(selected.Attachments) ? <p className="tafel__hinweis">{translate(locale, "mail.attachments")}: {selected.Attachments.map(attachmentName).join(", ") || translate(locale, "mail.none")}</p> : null}</section> : null}
+      {selected ? <section className="tafel"><h2 className="tafel__titel">{translate(locale, "mail.content")} <span className="tafel__titelzahl">read-only</span></h2><pre className="mailpit__inhalt">{String(selected.Text ?? selected.HTML ?? selected.Body ?? JSON.stringify(selected, null, 2))}</pre>{Array.isArray(selected.Attachments) ? <p className="tafel__hinweis">{translate(locale, "mail.attachments")}: <MailAttachments mail={selected} empty={translate(locale, "mail.none")} /></p> : null}</section> : null}
     </>
   );
 }

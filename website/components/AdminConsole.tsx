@@ -1,5 +1,6 @@
 "use client";
 
+import { MailAttachments } from "./MailpitViewer";
 import { useEffect, useState } from "react";
 
 type Overview = {
@@ -12,16 +13,6 @@ type Overview = {
 
 type MailSummary = { ID?: string; IDString?: string; From?: { Address?: string }; To?: { Address?: string }[]; Subject?: string; Created?: string; Snippet?: string };
 type MailDetail = Record<string, unknown>;
-
-function attachmentName(attachment: unknown): string {
-  if (typeof attachment === "string") return attachment;
-  if (!attachment || typeof attachment !== "object") return String(attachment ?? "");
-  const record = attachment as Record<string, unknown>;
-  for (const key of ["Name", "name", "Filename", "filename", "FileName", "fileName"]) {
-    if (typeof record[key] === "string" && record[key]) return record[key] as string;
-  }
-  return "Anhang";
-}
 
 function displayValue(value: unknown) {
   if (value === null || value === undefined || value === "") return "—";
@@ -68,7 +59,7 @@ export function AdminConsole() {
     if (!id) return;
     const response = await fetch(`/api/admin/mail/${encodeURIComponent(id)}`, { cache: "no-store" });
     const body = await response.json();
-    setSelected(body.ok ? body.message : null);
+    setSelected(body.ok ? { ...body.message, ID: id } : null);
     if (!body.ok) setError(body.error);
   }
 
@@ -88,7 +79,7 @@ export function AdminConsole() {
           {mails.length === 0 ? <tr><td colSpan={5}>Keine Drafts vorhanden.</td></tr> : null}
         </tbody></table></div>
       </section>
-      {selected ? <section className="tafel"><h2 className="tafel__titel">Draft-Inhalt <span className="tafel__titelzahl">Demo-/Diagnosezugriff</span></h2><pre className="mailpit__inhalt">{String(selected.Text ?? selected.HTML ?? selected.Body ?? JSON.stringify(selected, null, 2))}</pre>{Array.isArray(selected.Attachments) ? <p className="tafel__hinweis">Anhänge: {selected.Attachments.map(attachmentName).join(", ") || "keine"}</p> : null}</section> : null}
+      {selected ? <section className="tafel"><h2 className="tafel__titel">Draft-Inhalt <span className="tafel__titelzahl">Demo-/Diagnosezugriff</span></h2><pre className="mailpit__inhalt">{String(selected.Text ?? selected.HTML ?? selected.Body ?? JSON.stringify(selected, null, 2))}</pre>{Array.isArray(selected.Attachments) ? <p className="tafel__hinweis">Anhänge: <MailAttachments mail={selected} empty="keine" /></p> : null}</section> : null}
       <section className="tafel"><h2 className="tafel__titel">Workflow-Läufe und Fehler</h2><p className="tafel__hinweis">Technische Fehler werden mit Knoten, Klassifikation, Schweregrad und Execution-ID angezeigt. Geschäftliche Ablehnungen bleiben nachvollziehbar, eskalieren aber nicht als Betriebsfehler.</p><div className="tafel__rollbereich"><table className="tabelle"><thead><tr><th>Workflow</th><th>Status</th><th>Fehlerknoten</th><th>Fehlerart</th><th>Schwere</th><th>Quelle</th><th>Meldung</th><th>Execution</th></tr></thead><tbody>{overview?.workflow_runs.map((run, index) => <tr key={index}><td>{displayValue(run.workflow_name)}</td><td>{displayValue(run.status)}</td><td>{displayValue(run.failed_node ?? run.node_name)}</td><td>{displayValue(run.failure_kind)}</td><td>{displayValue(run.severity)}</td><td>{displayValue(run.detail_source)}</td><td>{workflowError(run)}</td><td>{displayValue(run.execution_id)}</td></tr>)}</tbody></table></div></section>
       <section className="tafel"><h2 className="tafel__titel">Audit-Log <span className="tafel__titelzahl">{overview?.audit_events.length ?? 0} Einträge</span></h2><div className="tafel__rollbereich"><table className="tabelle"><thead><tr><th>Zeit</th><th>Rolle</th><th>Ressource</th><th>Aktion</th><th>Entscheidung</th><th>Grund</th></tr></thead><tbody>{overview?.audit_events.slice(0, 20).map((event, index) => <tr key={index}><td>{displayValue(event.occurred_at)}</td><td>{displayValue(event.role_key)}</td><td>{displayValue(event.resource_key)}</td><td>{displayValue(event.action)}</td><td>{displayValue(event.decision)}</td><td>{displayValue(event.reason)}</td></tr>)}</tbody></table></div></section>
       <section className="tafel"><h2 className="tafel__titel">Offene Fristen <span className="tafel__titelzahl">{overview?.open_due_items.length ?? 0} Einträge</span></h2><div className="tafel__rollbereich"><table className="tabelle"><thead><tr><th>Fällig</th><th>Objekt</th><th>Art</th><th>Stufe</th><th>Empfänger</th><th>Gefeuert</th></tr></thead><tbody>{overview?.open_due_items.map((item, index) => <tr key={index}><td>{displayValue(item.due_at)}</td><td>{`${displayValue(item.entity)} / ${displayValue(item.entity_id)}`}</td><td>{displayValue(item.kind)}</td><td>{displayValue(item.stage)}</td><td>{`${displayValue(item.recipient_kind)} / ${displayValue(item.recipient_key)}`}</td><td>{displayValue(item.fired_at)}</td></tr>)}</tbody></table></div></section>
