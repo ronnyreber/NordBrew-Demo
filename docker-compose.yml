@@ -90,6 +90,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      local-data-init:
+        condition: service_completed_successfully
     environment:
       PORT: 8090
       POSTGRES_HOST: postgres
@@ -111,6 +113,16 @@ services:
       start_period: 5s
     ports:
       - "127.0.0.1:${LOCAL_PROVIDER_PORT:-8090}:8090"
+    volumes:
+      - nordbrew-local-data:/app/data
+
+  local-data-init:
+    build:
+      context: .
+      dockerfile: backend/local-provider/Dockerfile
+    restart: "no"
+    user: "0:0"
+    entrypoint: ["python", "/app/volume-init.py"]
     volumes:
       - nordbrew-local-data:/app/data
 

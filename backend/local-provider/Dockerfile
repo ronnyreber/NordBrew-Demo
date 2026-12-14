@@ -2,6 +2,7 @@
 FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
 COPY backend/local-provider/app.py /app/app.py
+COPY backend/local-provider/volume-init.py /app/volume-init.py
 COPY backend/local-provider/data /app/fixtures
 COPY backend/local-provider/requirements.txt /app/requirements.txt
 COPY scripts/import-google-snapshot.py /app/import-google-snapshot.py

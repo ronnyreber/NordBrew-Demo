@@ -88,6 +88,19 @@ def test_documents():
             assert "119 | A & B <Test>" in "".join(root.itertext())
 
 
+def test_local_provider_drops_privileges_after_volume_repair():
+    dockerfile = (ROOT / "backend/local-provider/Dockerfile").read_text()
+    volume_init = (ROOT / "backend/local-provider/volume-init.py").read_text()
+    compose = (ROOT / "docker-compose.yml").read_text()
+    assert 'COPY backend/local-provider/volume-init.py /app/volume-init.py' in dockerfile
+    assert 'USER app' in dockerfile
+    assert 'CMD ["python", "/app/app.py"]' in dockerfile
+    assert 'os.chown(os.path.join(root, name), account.pw_uid, account.pw_gid, follow_symlinks=False)' in volume_init
+    assert 'local-data-init:' in compose
+    assert 'condition: service_completed_successfully' in compose
+    assert 'user: "0:0"' in compose
+
+
 if __name__ == "__main__":
     assert [app.discounted_net(Decimal(6394), Decimal(n)) for n in (0, 10, 2)] == [
         Decimal("6394.00"), Decimal("5754.60"), Decimal("6266.12")]
