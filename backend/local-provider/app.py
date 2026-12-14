@@ -1684,8 +1684,8 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 cursor.execute(
                     """
                     SELECT offer_id, revision, opportunity_id, customer_id, account_id,
-                           contact_id, title, status, approval_status, owner, pdf_link
-                    FROM crm.offers WHERE offer_id = %s AND revision = %s
+                           contact_id, title, status, approval_status, owner, pdf_link, discount_percent, created_on
+                    FROM crm.offers WHERE offer_id = %s AND revision = %s FOR UPDATE
                     """,
                     (offer_id, offer_revision),
                 )
@@ -1734,6 +1734,36 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 if not customer:
                     return 422, {"status": "invalid", "reason": "Zur customer_id gibt es keinen Hauptstandort."}
 
+                cursor.execute("""
+                    SELECT p.*, COALESCE(p.source_product_name, pr.name, p.product_id) AS product_name,
+                           pr.tax_rate_percent
+                      FROM crm.offer_positions p LEFT JOIN crm.products pr USING (product_id)
+                     WHERE p.offer_id = %s AND p.revision = %s ORDER BY p.position_id
+                """, (offer_id, offer_revision))
+                positions = cursor.fetchall()
+                if not positions:
+                    return 409, {"status": "blocked", "reason": "Das Angebot enthält keine Positionen."}
+                costs = {"Kauf": Decimal(0), "Miete": Decimal(0), "Service": Decimal(0)}
+                terms, packages = set(), []
+                for item in positions:
+                    kind = item["product_type"] or "Kauf"
+                    if kind not in costs or item["net_total"] is None:
+                        return 409, {"status": "blocked", "reason": "Positionsart oder Nettopreis fehlt."}
+                    item["product_type"] = kind
+                    months = item["rental_months"] if kind != "Kauf" else None
+                    if months:
+                        terms.add(months)
+                    if kind == "Service":
+                        packages.append(item["product_name"])
+                    # Imported monthly rows store one month in purchase_price.
+                    monthly_rate = item["service_price"] if kind == "Service" else item["rental_price"]
+                    divisor = months if months and monthly_rate is not None else 1
+                    costs[kind] += (item["net_total"] / divisor).quantize(Decimal("0.01"))
+                term = next(iter(terms)) if len(terms) == 1 else None
+                package = ", ".join(dict.fromkeys(packages)) or None
+                contract_type = " + ".join(dict.fromkeys(p["product_type"] for p in positions))
+                monthly = costs["Miete"] + costs["Service"]
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtext('crm.contracts.number'))")
                 cursor.execute("SELECT contract_id FROM crm.contracts WHERE contract_id ~ '^VT-[0-9]+$'")
                 numbers = []
                 for row in cursor.fetchall():
@@ -1765,34 +1795,28 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     """
                     INSERT INTO crm.contracts
                         (contract_id, revision, offer_id, offer_revision, customer_id, account_id,
-                         contact_id, status, owner, document_link, pdf_link)
-                    VALUES (%s, 1, %s, %s, %s, %s, %s, 'Entwurf', %s, %s, %s)
+                         contact_id, status, owner, document_link, pdf_link, contract_type, term_months,
+                         service_package, one_time_net, monthly_net, discount_percent)
+                    VALUES (%s, 1, %s, %s, %s, %s, %s, 'Entwurf', %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     (contract_id, offer_id, offer_revision, customer_id, offer.get("account_id"),
-                     offer.get("contact_id"), offer.get("owner") or fixture_user, document_link, pdf_link),
+                     offer.get("contact_id"), offer.get("owner") or fixture_user, document_link, pdf_link,
+                     contract_type, term, package, costs["Kauf"], monthly, offer["discount_percent"] or 0),
                 )
 
-                cursor.execute(
-                    """
-                    SELECT position_id, product_id, quantity, unit, purchase_price,
-                           rental_price, service_price, rental_months, net_total
-                    FROM crm.offer_positions WHERE offer_id = %s AND revision = %s
-                    ORDER BY position_id
-                    """,
-                    (offer_id, offer_revision),
-                )
-                for position in cursor.fetchall():
+                for position in positions:
                     cursor.execute(
                         """
                         INSERT INTO crm.contract_positions
                             (position_id, contract_id, product_id, quantity, unit,
-                             purchase_price, rental_price, service_price, rental_months, net_total)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                             purchase_price, rental_price, service_price, rental_months, net_total,
+                             source_product_name, tax_rate_percent, product_type)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
                         (f"{contract_id}-{position['position_id']}", contract_id, position["product_id"],
                          position["quantity"], position["unit"], position["purchase_price"],
                          position["rental_price"], position["service_price"], position["rental_months"],
-                         position["net_total"]),
+                         position["net_total"], position["product_name"], position["tax_rate_percent"], position["product_type"]),
                     )
 
                 if offer.get("opportunity_id"):
