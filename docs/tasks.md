@@ -59,7 +59,7 @@ rückverfolgbar bleiben. Doppelte Umsetzung wird in den Sessions erledigt.
 | `[~]` | T-17 | lokales UC-04 mit `customer_id`, PDF und SpreeWorks-ähnlichem Abnahmeszenario erledigt; externe Dokumentkopie bleibt ausgenommen |
 | `[~]` | T-18 | lokale Approve/Reject/Revise- und Rollen-/Policy-Pfade erledigt; Connector-Abnahme und Discord/Gmail bleiben ausgenommen |
 | `[~]` | T-19 | Formel-/Append-Lücke, Standort-/Vertragspositionen und `customer_id`-Mengenregel abschließen |
-| `[~]` | T-21 | lokale Website-Lead-Qualifizierung mit Audit-Nachweis erledigt; echter externer Website-Abruf bleibt außerhalb des self-contained Pfads |
+| `[~]` | T-21 | Lokaler Lead-Eingang mit Audit geprüft. Die nachgelagerte automatische Standortsuche ist T-25. |
 | `[~]` | T-22 | lokaler Opportunity-/Positions-/Nettowert-/Audit-Nachweis erledigt; echte Multi-Standort-Formularerweiterung bleibt offen |
 | `[~]` | T-23 | lokaler Aufräum- und Admin-Eskalationspfad live nachgewiesen; Discord-Ping bewusst zurückgestellt |
 
@@ -75,6 +75,17 @@ rückverfolgbar bleiben. Doppelte Umsetzung wird in den Sessions erledigt.
 - Nachrichtenkennung, Ergebnis, Zuordnung und Bearbeitungsstatus speichern. Wiederholungen und Neustarts dürfen weder doppelte Tickets noch Entwürfe erzeugen. Fehler mit Korrelations-ID ohne Mailinhalt protokollieren. Rollenrechte für Entwürfe und Anhänge beachten.
 
 **Abnahme** mit synthetischen SMTP-Nachrichten für `vertrieb`, `stoerung`, `werbung`, `newsletter` und `unbekannt`. Zusätzlich einen manipulierten Nachrichtentext, einen KI-Ausfall und die erneute Verarbeitung derselben Nachricht testen. Mailpit, CRM, Audit und n8n-Ausführung müssen das gleiche Ergebnis zeigen. Ein fremdes Sales-Konto darf den Entwurf nicht öffnen. Import und Veröffentlichung beim Start mit leerem Volume nachweisen.
+
+### [ ] T-25 – Weitere Standorte bei der Leadqualifizierung automatisch finden
+
+**Ziel** ist, nach dem erfolgreichen Website-Lead aus T-21 weitere Niederlassungen derselben Firma zu erkennen und dem richtigen Hauptstandort zuzuordnen. Das Formular und die manuelle Eingabe aus T-22 bleiben getrennt.
+
+- Nach erfolgreichem `/v1/leads/intake` die Qualifizierung asynchron mit Lead-ID, `customer_id` und Hauptstandort starten. Ein Ausfall der Suche darf den Lead weder blockieren noch erneut anlegen.
+- Im lokalen Profil synthetische Firmenwebseiten mit Standort- und Kontaktseiten bereitstellen. Optionalen Abruf öffentlicher Firmenseiten separat aktivieren. Nur zulässige Ziele und Weiterleitungen abrufen, Zeit, Umfang und Seitenanzahl begrenzen. Keine lokalen Dienste über vom Nutzer eingegebene URLs ansprechen.
+- Adressen mit Fundstelle ermitteln und normalisieren. Hauptadresse sowie vorhandene und doppelt genannte Standorte herausfiltern. Keine Adresse ohne Quellenbeleg übernehmen. Unsichere Treffer separat zur Prüfung anzeigen.
+- Eindeutige neue Standorte über `/v1/accounts/sites` dem bestehenden Hauptaccount zuordnen. Zuständigkeit übernehmen. Im CRM die gefundenen Orte, Quelle und Ergebnis anzeigen. Status und Fehler je Lead protokollieren und Wiederholungen ohne Duplikate ermöglichen.
+
+**Abnahme** mit fehlender URL, einer einzelnen Adresse, mehreren Niederlassungen, Duplikaten, unklarer Firmenzuordnung, unerreichbarer Seite und unzulässiger Weiterleitung. Bei zwei neuen Adressen entstehen genau zwei zusätzliche Standorte unter derselben `customer_id`. Lead, Kontakt und Opportunity bleiben einmalig. Ergebnis im CRM, in PostgreSQL und im n8n-Lauf nachweisen. Den automatischen Start mit leerem Volume ohne externe Zugangsdaten prüfen.
 
 ## Template-Rechte und Control-Pattern
 
