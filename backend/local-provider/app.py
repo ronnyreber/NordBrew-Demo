@@ -49,7 +49,9 @@ DB_NAME = os.environ.get("POSTGRES_DB", "nordbrew")
 DB_USER = os.environ.get("POSTGRES_USER", "nordbrew")
 DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "REDACTED_LOCAL_PASSWORD")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
+PREFERRED_MODEL = os.environ.get("OLLAMA_MODEL", "").strip()
+OLLAMA_MODEL = ""
+MODEL_STATUS = "unavailable"
 OLLAMA_TIMEOUT_SECONDS = max(5, int(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "45")))
 
 ROLES = {"sales", "teamlead_sales", "ceo", "admin_ai_ops"}
@@ -1349,7 +1351,34 @@ def llm_context(result: dict[str, Any]) -> str:
     return context[:12000]
 
 
+def discover_local_model() -> tuple[str, str]:
+    """Only choose an installed model that can generate text locally."""
+    if not OLLAMA_URL:
+        return "", "unavailable"
+    try:
+        with urlopen(f"{OLLAMA_URL}/api/tags", timeout=4) as response:
+            models = json.load(response)["models"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "", "unavailable"
+    for item in sorted(models, key=lambda m: (m.get("name") == PREFERRED_MODEL,
+                                              m.get("modified_at", "")), reverse=True):
+        name = item.get("name", "")
+        if not name or "cloud" in name.lower() or item.get("remote_host"):
+            continue
+        request = Request(f"{OLLAMA_URL}/api/show", data=json.dumps({"model": name}).encode(),
+                          headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(request, timeout=4) as response:
+                info = json.load(response)
+            if "completion" in info.get("capabilities", []) and not info.get("remote_host"):
+                return name, "available"
+        except (OSError, ValueError, TypeError):
+            continue
+    return "", "missing"
+
+
 def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
+    global MODEL_STATUS
     if not OLLAMA_URL or not OLLAMA_MODEL:
         return None
     system = (
@@ -1370,7 +1399,8 @@ def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
             {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ],
-        "options": {"temperature": 0.1},
+        "think": False,
+        "options": {"temperature": 0.1, "num_predict": 192, "num_ctx": 4096},
     }).encode("utf-8")
     request = Request(
         f"{OLLAMA_URL}/api/chat",
@@ -1382,8 +1412,10 @@ def call_local_llm(question: str, result: dict[str, Any]) -> str | None:
         with urlopen(request, timeout=OLLAMA_TIMEOUT_SECONDS) as response:
             parsed = json.loads(response.read().decode("utf-8"))
         answer = parsed.get("message", {}).get("content") if isinstance(parsed, dict) else None
-        return str(answer).strip() if answer and str(answer).strip() else None
+        MODEL_STATUS = "verified" if str(answer or "").strip() else "empty_response"
+        return str(answer or "").strip() or None
     except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
+        MODEL_STATUS = "inference_failed"
         print(f"local-provider: Ollama fallback active: {error}", flush=True)
         return None
 
@@ -1456,7 +1488,7 @@ def query(body: dict[str, Any]) -> dict[str, Any]:
     # Simple catalog lookups stay deterministic so prices and ranges remain exact.
     simple_lookup = bool(re.search(r"(?:für|fuer|mit)\s+[0-9]+|(?:produkt|katalog)\s+(?:liste|ausgabe|preise)", question, re.I))
     if simple_lookup or result.get("response_mode") == "local_rule":
-        result.setdefault("response_mode", "deterministic_fallback")
+        result.setdefault("response_mode", "local_rule")
         return result
     answer = call_local_llm(question, result)
     if answer:
@@ -3371,7 +3403,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {
                 "ok": True,
                 "service": "local-provider",
-                "mode": "local_llm" if OLLAMA_URL and OLLAMA_MODEL else "deterministic_fallback",
+                "mode": "local_llm" if MODEL_STATUS == "verified" else "deterministic_fallback",
+                "model_status": MODEL_STATUS,
                 "llm_model": OLLAMA_MODEL or None,
             })
         elif path == "/v1/catalog":
@@ -3545,5 +3578,11 @@ if __name__ == "__main__":
         print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
     except Exception as error:
         print(f"local-provider: Postgres unavailable, fixture fallback active: {error}", flush=True)
+    OLLAMA_MODEL, MODEL_STATUS = discover_local_model()
+    if OLLAMA_MODEL:
+        print(f"Local model selected: {OLLAMA_MODEL} (inference not yet verified)", flush=True)
+    else:
+        print(f"Ollama {MODEL_STATUS}. Prüfe Ollama und installiere ggf. ein lokales Chatmodell "
+              "mit ollama pull gemma4:e4b. Danach den Provider neu starten.", flush=True)
     print(f"local-provider listening on :{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

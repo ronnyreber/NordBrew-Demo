@@ -38,9 +38,13 @@ Dokumente/Drafts. PostgreSQL ist die führende strukturierte Datenquelle.
 - mindestens die im Docker-Build benötigte Netzwerkverbindung zum Abruf der
   Basis-Images beim ersten Start; danach liegen die Images lokal vor
 
-Es ist kein Google-Konto, kein Discord-Konto und kein lokales LLM erforderlich.
-Ollama bleibt eine optionale spätere Erweiterung und ist nicht Teil des
-reproduzierbaren Smoke-Tests.
+Für die vollständige KI-Demo ist ein lokales Ollama-Chatmodell erforderlich.
+Der Provider bevorzugt einen verfügbaren OLLAMA_MODEL-Tag und wählt sonst
+das zuletzt aktualisierte lokale Modell mit Textgenerierung. Fehlt es,
+zeigt der Start einen Installationshinweis. Siehe [Ollama](ollama-setup.md).
+Die Geschäftsabläufe funktionieren auch ohne Google, Discord und Inferenz.
+Beim Start richtet n8n die fehlende interne PostgreSQL-Verbindung ein.
+Der Provider ergänzt bei Bestandsvolumes die Diagnosefelder.
 
 ## 3. Installation
 

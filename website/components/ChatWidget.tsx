@@ -23,6 +23,8 @@ type ChatMessage = {
 };
 
 type ChatResponse = {
+  response_mode?: string;
+  llm_model?: string;
   answer?: unknown;
   error?: unknown;
   message?: unknown;
@@ -172,6 +174,9 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
         response.status === 403;
       const answered = response.ok && typeof body.answer === "string" && body.answer.trim().length > 0;
       const status: MessageStatus = denied ? "denied" : answered ? "answered" : "error";
+      const mode = body.response_mode === "deterministic_fallback"
+        ? (locale === "en" ? "Local model unavailable · structured data" : "Lokales Modell nicht verfügbar · strukturierte Daten")
+        : body.response_mode === "local_llm" ? body.llm_model : "";
       const content = responseText(
         body,
         status === "denied"
@@ -182,7 +187,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
 
       setMessages((current) => [
         ...current,
-        newMessage({ role: "assistant", content, status, source_evidence: sourceEvidence }),
+        newMessage({ role: "assistant", content: mode ? `${mode}\n\n${content}` : content, status, source_evidence: sourceEvidence }),
       ]);
       if (status === "denied") {
         setNotice({ tone: "denied", text: translate(locale, "chat.deniedNotice") });

@@ -26,7 +26,8 @@ assert "ROLE_GREETINGS" in PROVIDER
 assert "Teamleitung Sales" in PROVIDER
 assert "Geschäftsführung" in PROVIDER
 assert "deterministic_fallback" in PROVIDER
-assert "mistral-nemo:latest" in COMPOSE
+assert "OLLAMA_MODEL: ${OLLAMA_MODEL:-}" in COMPOSE
+assert "discover_local_model()" in PROVIDER
 assert "host.docker.internal:host-gateway" in COMPOSE
 assert 'AbortSignal.timeout(65000)' in CHAT_ROUTE
 

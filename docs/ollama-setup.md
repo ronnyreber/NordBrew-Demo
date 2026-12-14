@@ -32,17 +32,15 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version'
 
 ## Modell
 
-Der aktuelle lokale Demo-Stack verwendet standardmäßig:
-
-```powershell
-ollama pull mistral-nemo:latest
-```
-
-Die Auswahl ist über `.env` steuerbar:
+Prüfe zuerst `ollama list`. Ein vorhandenes lokales Chatmodell wird
+automatisch erkannt. Fehlt eines, ist zum Beispiel `ollama pull gemma4:e4b`
+eine Option, bei knappen Ressourcen `ollama pull qwen3:1.7b`. Danach
+`docker compose restart local-provider` ausführen. Erst eine freie Frage mit
+`response_mode=local_llm` bestätigt Inferenz. Die Auswahl ist über `.env` steuerbar:
 
 ```dotenv
 OLLAMA_URL=http://host.docker.internal:11434
-OLLAMA_MODEL=mistral-nemo:latest
+OLLAMA_MODEL=
 OLLAMA_TIMEOUT_SECONDS=45
 ```
 
