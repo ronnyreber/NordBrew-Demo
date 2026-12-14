@@ -81,7 +81,7 @@ und veröffentlicht. Ein manueller Workflow-Import ist nicht nötig.
 | `n8n` | Workflow- und Webhook-Grenze | `127.0.0.1:4269` |
 | `local-provider` | Rollenfilter, Wissensantworten, Dokumente, Drafts | `127.0.0.1:8090` |
 | `mailpit` | lokale SMTP-/Draft-Ansicht | `127.0.0.1:1025`, `8025` |
-| `website` | Demo-Website und Burger-Menü für Testrollen | `127.0.0.1:3000` |
+| `website` | Demo-Website und Burger-Menü für Testrollen | `127.0.0.1:3100` |
 
 Die drei Snapshots unter `backend/local-provider/data/google-snapshot-*.json`
 sind synthetische Demo-Daten. Sie werden bei einem leeren Volume automatisch
