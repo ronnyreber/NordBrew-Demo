@@ -462,6 +462,7 @@ export async function offerRecord(id: string, account: Account | null, requested
       { label: "Wert netto", value: row.net_total, kind: "money" },
       { label: "Rabatt", value: row.discount_percent, kind: "percent" },
       { label: "Gültig bis", value: row.valid_until, kind: "date" },
+      { label: "Draft vorbereitet am", value: row.drafted_at, kind: "date" },
       { label: "Versendet am", value: row.sent_at, kind: "date" },
       { label: "Versandanzahl", value: row.dispatch_count, kind: "number" },
       { label: "Letzter Draft", value: row.last_draft_id },

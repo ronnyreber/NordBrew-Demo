@@ -1663,7 +1663,12 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
 
                 approval = str(offer.get("approval_status") or "").strip().lower().replace(" ", "_")
                 offer_status = str(offer.get("status") or "").strip().lower().replace(" ", "_")
-                if approval not in {"freigegeben", "approved"} and offer_status not in {"freigegeben", "approved"}:
+                no_approval_offer = approval in {"nicht_erforderlich", "not_required"}
+                offer_is_approved = approval in {"freigegeben", "approved"} or offer_status in {"freigegeben", "approved"}
+                draft_ready_without_approval = no_approval_offer and offer_status in {
+                    "versand_vorbereitet", "versendet", "draft", "draft_erstellt",
+                }
+                if not offer_is_approved and not draft_ready_without_approval:
                     return 409, {"status": "blocked", "reason": "Der Vertrag darf erst aus einem freigegebenen Angebot entstehen."}
 
                 cursor.execute(
@@ -2584,14 +2589,14 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     cursor.execute(
                         """
                         UPDATE crm.offers
-                        SET status = 'Versendet', sent_at = now(), last_draft_id = %s,
-                            dispatch_count = dispatch_count + 1, updated_at = now()
+                        SET status = 'Versand vorbereitet', drafted_at = now(), sent_at = NULL,
+                            last_draft_id = %s, dispatch_count = dispatch_count + 1, updated_at = now()
                         WHERE offer_id = %s AND revision = %s
                         """,
                         (draft_id, offer_id, revision),
                     )
                     result = {
-                        "status": "resent" if operation == "resend" else "sent",
+                        "status": "redrafted" if operation == "resend" else "drafted",
                         "offer_id": offer_id, "revision": revision,
                         "draft_id": draft_id, "to": recipient,
                         "attachments": draft.get("attachments", []),
