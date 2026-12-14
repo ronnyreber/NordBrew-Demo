@@ -27,6 +27,19 @@ def check_repository():
     assert (ROOT / ".dockerignore").is_file()
 
 
+def check_demo_env_template():
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    entries = [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+    settings = dict(line.split("=", 1) for line in entries)
+    assert len(entries) == len(settings), "Duplicate demo environment setting"
+    assert set(settings) == {
+        "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_PORT",
+        "N8N_HOST_PORT", "N8N_IMAGE", "N8N_ENCRYPTION_KEY", "N8N_MCP_ACCESS_ENABLED",
+    }, "Keep optional integrations and Compose defaults out of the demo template"
+    assert settings["POSTGRES_PASSWORD"] == settings["N8N_ENCRYPTION_KEY"] == ""
+    assert settings["N8N_MCP_ACCESS_ENABLED"] == "false"
+
+
 def check_workflow_exports():
     for path in (ROOT / "backend/n8n/workflows").glob("*.json"):
         data = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -52,6 +65,7 @@ def check_synthetic_snapshot():
 
 if __name__ == "__main__":
     check_repository()
+    check_demo_env_template()
     check_workflow_exports()
     check_synthetic_snapshot()
     print("repository hygiene: PASS")
