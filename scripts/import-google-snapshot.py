@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -652,7 +653,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=5432)
     parser.add_argument("--database", default="nordbrew")
     parser.add_argument("--user", default="nordbrew")
-    parser.add_argument("--password", default="REDACTED_LOCAL_PASSWORD")
+    parser.add_argument("--password", default=os.environ.get("POSTGRES_PASSWORD"))
     args = parser.parse_args()
     data: dict[str, Any] = {}
     for export in args.exports:

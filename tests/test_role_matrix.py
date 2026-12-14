@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = os.environ.get("N8N_HOST_PORT", "4269")
-SECRET = os.environ.get("N8N_ADAPTER_SHARED_SECRET", "REDACTED_LOCAL_SECRET")
+SECRET = os.environ["N8N_ADAPTER_SHARED_SECRET"]
 ENDPOINT = f"http://127.0.0.1:{PORT}/webhook/nordbrew/governance/check"
 scenarios = json.loads((ROOT / "tests/fixtures/role-scenarios.json").read_text())["roles"]
 role_map = json.loads((ROOT / os.environ.get("ROLE_MAP_FILE", "tests/fixtures/discord-role-map.test.json")).read_text())

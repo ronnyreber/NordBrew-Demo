@@ -11,8 +11,8 @@ cd "$ROOT_DIR"
 
 POSTGRES_DB="${POSTGRES_DB:-nordbrew}"
 POSTGRES_USER="${POSTGRES_USER:-nordbrew}"
-POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-REDACTED_LOCAL_PASSWORD}"
-N8N_ADAPTER_SHARED_SECRET="${N8N_ADAPTER_SHARED_SECRET:-REDACTED_LOCAL_SECRET}"
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment first}"
+export N8N_ADAPTER_SHARED_SECRET="${N8N_ADAPTER_SHARED_SECRET:?Set N8N_ADAPTER_SHARED_SECRET in the environment first}"
 
 echo "[phase1] Starte PostgreSQL und n8n ..."
 docker compose up -d postgres n8n
@@ -56,11 +56,13 @@ if [ "${credential_count//[[:space:]]/}" = "0" ]; then
   }
   trap cleanup EXIT
 
-  python3 - "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" >"$credential_file" <<'PY'
+  python3 - "$POSTGRES_DB" "$POSTGRES_USER" >"$credential_file" <<'PY'
 import json
 import sys
 
-database, user, password = sys.argv[1:]
+import os
+database, user = sys.argv[1:]
+password = os.environ["POSTGRES_PASSWORD"]
 print(json.dumps([{
     "id": "nordbrew-postgres",
     "name": "NordBrew PostgreSQL",
@@ -94,11 +96,11 @@ if [ "${adapter_credential_count//[[:space:]]/}" = "0" ]; then
   }
   trap cleanup_adapter_credential EXIT
 
-  python3 - "$N8N_ADAPTER_SHARED_SECRET" >"$adapter_credential_file" <<'PY'
+  python3 - >"$adapter_credential_file" <<'PY'
 import json
-import sys
+import os
 
-secret = sys.argv[1]
+secret = os.environ["N8N_ADAPTER_SHARED_SECRET"]
 print(json.dumps([{
     "id": "nordbrew-discord-adapter",
     "name": "NordBrew Discord Adapter",

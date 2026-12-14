@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 N8N_HOST_PORT="${N8N_HOST_PORT:-4269}"
-N8N_ADAPTER_SHARED_SECRET="${N8N_ADAPTER_SHARED_SECRET:-REDACTED_LOCAL_SECRET}"
+N8N_ADAPTER_SHARED_SECRET="${N8N_ADAPTER_SHARED_SECRET:?Set N8N_ADAPTER_SHARED_SECRET in the environment first}"
 ENDPOINT="http://127.0.0.1:${N8N_HOST_PORT}/webhook/nordbrew/governance/check"
 ALLOW_FILE="$(mktemp)"
 DENY_FILE="$(mktemp)"
