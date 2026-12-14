@@ -43,7 +43,7 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | Sprachschicht | integriert / live geprüft | Session 07B |
 | Template-Editor | lokal integriert / Render-Abnahme grün | Session 07C |
 | Department-Gruppenchat | zurückgestellt; Backend bleibt vorbereitet | Session 07D |
-| finale lokale Abnahme | grün; Scanner- und Connector-Gates offen | Session 08 |
+| finale lokale Abnahme | grün; Security-Gates grün, Connectoren optional | Session 08 |
 
 ## Session-Reihenfolge
 
@@ -198,11 +198,11 @@ Google Drive/Gmail/Discord-Connectoren.
 
 Alle lokalen Pflichtbausteine bis 07C sind dokumentiert, getestet und
 integriert; 07D ist bewusst zurückgestellt. Der lokale Session-08-Abnahmelauf
-ist grün. Offen bleiben die optionalen
-Google-/Gmail-/Discord-Connector-Nachweise, die
-Security-/Dependency-/Image-Gates und die Vorbereitung des Dev-Merges. Der
-lokale Phase-1-Pfad muss frisch aus dem Repository ohne externe Demo-Secrets
-startbar sein; Connectoren werden separat als optionaler Nachweis ausgewiesen.
+ist grün. Die Security-/Dependency-/Image-Gates sind ebenfalls grün. Offen
+bleiben nur die optionalen Google-/Gmail-/Discord-Connector-Nachweise und der
+finale Demo-Tag. Der lokale Phase-1-Pfad muss frisch aus dem Repository ohne
+externe Demo-Secrets startbar sein; Connectoren werden separat als optionaler
+Nachweis ausgewiesen.
 
 Jede Session endet mit:
 
