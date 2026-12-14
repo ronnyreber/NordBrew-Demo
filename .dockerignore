@@ -1,0 +1,21 @@
+# Only Docker build inputs belong in the context
+.git
+**/.env
+**/.env.*
+**/*.env
+**/secrets
+**/*credentials*.json
+**/*client_secret*.json
+**/*service-account*.json
+**/*service_account*.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.dump
+**/*.sqlite*
+**/.next
+**/node_modules
+**/__pycache__
+backend/local-provider/data/documents
+backend/local-provider/data/mail
