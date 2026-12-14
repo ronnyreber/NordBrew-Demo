@@ -3512,6 +3512,11 @@ if __name__ == "__main__":
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
         with connect_normalized_database() as connection:
+            runs_sql = ROOT / "06-workflow-runs.sql"
+            if not runs_sql.is_file():
+                runs_sql = ROOT.parent / "admin" / "db" / runs_sql.name
+            connection.execute(runs_sql.read_text(encoding="utf-8"))
+            connection.commit()
             ensure_notification_schema(connection)
             ensure_data_quality_schema(connection)
             ensure_offer_dispatch_schema(connection)
