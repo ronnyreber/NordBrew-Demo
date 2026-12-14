@@ -1,5 +1,7 @@
 "use client";
 
+import { timestamp } from "@/lib/format";
+
 import { useEffect, useState } from "react";
 import { translate, type Locale } from "@/lib/i18n";
 
@@ -70,7 +72,7 @@ export function MailpitViewer({ locale }: { locale: Locale }) {
         <h2 className="tafel__titel">{translate(locale, "mail.title")} <span className="tafel__titelzahl">{translate(locale, "mail.readOnlyRole")}</span></h2>
         <p className="tafel__hinweis">{translate(locale, "mail.note")}</p>
         <div className="tafel__rollbereich"><table className="tabelle"><thead><tr><th>{translate(locale, "mail.created")}</th><th>{translate(locale, "mail.from")}</th><th>{translate(locale, "mail.to")}</th><th>{translate(locale, "mail.subject")}</th><th>{translate(locale, "mail.attachment")}</th><th></th></tr></thead><tbody>
-          {mails.map((mail) => <tr key={mail.IDString ?? mail.ID}><td>{String(mail.Created ?? "—")}</td><td>{mail.From?.Address ?? "—"}</td><td>{mail.To?.map((to) => to.Address).join(", ") ?? "—"}</td><td>{mail.Subject ?? "—"}</td><td>{mail.Attachments ?? 0}</td><td><button className="knopf knopf--klein" type="button" onClick={() => void openMail(mail)}>{translate(locale, "mail.open")}</button></td></tr>)}
+          {mails.map((mail) => <tr key={mail.IDString ?? mail.ID}><td>{timestamp(mail.Created, locale)}</td><td>{mail.From?.Address ?? "—"}</td><td>{mail.To?.map((to) => to.Address).join(", ") ?? "—"}</td><td>{mail.Subject ?? "—"}</td><td>{mail.Attachments ?? 0}</td><td><button className="knopf knopf--klein" type="button" onClick={() => void openMail(mail)}>{translate(locale, "mail.open")}</button></td></tr>)}
           {mails.length === 0 ? <tr><td colSpan={6}>{translate(locale, "mail.empty")}</td></tr> : null}
         </tbody></table></div>
       </section>

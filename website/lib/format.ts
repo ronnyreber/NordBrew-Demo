@@ -35,3 +35,11 @@ export function text(value: string | null | undefined): string {
   const result = (value ?? "").trim();
   return result === "" ? "—" : result;
 }
+
+export function timestamp(value: unknown, locale: Locale = "de"): string {
+  if (typeof value !== "string" || !value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString(locale === "en" ? "en-GB" : "de-DE", {
+    dateStyle: "medium", timeStyle: "short",
+  });
+}

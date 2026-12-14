@@ -1,5 +1,7 @@
 "use client";
 
+import { timestamp } from "@/lib/format";
+
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
 import demoUsers from "@/data/demo-users.json";
 
@@ -49,7 +51,7 @@ export default function ChatPage() {
       : body.response_mode === "local_llm" ? body.llm_model : "";
     setAnswer([mode, body.answer || body.error || "Keine Antwort."].filter(Boolean).join("\n\n"));
     if (body.actor) setActorMeta(`Angemeldet als: ${body.actor.display_name} · Rolle: ${body.actor.role_label}`);
-    if (body.source_evidence) setMeta(`Quelle: ${body.source_evidence.display_name || body.source_evidence.source_id} · Stand: ${body.source_evidence.read_at || "unbekannt"}`);
+    if (body.source_evidence) setMeta(`Quelle: ${body.source_evidence.display_name || body.source_evidence.source_id} · Stand: ${timestamp(body.source_evidence.read_at)}`);
     setBusy(false);
   }
 
