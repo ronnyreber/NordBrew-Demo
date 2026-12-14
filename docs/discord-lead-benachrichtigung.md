@@ -1,5 +1,9 @@
 # Discord-Benachrichtigung für neue Leads
 
+> **Dokumentstatus:** Optionaler Discord-Connector und historischer Nachweis.
+> Der lokale Release-Pfad erzeugt Lead-Notifications intern und benötigt
+> keinen Discord-Token.
+
 Ziel: Jeder über das Website-Formular eingegangene Lead erscheint als Nachricht in einem eigenen Discord-Kanal. Die Nachricht ist eine Benachrichtigung, keine Datenquelle — führend bleibt die Kundendatenbank.
 
 Readback 2026-12-05: Der NordBrew-Discord-Adapter läuft im lokalen Compose-Stack. Der historische synthetische Durchlauf vom 25. November 2026 ist dokumentiert; ein aktueller sichtbarer Discord-End-to-End-Durchlauf wurde in diesem Audit nicht erneut bestätigt. Credential, Kanalrechte und externe Sichtbarkeit bleiben daher Abnahmegates.

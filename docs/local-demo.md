@@ -7,6 +7,10 @@ Dieses Dokument ist die verbindliche Installations- und Betriebsanleitung für
 die Portfolio-Demo. Es beschreibt nur den lokalen Zielpfad; die früheren
 Connector- und Mattermost-Annahmen sind archiviert.
 
+Die technische Architektur ist vollständig in
+[`architecture-local-demo.md`](architecture-local-demo.md) beschrieben. Dieses
+Runbook konzentriert sich auf Installation, Betrieb, Tests und Reset.
+
 ## 1. Zielbild
 
 Die Demo stellt eine kleine fiktive Firma dar, deren Geschäftsprozesse durch

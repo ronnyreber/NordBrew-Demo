@@ -58,6 +58,10 @@ documents, and drafts. PostgreSQL stores the local structured demo model and
 workflow audit data. Mailpit captures drafts locally; it does not send them to
 the internet.
 
+The detailed current runtime architecture, data ownership, flows, and security
+boundaries are documented in
+[`docs/architecture-local-demo.md`](docs/architecture-local-demo.md).
+
 ## Run the local demo
 
 The self-contained local profile is maintained on the integration branch
@@ -141,6 +145,7 @@ relicense n8n, PostgreSQL, Mailpit, or other third-party components.
 ## Documentation
 
 - [`docs/local-demo.md`](docs/local-demo.md): installation, operation, reset, and troubleshooting
+- [`docs/architecture-local-demo.md`](docs/architecture-local-demo.md): current local components, data flows, ownership, and boundaries
 - [`docs/agent-instructions.md`](docs/agent-instructions.md): repository and agent working rules
 - [`docs/decision-log-local-demo.md`](docs/decision-log-local-demo.md): current local-demo decisions and deviations
 - [`docs/specs.md`](docs/specs.md): functional target frame and fictional business case

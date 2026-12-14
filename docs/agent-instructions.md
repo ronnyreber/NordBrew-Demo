@@ -46,7 +46,8 @@ Ein frischer n8n-Stack braucht einmalig den lokalen Owner-Account unter
 
 ## 3. Arbeitsregeln
 
-- Lies zuerst `README.md`, `docs/local-demo.md`, dieses Dokument,
+- Lies zuerst `README.md`, `docs/local-demo.md`,
+  `docs/architecture-local-demo.md`, dieses Dokument,
   `docs/constitutions.md`, `docs/specs.md` und den relevanten Abschnitt in
   `docs/tasks.md`.
 - Prüfe den aktuellen Branch und den Arbeitsbaum vor Änderungen. Bewahre fremde

@@ -1,5 +1,9 @@
 # Testmails im Sales-Postfach
 
+> **Dokumentstatus:** Historisches Gmail-Testmaterial für UC-01. Es wird nicht
+> vom self-contained Demo-Start benötigt und enthält keine aktuelle
+> Betriebsanweisung.
+
 Synthetischer Nachrichtenbestand für die E-Mail-Triage (UC-01) im Postfach `nordbrewvertrieb@gmail.com`. Alle Nachrichten sind über `users.messages.insert` der Gmail-API direkt im Postfach abgelegt worden, **ohne echten Versand**. Dadurch haben sie realistische Absenderadressen und Zeitstempel, ohne dass eine Nachricht das Haus verlässt.
 
 Die Absenderdomains enden alle auf `.example`, dem für Dokumentation reservierten Namensraum. Sie sind nicht auflösbar, und es gibt niemanden, den eine versehentlich versendete Antwort erreichen könnte.

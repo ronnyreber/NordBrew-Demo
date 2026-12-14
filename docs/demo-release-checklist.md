@@ -2,8 +2,8 @@
 
 Stand: 14. Dezember 2026  
 Branch: `integration/stable-local-demo`  
-Commit: `210e18b`
-Status: Release Candidate, Security-Gates grün; Tag `demo-v1.0.0` steht noch aus
+Releasebasis: `demo-v1.0.0`
+Status: Released locally; Tag `demo-v1.0.0` ist auf dem Remote verifiziert
 
 ## Nachgewiesen
 
@@ -28,7 +28,7 @@ Status: Release Candidate, Security-Gates grün; Tag `demo-v1.0.0` steht noch au
 - Der Desktop-Viewport-Smoke zeigt Pipeline, Accounts, Angebote, Freigaben,
   Verträge, Kontakte, Katalog, Vorlagen, Drafts und Wissenschat.
 
-## Vor dem finalen Demo-Tag
+## Nach dem Demo-Tag
 
 1. Den Security-Gate-Lauf mit lokalem npm-Cache und den dokumentierten
    `uvx`-/Docker-Fallbacks wiederholen:
@@ -38,12 +38,13 @@ Status: Release Candidate, Security-Gates grün; Tag `demo-v1.0.0` steht noch au
 2. Falls der bestehende lokale Stack weiterverwendet wird, dessen alte `.env`
    bewusst ersetzen oder den Demo-Stack kontrolliert mit frischen Volumes
    starten. Eine bestehende `.env` wird vom Bootstrap nicht überschrieben.
-3. Erst bei grünen Security-Gates den Commit als `demo-v1.0.0` taggen und den
-   Tag pushen.
+3. Für eine neue Release-Version dieselben Gates erneut ausführen und einen
+   neuen annotierten Tag setzen.
 
-Der vollständige Security-Gate-Lauf und der Desktop-Smoke sind bereits grün.
-Offen sind damit nur die bewusste Entscheidung zum bestehenden lokalen `.env`
-und das Anlegen des finalen Demo-Tags.
+Der vollständige Security-Gate-Lauf, der Desktop-Smoke und das Release-Tag
+`demo-v1.0.0` sind grün. Eine bestehende lokale `.env` wird weiterhin nicht
+automatisch überschrieben; für einen reproduzierbaren Reset ist ein frischer
+Stack mit neuen Volumes vorgesehen.
 
 ## Bewusst nicht release-blockierend
 
