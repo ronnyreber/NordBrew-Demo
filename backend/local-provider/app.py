@@ -1792,7 +1792,8 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 cursor.execute(
                     """
                     SELECT offer_id, revision, opportunity_id, customer_id, account_id,
-                           contact_id, title, status, approval_status, owner, pdf_link, discount_percent, created_on
+                           contact_id, title, status, approval_status, owner, pdf_link, discount_percent,
+                           COALESCE(created_on, created_at::date) AS created_on
                     FROM crm.offers WHERE offer_id = %s AND revision = %s FOR UPDATE
                     """,
                     (offer_id, offer_revision),
