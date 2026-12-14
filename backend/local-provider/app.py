@@ -10,7 +10,7 @@ available.
 from __future__ import annotations
 
 import json
-from html import unescape
+from html import escape, unescape
 import os
 import re
 import shutil
@@ -1508,30 +1508,40 @@ def write_docx(path: Path, title: str, text: str) -> None:
     content += "</w:body></w:document>"
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>")
+        archive.writestr("[Content_Types].xml", "<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>")
+        archive.writestr("_rels/.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+        </Relationships>""")
         archive.writestr("word/document.xml", content)
 
 
 def write_pdf(path: Path, title: str, text: str) -> None:
-    """Write a tiny dependency-free one-page PDF fallback."""
-    def pdf_text(value: str) -> bytes:
-        return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("latin-1", "replace")
+    """Render wrapped A4 pages in the local image without an office installation."""
+    import textwrap
 
-    lines = [title, *text.splitlines()]
-    commands = [b"BT", b"/F1 14 Tf", b"50 780 Td"]
-    for index, line in enumerate(lines[:35]):
-        if index:
-            commands.append(b"0 -20 Td")
-        commands.append(b"(" + pdf_text(line) + b") Tj")
-    commands.append(b"ET")
-    stream = b"\n".join(commands)
+    def pdf_text(value: str) -> bytes:
+        return value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("cp1252", "replace")
+
+    lines = [line for paragraph in [title, *text.replace("−", "-").splitlines()]
+             for line in (textwrap.wrap(paragraph, width=82) or [""])]
+    pages = [lines[i:i + 48] for i in range(0, len(lines), 48)]
+    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>",
     ]
+    for index, page in enumerate(pages):
+        commands = [b"BT /F1 10 Tf 48 790 Td 15 TL"]
+        commands.extend(b"(" + pdf_text(line) + b") Tj T*" for line in page)
+        commands.append(f"ET BT /F1 9 Tf 48 36 Td (NordBrew    {index + 1} / {len(pages)}) Tj ET".encode())
+        stream = b"\n".join(commands)
+        objects.extend([
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> "
+            + f"/Contents {5 + 2 * index} 0 R >>".encode(),
+            b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        ])
+    path.parent.mkdir(parents=True, exist_ok=True)
     document = bytearray(b"%PDF-1.4\n")
     offsets = [0]
     for number, obj in enumerate(objects, 1):
@@ -1552,14 +1562,10 @@ def handle_document(body: dict[str, Any]) -> dict[str, Any]:
     stem = DOC_DIR / reference
     html = stem.with_suffix(".html")
     docx = stem.with_suffix(".docx")
-    html.write_text(f"<html><body><h1>{title}</h1><p>{text.replace(chr(10), '<br>')}</p></body></html>", encoding="utf-8")
+    html.write_text(f"<html><body><h1>{escape(title)}</h1><p>{escape(text).replace(chr(10), '<br>')}</p></body></html>", encoding="utf-8")
     write_docx(docx, title, text)
     pdf = stem.with_suffix(".pdf")
-    converter = shutil.which("libreoffice")
-    if converter:
-        os.system(f"{converter} --headless --convert-to pdf --outdir {DOC_DIR} {docx} >/dev/null 2>&1")
-    if not pdf.exists():
-        write_pdf(pdf, title, text)
+    write_pdf(pdf, title, text)
     return {"status": "created", "reference": reference, "files": [str(p.name) for p in (html, docx, pdf) if p.exists()], "updated_at": now()}
 
 
@@ -1650,9 +1656,89 @@ def render_template_text(cursor: Any, kind: str, values: dict[str, Any], fallbac
     )
     row = cursor.fetchone()
     content = str(row["content_html"] if isinstance(row, dict) else row[0]) if row else fallback
-    for key, value in values.items():
-        content = content.replace("{{" + key + "}}", str(value or ""))
-    return unescape(re.sub(r"<[^>]+>", " ", content)).replace("\\n", "\n").strip()
+    content = re.sub(r"<br\s*/?>|</(?:p|h[1-6]|tr|div|li)>", "\n", content, flags=re.I)
+    content = re.sub(r"</(?:th|td)>\s*<(?:th|td)[^>]*>", " | ", content, flags=re.I)
+    content = unescape(re.sub(r"<[^>]+>", "", content)).replace("\\n", "\n")
+
+    def fill(line: str, fields: dict[str, Any]) -> str:
+        def resolve(match: re.Match) -> str:
+            key = match.group(1).strip()
+            if key not in fields:
+                raise ValueError(f"Unbekanntes Vorlagenfeld: {key}")
+            value = fields[key]
+            return "offen" if value is None else str(value)
+        return re.sub(r"{{([^{}]+)}}", resolve, line)
+
+    lines = []
+    for line in content.splitlines():
+        if "{{pos_" in line:
+            lines.extend(fill(line, {**values, **item}) for item in values["items"])
+        elif line.strip():
+            lines.append(fill(line.strip(), values))
+    return "\n".join(lines)
+
+
+def contract_fields(cursor, offer, customer, positions, contract_id, contract_type, term, package, costs):
+    cursor.execute("SELECT * FROM crm.accounts WHERE account_id=%s", (offer["account_id"],))
+    site = cursor.fetchone() or customer
+    cursor.execute("SELECT * FROM crm.contacts WHERE contact_id=%s", (offer["contact_id"],))
+    contact = cursor.fetchone() or {}
+    cursor.execute("""SELECT f.display_name FROM governance.fixture_user_owner_map m
+                      JOIN governance.fixture_users f USING (fixture_key)
+                      WHERE m.owner_key=%s AND m.active AND f.active ORDER BY m.fixture_key LIMIT 1""",
+                   (offer["owner"],))
+    owner = cursor.fetchone() or {}
+
+    def money(amount):
+        return f"{amount:,.2f}".translate(str.maketrans(".,", ",.")) + " €"
+
+    items = []
+    amounts = {7: Decimal(0), 19: Decimal(0)}
+    base = Decimal(0)
+    for number, item in enumerate(positions, 1):
+        kind = item["product_type"]
+        net = item["net_total"]
+        basis = item["base_net"] if item["base_net"] is not None else net
+        if kind == "Kauf":
+            base += basis
+            rate = item["tax_rate_percent"]
+            if rate not in amounts:
+                raise ValueError("Für die Vertragsvorlage fehlt ein unterstützter Steuersatz.")
+            amounts[rate] += net
+        months = item["rental_months"] if kind != "Kauf" else None
+        unit = item[{"Kauf": "purchase_price", "Miete": "rental_price", "Service": "service_price"}[kind]]
+        items.append(dict(pos_nr=number, pos_produkt=item["product_name"], pos_menge=item["quantity"],
+                          pos_einheit=item["unit"], pos_art=kind, pos_laufzeit=f"{months} Monate" if months else "–",
+                          pos_einzelpreis_netto=money(unit if unit is not None else basis / item["quantity"]),
+                          pos_position_netto=money(net)))
+    vat = {r: (n * r / 100).quantize(Decimal("0.01")) for r, n in amounts.items()}
+    monthly = costs["Miete"] + costs["Service"]
+    monthly_tax = (monthly * Decimal("0.19")).quantize(Decimal("0.01"))
+    return dict(
+        items=items, status_hinweis="Vertragsentwurf · offene Angaben vor Unterzeichnung ergänzen",
+        kunde_firma=customer["company"], kunde_strasse=customer["street"], kunde_plz=customer["postal_code"],
+        kunde_ort=customer["city"], kunde_land=customer["country"], customer_id=customer["customer_id"],
+        kontakt_anrede="", kontakt_vorname=contact.get("first_name", ""), kontakt_nachname=contact.get("last_name", ""),
+        vertrag_id=contract_id, revision_id=1, vertrag_typ=contract_type, erstellt_am=datetime.now().strftime("%d.%m.%Y"),
+        angebot_id=offer["offer_id"], angebot_revision=offer["revision"],
+        angebot_datum=offer["created_on"].strftime("%d.%m.%Y") if offer["created_on"] else None,
+        owner_name=owner.get("display_name") or offer["owner"], owner_rolle="Vertrieb",
+        owner_email="vertrieb@nordbrew.example", owner_telefon="030 5550 1180",
+        aufstellungsort=", ".join(filter(None, (site["company"], site["street"], site["postal_code"], site["city"]))),
+        einmalig_netto=money(base), rabatt_prozent=f'{offer["discount_percent"] or 0} %'.replace(".", ","),
+        rabatt_betrag=money(base - costs["Kauf"]), einmalig_netto_rabattiert=money(costs["Kauf"]),
+        einmalig_netto_19=money(amounts[19]), einmalig_netto_7=money(amounts[7]),
+        einmalig_mwst_19=money(vat[19]), einmalig_mwst_7=money(vat[7]),
+        einmalig_brutto=money(costs["Kauf"] + sum(vat.values())),
+        miete_monat_netto=money(costs["Miete"]), service_monat_netto=money(costs["Service"]),
+        monatlich_netto=money(monthly), monatlich_mwst_19=money(monthly_tax), monatlich_brutto=money(monthly + monthly_tax),
+        zahlungsziel_tage="[offen]", vertragsbeginn="[offen]", laufzeit_monate=term or "[siehe Positionen]",
+        vertragsende="[offen]", kuendigungsfrist_monate="[offen]", verlaengerung="[offen]",
+        liefertermin="[offen]", service_paket=package or "kein Servicepaket", wartungsintervall="[offen]",
+        reaktionszeit="[offen]", zusatzvereinbarungen="Zusatzvereinbarungen: offen",
+        unterschriftsort="Berlin", unterschriftsdatum="____________",
+        unterschriftsort_kunde=customer["city"] or "____________", unterschriftsdatum_kunde="____________",
+    )
 
 
 def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -1726,7 +1812,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 if not customer_id:
                     return 422, {"status": "invalid", "reason": "Die freigegebene Angebotsrevision hat keine customer_id."}
                 cursor.execute(
-                    "SELECT customer_id, company FROM crm.accounts"
+                    "SELECT * FROM crm.accounts"
                     " WHERE customer_id = %s AND parent_account_id = account_id",
                     (customer_id,),
                 )
@@ -1773,10 +1859,11 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         continue
                 contract_id = f"VT-{(max(numbers) if numbers else 0) + 1:04d}"
                 contract_title = str(offer.get("title") or customer["company"])
-                text = str(body.get("text") or render_template_text(
+                text = render_template_text(
                     cursor,
                     "contract",
                     {
+                        **contract_fields(cursor, offer, customer, positions, contract_id, contract_type, term, package, costs),
                         "contract_title": f"Vertragsentwurf {contract_title}",
                         "company": customer["company"],
                         "offer_id": offer_id,
@@ -1787,7 +1874,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     f"Vertragsentwurf für {customer['company']}\n"
                     f"Quelle: Angebot {offer_id}, Revision {offer_revision}\n"
                     "Die Konditionen stammen aus der freigegebenen Angebotsrevision.",
-                ))
+                )
                 rendered = handle_document({"reference": contract_id, "title": f"{contract_id} Vertrag {contract_title}", "text": text})
                 document_link = f"/v1/documents/{contract_id}.docx"
                 pdf_link = f"/v1/documents/{contract_id}.pdf"
