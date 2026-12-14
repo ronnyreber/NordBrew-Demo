@@ -23,11 +23,12 @@ export default async function OpportunityDetailPage({ params }: Props) {
   const products = await activeOpportunityProducts();
 
   const positions = record.related.find((block) => block.title === "Positionen")?.rows ?? [];
+  const offers = record.related.find((block) => block.title === "Angebote")?.rows ?? [];
 
   return <RecordView
     record={record}
     backHref="/pipeline"
     backLabel="Pipeline"
-    actions={<OpportunityActions opportunityId={record.id} products={products} positions={positions} permission={permission} />}
+    actions={<OpportunityActions opportunityId={record.id} products={products} positions={positions} offers={offers} permission={permission} />}
   />;
 }

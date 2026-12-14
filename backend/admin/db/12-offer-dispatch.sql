@@ -28,6 +28,7 @@ $$;
 CREATE INDEX IF NOT EXISTS accounts_parent_idx ON crm.accounts (parent_account_id);
 
 ALTER TABLE crm.offers
+    ADD COLUMN IF NOT EXISTS drafted_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS last_draft_id TEXT,
     ADD COLUMN IF NOT EXISTS dispatch_count INTEGER NOT NULL DEFAULT 0;

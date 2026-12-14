@@ -28,6 +28,7 @@ export default async function OfferDetailPage({ params }: Props) {
           status={String(record.values.status ?? "")}
           roleKey={account.role_key}
           approvalRole={approvalRoleKey(record.values.approval_role)}
+          dispatchCount={Number(record.values.dispatch_count ?? 0)}
           record={record}
         />
       }

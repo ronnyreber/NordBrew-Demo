@@ -86,7 +86,7 @@ curl --silent --show-error --fail --max-time 15 -H 'content-type: application/js
 curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$approve_payload" "$PROVIDER_URL/v1/offers/action" | python3 -c 'import json,sys; assert json.load(sys.stdin).get("idempotent") is True' 
 
 send_payload="{\"operation\":\"send\",\"offer_id\":\"$OFFER_ID\",\"revision\":1,\"action_key\":\"audit-send-$OFFER_ID\",\"principal\":$sales}"
-curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$send_payload" "$PROVIDER_URL/v1/offers/action" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["status"]=="sent" and b["attachments"]'
+curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$send_payload" "$PROVIDER_URL/v1/offers/action" | python3 -c 'import json,sys; b=json.load(sys.stdin); assert b["status"] in {"drafted", "redrafted"} and b["attachments"]'
 curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' -d "$send_payload" "$PROVIDER_URL/v1/offers/action" | python3 -c 'import json,sys; assert json.load(sys.stdin).get("idempotent") is True'
 
 curl --silent --show-error --fail --max-time 15 -H 'content-type: application/json' \

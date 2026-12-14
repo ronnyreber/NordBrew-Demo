@@ -4,16 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { OpportunityProduct } from "@/lib/record";
 import type { Permission } from "@/lib/permissions";
+import { ContractCreateAction } from "./ContractCreateAction";
 
 type Props = {
   opportunityId: string;
   products: OpportunityProduct[];
   positions: Record<string, unknown>[];
+  offers: Record<string, unknown>[];
   permission?: Permission;
 };
 type Operation = "add_position" | "remove_position" | "create_offer";
 
-export function OpportunityActions({ opportunityId, products, positions, permission }: Props) {
+export function OpportunityActions({ opportunityId, products, positions, offers, permission }: Props) {
   const router = useRouter();
   const locked = permission ? !permission.allowed : false;
   const lockClass = locked ? " knopf--gesperrt" : "";
@@ -23,6 +25,13 @@ export function OpportunityActions({ opportunityId, products, positions, permiss
   const [rentalMonths, setRentalMonths] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const latestOffer = [...offers].sort((left, right) => Number(right.revision ?? 0) - Number(left.revision ?? 0))[0];
+  const latestApproval = String(latestOffer?.approval_status ?? "").toLowerCase();
+  const latestStatus = String(latestOffer?.status ?? "").toLowerCase();
+  const latestContractReady = latestApproval.includes("freigegeben")
+    || latestStatus.includes("freigegeben")
+    || latestStatus.includes("versand vorbereitet")
+    || latestStatus.includes("versendet");
 
   async function submit(operation: Operation, extra: Record<string, unknown> = {}) {
     setBusy(true);
@@ -86,6 +95,16 @@ export function OpportunityActions({ opportunityId, products, positions, permiss
       </div> : null}
       {locked ? <p className="satzaktionen__hinweis">🔒 {permission?.reason}</p> : null}
       <p className="satzaktionen__hinweis">Der Nettowert wird nach jeder Positionsänderung systemisch aus den Positionen berechnet.</p>
+      {latestOffer ? (
+        <div className="satzaktionen__zeile">
+          <ContractCreateAction
+            offerId={String(latestOffer.offer_id)}
+            revision={Number(latestOffer.revision)}
+            allowed={Boolean(permission?.allowed && latestContractReady)}
+            reason={!permission?.allowed ? permission?.reason : latestContractReady ? undefined : "Der Vertragsentwurf wird nach Angebotsfreigabe oder Draft-Vorbereitung verfügbar."}
+          />
+        </div>
+      ) : null}
       {message ? <p className={message.ok ? "meldung meldung--ok" : "meldung meldung--fehler"}>{message.text}</p> : null}
     </div>
   );
