@@ -88,7 +88,7 @@ export function RequestForm() {
       setResponse(body);
       if (body.ok) {
         form.reset();
-        setHeadcountInput("");
+        setHeadcountInput(String(request.employees));
       }
     } catch {
       setResponse({
@@ -108,7 +108,7 @@ export function RequestForm() {
           <p className="anfrage__auge">Anfrage</p>
           <h2 className="anfrage__titel">Welcher Automat passt zu Ihnen?</h2>
           <p className="anfrage__text">
-            Vier Angaben genügen. Wir melden uns innerhalb eines Werktags mit einem konkreten
+            Wir melden uns innerhalb eines Werktags mit einem konkreten
             Angebot — unverbindlich und kostenfrei.
           </p>
 
