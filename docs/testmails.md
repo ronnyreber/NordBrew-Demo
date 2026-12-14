@@ -1,5 +1,7 @@
 # Testmails im Sales-Postfach
 
+> Historische Connector-Dokumentation. Mailadressen und externe IDs sind durch Beispiele ersetzt. Für die lokale Demo gelten die [aktuellen Startanweisungen](local-demo.md).
+
 > **Dokumentstatus:** Historisches Gmail-Testmaterial für UC-01. Es wird nicht
 > vom self-contained Demo-Start benötigt und enthält keine aktuelle
 > Betriebsanweisung.

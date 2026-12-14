@@ -41,7 +41,7 @@ Zwei Eigenschaften davon tragen den ganzen Plan:
 - **Zwei Tore vor dem Vertrag.** Erst die interne Freigabe des Angebots, dann die Zusage des Kunden. Beides ist nötig, bevor ein Vertrag entsteht.
 - **Die Rabattgrenze ist 4,99 %.** Rabatte sind die Ausnahme. Bis 4,99 % gibt der Sales-Mitarbeitende das Angebot selbst frei; ab 5,0 % entscheidet die Teamleitung Sales oder die Geschäftsführung, gestaffelt nach der Rabattmatrix.
 - **UC-05 startet nach der Kundenzusage**, wenn der Vertriebsmitarbeitende den Vertrag anfordert — nicht schon bei `/nb-approve`.
-- **Teamleitung und Geschäftsführung lesen in `#management`.** Kanalkennung `demo-discord-c85d6c5f`; `#sales` ist `demo-discord-f304cb53`. Für die Demo haben alle Beteiligten Discord.
+- **Teamleitung und Geschäftsführung lesen in `#management`.** Kanalkennung `DISCORD_ID_2`; `#sales` ist `DISCORD_ID_3`. Für die Demo haben alle Beteiligten Discord.
 
 ## Geplanter Ablauf
 
