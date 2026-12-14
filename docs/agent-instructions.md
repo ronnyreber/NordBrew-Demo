@@ -111,8 +111,9 @@ definierten Übergabebericht.
 
 - Die versionierten Snapshots unter `backend/local-provider/data/` sind die
   Demoquelle. Kein zweiter Excel-/Drive-Datenstand anlegen.
-- `backend/n8n/start-local.sh` importiert und veröffentlicht beim ersten
-  n8n-Start die drei lokalen Workflows. Einen manuellen Import nur bei einem
+- `backend/n8n/start-local.sh` importiert und veröffentlicht bei jedem
+  n8n-Start die sieben lokalen Workflows. Die lokale PostgreSQL-Verbindung
+  wird nur angelegt, wenn sie fehlt. Einen manuellen Import nur bei einem
   ausdrücklich dokumentierten Bestandsupdate verwenden.
 - Lokale interne Service-URLs gehören fest in die lokalen Workflowdefinitionen;
   externe Connectoren sind nicht Teil des Day-One-Pfads.
