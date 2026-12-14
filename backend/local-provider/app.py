@@ -412,7 +412,7 @@ NORMALIZED_QUERIES = {
         FROM crm.tickets ORDER BY ticket_id
     """,
     "contracts": """
-        SELECT contract_id AS reference, revision, customer_id, account_id,
+        SELECT contract_id AS reference, revision, customer_id, account_id, offer_id, offer_revision, signed_at,
                status, maintenance_next, owner, document_link, pdf_link,
                created_at, drafted_at, sent_at
         FROM crm.contracts ORDER BY contract_id, revision
@@ -1436,7 +1436,7 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
         return {"status": "denied", "answer": "Keine freigegebene Demo-Rolle erkannt.", "source_evidence": {"read_at": now()}}
     if re.search(r"wer\s+bin\s+ich|meine\s+rolle|welche\s+rolle|who\s+am\s+i|what(?:'s|\s+is)\s+my\s+role|\bmy\s+role\b", question, re.I):
         return identity_response(body, role)
-    if re.search(r"vertrag.*(?:draft|entwurf|raus|versand|offen|liegen|seit wann)|(?:draft|entwurf).*(?:vertrag|liegen|seit wann)|welche verträge müssen raus", question, re.I):
+    if re.search(r"vertr(?:ag|äg|aeg).*(?:draft|entwurf|entwürf|raus|versand|liegen|seit wann)|(?:draft|entwurf|entwürf).*(?:vertr(?:ag|äg|aeg)|liegen|seit wann)", question, re.I):
         return contract_draft_response(body, role)
     if re.fullmatch(r"(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend)(?:[!. ]*)", question, re.I):
         return greeting_response(role)
@@ -1445,7 +1445,7 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
             source_ids = ["customer_database_sales"]
         elif re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
             source_ids = ["product_catalog"]
-    if source_ids == ["product_catalog"] or re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
+    if source_ids == ["product_catalog"] or not source_ids and re.search(r"produkt|katalog|maschine|kaffee|büro|buero|person|miete|kauf|preis", question, re.I):
         answer, rows = answer_catalog(question)
         return {"status": "answered", "answer": answer, "records": rows, "role_key": role or "public",
                 "source_evidence": {"source_id": "product_catalog", "display_name": "Lokaler Produktkatalog",
@@ -1453,11 +1453,11 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
     records = fixture_records()
     lowered = question.lower()
     kind, source_id, label = None, None, None
-    if re.search(r"opportunit|pipeline|offen", lowered):
+    if re.search(r"opportunit|pipeline|verkaufschance", lowered):
         kind, source_id, label = "opportunities", "customer_database_sales", "Opportunity(s)"
-    elif re.search(r"angebot|pdf", lowered):
+    elif re.search(r"angebot|offer|pdf", lowered):
         kind, source_id, label = "offers", "offers_and_documents", "Angebot/Angebote"
-    elif re.search(r"vertr|wartung", lowered):
+    elif re.search(r"vertr(?:ag|äg|aeg)|contract|wartung", lowered):
         kind, source_id, label = "contracts", "contracts_and_documents", "Vertrag/Verträge"
     elif re.search(r"ticket|störung|stoerung", lowered):
         kind, source_id, label = "tickets", "tickets", "Ticket(s)"
@@ -1476,7 +1476,25 @@ def deterministic_query(body: dict[str, Any]) -> dict[str, Any]:
             or str(row.get("owner")) == fixture_user
             or (owner_key and str(row.get("owner")) == owner_key)
         ]
-        return {"status": "answered", "answer": f"{len(visible)} {label} sind im lokalen Snapshot für deine Rolle sichtbar.", "records": visible,
+        only_open = bool(re.search(r"\b(?:offen\w*|open)\b", lowered))
+        if only_open:
+            closed = {"gewonnen", "verloren", "abgelehnt", "rejected", "unterzeichnet", "aktiv",
+                      "abgeschlossen", "storniert", "beendet", "kündigung eingegangen", "closed", "signed"}
+            if kind in {"offers", "contracts"}:
+                latest = {}
+                for row in sorted(visible, key=lambda r: int(r.get("revision") or 0)):
+                    latest[row.get("reference") or row.get("offer_id") or row.get("contract_id")] = row
+                visible = list(latest.values())
+            if kind == "offers":
+                converted = {c.get("offer_id") for c in records.get("contracts", []) if c.get("offer_id")}
+                visible = [r for r in visible if (r.get("reference") or r.get("offer_id")) not in converted]
+            visible = [r for r in visible if not r.get("signed_at") and
+                       not any(str(r.get(key) or "").lower() in closed for key in ("status", "phase", "approval_status"))]
+        ids = [r.get("reference") or r.get("opportunity_id") for r in visible]
+        answer = f"{len(visible)} {label} {'offen' if only_open else 'sichtbar'} für deine Rolle."
+        if any(ids):
+            answer += " " + ", ".join(str(key) for key in ids if key)
+        return {"status": "answered", "response_mode": "local_rule", "answer": answer, "records": visible,
                 "role_key": role, "source_evidence": {"source_id": source_id, "display_name": "Lokaler strukturierter Snapshot", "version": "snapshot-2026-12-09", "read_at": now()}}
     return {"status": "answered", "answer": "Die lokale Wissensquelle kennt dazu im Demo-Snapshot noch keinen strukturierten Datensatz.",
             "role_key": role, "source_evidence": {"source_id": "local_snapshot", "display_name": "Lokaler NordBrew Snapshot", "read_at": now()}}
