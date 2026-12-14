@@ -11,7 +11,7 @@
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "nordbrew/offer-revise",
+        "path": "nordbrew/legacy/offer-revise",
         "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
@@ -24,7 +24,7 @@
         -760,
         0
       ],
-      "webhookId": "nordbrew-offer-revise",
+      "webhookId": "nordbrew-legacy-offer-revise",
       "credentials": {
         "httpHeaderAuth": {
           "id": "nordbrew-discord-adapter",
