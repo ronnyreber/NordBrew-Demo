@@ -35,7 +35,7 @@ export function OfferActions({ offerId, revision, approvalStatus, status, roleKe
   const draftPrepared = Number(dispatchCount ?? record?.values.dispatch_count ?? 0) > 0
     || normalizedStatus.includes("versand vorbereitet");
   const sent = normalizedStatus.includes("versendet");
-  const released = normalizedStatus.includes("freigegeben");
+  const released = ["freigegeben", "approved"].includes(normalizedApproval) || normalizedStatus === "freigegeben";
 
   // "Disable, don't hide": each button renders for the matching offer state;
   // whether it is clickable comes from the role, with a reason when locked.
@@ -99,11 +99,6 @@ export function OfferActions({ offerId, revision, approvalStatus, status, roleKe
         {pending ? (
           <button type="button" className={`knopf knopf--klein knopf--gefahr${decide.allowed ? "" : " knopf--gesperrt"}`} title={decide.allowed ? undefined : decide.reason} onClick={() => setOperation("reject")} disabled={busy || !decide.allowed}>
             Ablehnen
-          </button>
-        ) : null}
-        {!pending && !approvalNotRequired ? (
-          <button type="button" className={`knopf knopf--klein${dispatch.allowed ? "" : " knopf--gesperrt"}`} title={dispatch.allowed ? undefined : dispatch.reason} onClick={() => setOperation("approve")} disabled={busy || !dispatch.allowed}>
-            Versand freigeben
           </button>
         ) : null}
         {!pending && (approvalNotRequired || released || sent || draftPrepared) ? (
