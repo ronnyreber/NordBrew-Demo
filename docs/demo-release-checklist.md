@@ -26,9 +26,11 @@ Status: Release Candidate, noch nicht als `demo-v1.0.0` getaggt
 1. `pip-audit` installieren und gegen
    `backend/local-provider/requirements.txt` ausführen.
 2. Trivy für Repository und verwendete Images ausführen.
-3. Den Security-Gate-Lauf mit
-   `NORDBREW_SECURITY_OFFLINE=1 ./scripts/security-audit.sh` wiederholen.
-   Solange Scanner fehlen, endet der Lauf absichtlich mit Status 2.
+3. Den Security-Gate-Lauf mit lokalem npm-Cache und den dokumentierten
+   `uvx`-/Docker-Fallbacks wiederholen:
+   `NORDBREW_SECURITY_OFFLINE=1 NORDBREW_PIP_AUDIT_UVX=1
+   NORDBREW_TRIVY_DOCKER=1 ./scripts/security-audit.sh`.
+   Ohne Scanner oder Fallbacks endet der Lauf absichtlich mit Status 2.
 4. Falls der bestehende lokale Stack weiterverwendet wird, dessen alte `.env`
    bewusst ersetzen oder den Demo-Stack kontrolliert mit frischen Volumes
    starten. Eine bestehende `.env` wird vom Bootstrap nicht überschrieben.

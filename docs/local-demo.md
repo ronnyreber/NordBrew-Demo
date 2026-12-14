@@ -164,16 +164,22 @@ Gmail-Nachweis ist darin absichtlich nicht enthalten.
 Der aktuelle npm-Audit ist für Website und Discord sauber (`0 vulnerabilities`).
 Website, Provider und Discord-Adapter verwenden zusätzlich auf Digest gepinnte
 Base-Images; PostgreSQL, n8n und Mailpit sind ebenfalls digest-gepinnt.
-Für eine netzwerkfreie Prüfung kann der npm-Teil ausdrücklich offline laufen:
+Für eine Prüfung mit lokalem npm-Cache kann der npm-Teil ausdrücklich offline
+laufen. Die beiden optionalen Scanner können alternativ temporär über `uvx`
+und Docker ausgeführt werden:
 
 ```bash
-NORDBREW_SECURITY_OFFLINE=1 ./scripts/security-audit.sh
+NORDBREW_SECURITY_OFFLINE=1 \
+NORDBREW_PIP_AUDIT_UVX=1 \
+NORDBREW_TRIVY_DOCKER=1 \
+./scripts/security-audit.sh
 ```
 
 `security-audit.sh` verlangt für einen vollständigen Release-Gate zusätzlich
-`pip-audit` und Trivy. Fehlt einer der Scanner, endet der Lauf mit Status 2,
-statt einen vollständigen Produktionsaudit zu behaupten. Auf dieser Umgebung
-waren beide Scanner zum letzten Lauf noch nicht installiert.
+`pip-audit` und Trivy. Fehlt einer der Scanner und ist kein Fallback aktiviert,
+endet der Lauf mit Status 2, statt einen vollständigen Produktionsaudit zu
+behaupten. Der Trivy-Fallback verwendet das feste Image
+`aquasec/trivy:0.58.1` und einen lokalen Docker-Cache.
 
 Für einen vollständigen Neuaufbau des lokalen Demo-Volumes:
 
