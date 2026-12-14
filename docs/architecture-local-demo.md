@@ -72,7 +72,9 @@ Mailpit
 
 `start-local-demo.sh` erzeugt einmalig lokale Secrets, prüft `.env`, startet
 den Compose-Stack und baut Website/Local Provider. `n8n/start-local.sh`
-importiert und veröffentlicht die connector-freien lokalen Workflows. Alte
+importiert und veröffentlicht die sieben lokalen Workflows. Bei der ersten
+Einrichtung legt das Startskript die PostgreSQL-Verbindung für n8n an.
+Bestehende Zugangsdaten bleiben erhalten. Alte
 Connector-Workflows werden beim lokalen Start unpubliziert, damit fehlende
 Credentials keine falschen Fehler erzeugen.
 
@@ -85,13 +87,15 @@ Website-Session
   → Local Provider /v1/knowledge/query
   → serverseitige Rollen-/Scope-/Quellenprüfung
   → strukturierte crm-/Knowledge-Daten
-  → deterministische Antwort oder optional lokales Ollama-Modell
+  → Regelantwort oder lokal installiertes Ollama-Chatmodell
   → Quelle und read_at zurück an Website
 ```
 
 Das Modell formuliert nur aus dem bereits gefilterten Kontext. Es entscheidet
 nicht über Rolle, Quelle, Preis, Freigabe oder Aktion. Ohne Ollama bleibt der
-deterministische Fallback aktiv.
+deterministische Fallback aktiv. Zur vollständigen KI-Demo gehört der Nachweis
+einer Modellantwort im Wissenschat. Die öffentliche Website erhält nur den
+Produktkatalog und nutzt für diesen Zugriff keine interne Rolle.
 
 ### Angebot, Freigabe und Vertrag
 
@@ -107,7 +111,12 @@ Opportunity/Website-Aktion
 ```
 
 Die Geschäftslogik und Idempotenz liegen serverseitig. Die UI darf keinen
-Status oder eine Rolle allein durch Browserdaten erzwingen.
+Status oder eine Rolle allein durch Browserdaten erzwingen. Bei einer
+Revision ersetzt der neue Angebotsrabatt den bisherigen Rabatt. Als Basis
+dient der gespeicherte Positionswert nach einem etwaigen Positionsrabatt.
+Die Vertragspositionen beziehen sich genau auf diese Angebotsrevision.
+Erst die Unterschrift schließt die Angebots- und Vertragsfristen und setzt
+die Opportunity auf gewonnen.
 
 ### Reminder und Fehler
 

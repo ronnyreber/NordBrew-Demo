@@ -3,6 +3,18 @@
 Stand: 2026-12-14
 Status: verbindlich für den lokalen Portfolio-Demo-Pfad
 
+## 14. Dezember 2026 – Abnahme der lokalen Demo
+
+Der Installationsablauf prüft zuerst die auf dem Host vorhandenen
+Chatmodelle. Bei fehlendem Modell nennt der Agent einen passenden
+Installationsvorschlag. Die Demo muss eine echte Modellantwort zeigen.
+Ein erreichbarer Dienst allein genügt dafür nicht.
+
+Revisionen verwenden eine stabile Preisbasis. Vertragsentwürfe weisen
+fehlende Vereinbarungen offen aus. Die Demo setzt weder Zahlungsfristen noch
+Vertragsdaten ohne Datenquelle ein. Als erfolgreicher Abschluss zählt die
+Unterschrift. Die Testfälle stehen im [Abnahmeplan](plan-demo-fixes.md).
+
 ## Aktuelle Fortschreibung: Session-Planung
 
 Der lokale Zielpfad ist mit `demo-v1.0.0` veröffentlicht. Neue Arbeit wird
