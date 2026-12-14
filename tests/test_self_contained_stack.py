@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,7 +25,11 @@ def main() -> None:
     assert "NORDBREW_LEAD_WEBHOOK_URL" in compose
     assert "http://local-provider:8090/v1/leads/intake" in compose
     start_script = ROOT / "backend/n8n/start-local.sh"
-    assert start_script.stat().st_mode & 0o111
+    if os.name == "nt":
+        mode = subprocess.check_output(["git", "ls-files", "-s", "backend/n8n/start-local.sh"], cwd=ROOT)
+        assert mode.startswith(b"100755 ")
+    else:
+        assert start_script.stat().st_mode & 0o111
     assert "n8n publish:workflow" in start_script.read_text()
     assert "workflow-fehler.json" in start_script.read_text()
     assert "ausfuehrungen-erfassen.json" in start_script.read_text()
