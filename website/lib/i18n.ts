@@ -512,3 +512,25 @@ export function translate(locale: Locale, key: MessageKey, values?: Record<strin
   return value;
 }
 
+
+const englishValues: Record<string, string> = {
+  offen: "Open", gewonnen: "Won", verloren: "Lost", entwurf: "Draft",
+  "freigabe ausstehend": "Awaiting approval", ausstehend: "Pending", freigegeben: "Approved",
+  abgelehnt: "Rejected", "nicht erforderlich": "Not required", "versand vorbereitet": "Draft prepared",
+  versendet: "Sent", unterzeichnet: "Signed", aktiv: "Active", inaktiv: "Inactive",
+  "kündigung eingegangen": "Cancellation received", "antwort offen": "Awaiting reply",
+  "vertragsentwurf": "Contract draft", "vertrag im entwurf": "Contract draft",
+  "angebot erstellt": "Offer created", "angebot versendet": "Offer sent", "angebot freigegeben": "Offer approved",
+  "angebot in arbeit": "Preparing offer", "angebot in vorbereitung": "Preparing offer",
+  bedarfsanalyse: "Needs analysis", erstkontakt: "First contact", qualifizierung: "Qualification",
+  verhandlung: "Negotiation", abschluss: "Closing", angebot: "Offer", neu: "New",
+  kunde: "Customer", interessent: "Prospect", bestandskunde: "Existing customer",
+  kauf: "Purchase", miete: "Rental", verbrauchsmaterial: "Consumables", "teamleitung sales": "Sales lead",
+  geschäftsführung: "Management", "lokal verfügbar": "Available locally", verfügbar: "Available",
+};
+
+export function crmValue(locale: Locale, key: string, value: string) {
+  if (locale !== "en" || !/^(?:.*status|phase|response_state|approval_role|contract_type|product_type|availability|Freigabe|Freigaberolle|Art|Phase|Status)$/i.test(key)) return value;
+  return value.split(" + ").map((part) => englishValues[part.toLowerCase()] ?? part).join(" + ");
+}
+
