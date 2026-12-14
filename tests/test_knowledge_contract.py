@@ -19,7 +19,7 @@ assert set(schema["properties"]["query"]["properties"]["query_type"]["enum"]) >=
     "auto", "catalog_lookup", "open_opportunities", "opportunity_status",
     "offer_status", "offer_document", "service_entitlement", "ticket_status",
 }
-assert workflow["active"] is True
+assert workflow["active"] is False
 for name, example in examples.items():
     assert example["version"] == "1", name
     assert example["principal"]["role_key"], name
@@ -54,7 +54,7 @@ sheet_nodes = [node for node in workflow["nodes"] if node["name"] == "Produktkat
 assert len(sheet_nodes) == 1
 sheet = sheet_nodes[0]
 assert sheet["type"] == "n8n-nodes-base.googleSheets"
-assert sheet["parameters"]["documentId"]["value"] == "demo-file-80943a5e11"
+assert sheet["parameters"]["documentId"]["value"] == "demo-catalog"
 assert sheet["parameters"]["sheetName"]["value"] == "Produkte"
 assert sheet["credentials"]["googleApi"]["name"] == "Google Service Account NordBrew Vertrieb"
 workflow_queries = "\n".join(

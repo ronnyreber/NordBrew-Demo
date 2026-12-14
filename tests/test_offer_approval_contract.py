@@ -11,7 +11,7 @@ schema = json.loads((ROOT / "backend/n8n/contracts/company-chat.v1.schema.json")
 adapter = (ROOT / "backend/discord/src/index.js").read_text()
 policy_sql = (ROOT / "backend/admin/db/06-offer-approval-policy.sql").read_text()
 
-assert workflow["active"] is True
+assert workflow["active"] is False
 webhook = next(node for node in workflow["nodes"] if node["name"] == "Offer Approval Webhook")
 assert webhook["parameters"]["path"] == "nordbrew/offer-approval"
 

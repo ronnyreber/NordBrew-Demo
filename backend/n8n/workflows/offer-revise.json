@@ -1,12 +1,12 @@
 {
   "id": "nordbrew-offer-revise-v1",
   "name": "NordBrew · Offer Revision v1",
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "none",
-    "availableInMCP": true,
+    "availableInMCP": false,
     "timezone": "Europe/Berlin"
   },
   "nodes": [
@@ -25,7 +25,6 @@
         -1800,
         0
       ],
-      "webhookId": "nordbrew-offer-revise",
       "credentials": {
         "httpHeaderAuth": {
           "id": "nordbrew-discord-adapter",
@@ -102,8 +101,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -145,8 +143,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -188,8 +185,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -287,8 +283,7 @@
         "folderId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-fe2af488d3",
-          "cachedResultName": "Angebote"
+          "value": "demo-offer-folder"
         },
         "options": {}
       },
@@ -302,7 +297,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -324,7 +319,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -364,7 +359,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -397,7 +392,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -414,8 +409,7 @@
         "folderId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-fe2af488d3",
-          "cachedResultName": "Angebote"
+          "value": "demo-offer-folder"
         },
         "options": {}
       },
@@ -429,7 +423,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "demo-googleSheetsTriggerOAuth2Api",
+          "id": "demo-googleDriveOAuth2Api",
           "name": "Google Vertrieb Drive Account"
         }
       }
@@ -455,8 +449,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,
@@ -596,8 +589,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "demo-file-e2cb7e63c9",
-          "cachedResultName": "NordBrew – Kundendatenbank"
+          "value": "demo-sales"
         },
         "sheetName": {
           "__rl": true,

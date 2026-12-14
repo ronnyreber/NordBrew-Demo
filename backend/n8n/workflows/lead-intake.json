@@ -1,11 +1,9 @@
 [
   {
-    "updatedAt": "2026-11-26T11:06:12.759Z",
-    "createdAt": "2026-11-24T11:40:42.030Z",
     "id": "IOOQbnmXFEoiWYpH",
     "name": "NordBrew · Lead Intake v3",
     "description": "Takes requests from the website form, validates them against lead-intake.v3, and has the local provider create customer, site, contact, opportunity and positions in crm.*. Optionally qualifies a new site by reading further locations off the company website.",
-    "active": true,
+    "active": false,
     "isArchived": false,
     "nodes": [
       {
@@ -22,8 +20,7 @@
         "position": [
           -208,
           176
-        ],
-        "webhookId": "2dd880d1-3995-4c97-97ca-125b6a077621"
+        ]
       },
       {
         "parameters": {
@@ -178,17 +175,13 @@
           "resource": "message",
           "guildId": {
             "__rl": true,
-            "value": "demo-discord-1e1d06bd",
-            "mode": "list",
-            "cachedResultName": "NordBrew AI Demo",
-            "cachedResultUrl": "https://discord.com/channels/demo-discord-1e1d06bd"
+            "value": "DISCORD_ID_1",
+            "mode": "list"
           },
           "channelId": {
             "__rl": true,
-            "value": "demo-discord-dc639ee3",
-            "mode": "list",
-            "cachedResultName": "leads",
-            "cachedResultUrl": "https://discord.com/channels/demo-discord-1e1d06bd/demo-discord-dc639ee3"
+            "value": "DISCORD_ID_4",
+            "mode": "list"
           },
           "options": {},
           "operation": "send",
@@ -202,7 +195,6 @@
         ],
         "id": "6e04a21f-4ef7-4a3f-8acc-414335ac21b1",
         "name": "Report Lead",
-        "webhookId": "e36c70ba-6fef-4f31-b902-dee500d66075",
         "credentials": {
           "discordBotApi": {
             "id": "demo-discordBotApi",
@@ -449,17 +441,13 @@
           "operation": "send",
           "guildId": {
             "__rl": true,
-            "value": "demo-discord-1e1d06bd",
-            "mode": "list",
-            "cachedResultName": "NordBrew AI Demo",
-            "cachedResultUrl": "https://discord.com/channels/demo-discord-1e1d06bd"
+            "value": "DISCORD_ID_1",
+            "mode": "list"
           },
           "channelId": {
             "__rl": true,
-            "value": "demo-discord-dc639ee3",
-            "mode": "list",
-            "cachedResultName": "leads",
-            "cachedResultUrl": "https://discord.com/channels/demo-discord-1e1d06bd/demo-discord-dc639ee3"
+            "value": "DISCORD_ID_4",
+            "mode": "list"
           },
           "content": "={{ ($('Summarise Qualification').isExecuted ? $('Summarise Qualification') : $('Verify Sites')).first().json.discordText }}",
           "options": {}
@@ -802,14 +790,10 @@
     "settings": {
       "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
       "executionOrder": "v1",
-      "availableInMCP": true,
+      "availableInMCP": false,
       "binaryMode": "separate"
     },
-    "staticData": null,
     "nodeGroups": [],
-    "versionCounter": 31,
-    "triggerCount": 1,
-    "sourceWorkflowId": null,
     "tags": []
   }
 ]

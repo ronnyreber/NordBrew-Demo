@@ -1,24 +1,36 @@
 {
   "id": "nordbrew-sales-process-v1",
   "name": "NordBrew · Sales Draft and Approval v1",
-  "active": true,
+  "active": false,
   "settings": {
     "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
     "executionOrder": "v1",
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "none",
-    "availableInMCP": true
+    "availableInMCP": false
   },
   "nodes": [
     {
-      "parameters": { "httpMethod": "POST", "path": "nordbrew/sales-process", "responseMode": "responseNode", "authentication": "headerAuth" },
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nordbrew/sales-process",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth"
+      },
       "id": "sales-webhook",
       "name": "Sales Process Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
-      "position": [-760, 0],
-      "webhookId": "nordbrew-sales-process",
-      "credentials": { "httpHeaderAuth": { "id": "nordbrew-discord-adapter", "name": "NordBrew Discord Adapter" } }
+      "position": [
+        -760,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nordbrew-discord-adapter",
+          "name": "NordBrew Discord Adapter"
+        }
+      }
     },
     {
       "parameters": {
@@ -28,21 +40,34 @@
       "name": "Validate Sales Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-520, 0]
+      "position": [
+        -520,
+        0
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
         "query": "WITH matching_roles AS (\n  SELECT DISTINCT m.role_key\n  FROM governance.external_role_mappings m\n  WHERE m.provider = 'discord'\n    AND m.guild_id = $1\n    AND m.external_role_id = ANY($2::TEXT[])\n    AND m.active = TRUE\n), resolved_role AS (\n  SELECT min(role_key) AS role_key, count(*)::INTEGER AS role_count FROM matching_roles\n), wanted AS (\n  SELECT CASE WHEN $3 = 'approve' THEN 'approvals' ELSE 'workflow_drafts' END AS resource_key, CASE WHEN $3 = 'approve' THEN 'approve' ELSE 'update' END AS action\n)\nSELECT r.role_key, r.role_count, p.decision, p.scope, p.visible_fields, p.reason, p.policy_version, w.resource_key, w.action\nFROM resolved_role r\nCROSS JOIN wanted w\nLEFT JOIN governance.policies p ON p.role_key = r.role_key AND p.resource_key = w.resource_key AND p.action = w.action;",
-        "options": { "queryReplacement": "={{ [$('Validate Sales Request').first().json.principal.guild_id, $('Validate Sales Request').first().json.principal.role_ids, $('Validate Sales Request').first().json.request.intent] }}" }
+        "options": {
+          "queryReplacement": "={{ [$('Validate Sales Request').first().json.principal.guild_id, $('Validate Sales Request').first().json.principal.role_ids, $('Validate Sales Request').first().json.request.intent] }}"
+        }
       },
       "id": "load-sales-policy",
       "name": "Load Sales Policy",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "alwaysOutputData": true,
-      "position": [-240, 0],
-      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+      "position": [
+        -240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
     },
     {
       "parameters": {
@@ -52,23 +77,43 @@
       "name": "Build Sales Action",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [40, 0]
+      "position": [
+        40,
+        0
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const action = $('Build Sales Action').first().json;\nconst input = $('Validate Sales Request').first().json;\nconst approvedOffer = action.status === 'approval_authorized' && input.request.intent === 'approve' && input.request.kind === 'offer';\nreturn [{ json: { ...action, needs_gmail_draft: approvedOffer, draft_key: approvedOffer ? input.request.kind + ':' + input.request.reference + ':r' + input.request.revision : null, source_document_id: 'demo-file-e2cb7e63c9', offer_sheet_name: 'Angebote', contacts_sheet_name: 'Kontakte' } }];"
+        "jsCode": "const action = $('Build Sales Action').first().json;\nconst input = $('Validate Sales Request').first().json;\nconst approvedOffer = action.status === 'approval_authorized' && input.request.intent === 'approve' && input.request.kind === 'offer';\nreturn [{ json: { ...action, needs_gmail_draft: approvedOffer, draft_key: approvedOffer ? input.request.kind + ':' + input.request.reference + ':r' + input.request.revision : null, source_document_id: 'demo-sales', offer_sheet_name: 'Angebote', contacts_sheet_name: 'Kontakte' } }];"
       },
       "id": "prepare-draft-request",
       "name": "Prepare Draft Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [280, 0]
+      "position": [
+        280,
+        0
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
-          "conditions": [{ "leftValue": "={{ $json.needs_gmail_draft }}", "rightValue": true, "operator": { "type": "boolean", "operation": "equals" } }],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needs_gmail_draft }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
           "combinator": "and"
         }
       },
@@ -76,16 +121,34 @@
       "name": "Draft Needed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [520, 0]
+      "position": [
+        520,
+        0
+      ]
     },
     {
       "parameters": {
         "resource": "sheet",
         "operation": "read",
         "authentication": "serviceAccount",
-        "documentId": { "__rl": true, "mode": "id", "value": "demo-file-e2cb7e63c9", "cachedResultName": "NordBrew – Kundendatenbank" },
-        "sheetName": { "__rl": true, "mode": "name", "value": "Angebote" },
-        "options": { "outputFormatting": { "values": { "general": "UNFORMATTED_VALUE", "date": "FORMATTED_STRING" } } },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-sales"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angebote"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
         "returnAllMatches": "returnAllMatches"
       },
       "id": "load-approved-offers",
@@ -94,8 +157,16 @@
       "typeVersion": 4.7,
       "executeOnce": true,
       "alwaysOutputData": true,
-      "position": [760, -240],
-      "credentials": { "googleApi": { "id": "demo-googleApi", "name": "Google Service Account NordBrew Vertrieb" } }
+      "position": [
+        760,
+        -240
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "Google Service Account NordBrew Vertrieb"
+        }
+      }
     },
     {
       "parameters": {
@@ -106,13 +177,30 @@
       "name": "Resolve Approved Offer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1000, -240]
+      "position": [
+        1000,
+        -240
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
-          "conditions": [{ "leftValue": "={{ $json.offer_ready }}", "rightValue": true, "operator": { "type": "boolean", "operation": "equals" } }],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.offer_ready }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
           "combinator": "and"
         }
       },
@@ -120,27 +208,54 @@
       "name": "Offer Ready?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [1240, -240]
+      "position": [
+        1240,
+        -240
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
         "query": "SELECT draft_key, kind, reference, revision, gmail_draft_id, message_id, status, mailbox, drive_url, pdf_url, created_at, updated_at FROM knowledge.workflow_draft_runs WHERE draft_key = $1 LIMIT 1;",
-        "options": { "queryReplacement": "={{ [$('Resolve Approved Offer').first().json.draft_key] }}" }
+        "options": {
+          "queryReplacement": "={{ [$('Resolve Approved Offer').first().json.draft_key] }}"
+        }
       },
       "id": "check-existing-draft",
       "name": "Check Existing Draft",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "alwaysOutputData": true,
-      "position": [1480, -240],
-      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+      "position": [
+        1480,
+        -240
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
-          "conditions": [{ "leftValue": "={{ $json.gmail_draft_id || '' }}", "rightValue": "", "operator": { "type": "string", "operation": "notEmpty" } }],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.gmail_draft_id || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
           "combinator": "and"
         }
       },
@@ -148,16 +263,34 @@
       "name": "Draft Exists?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [1720, -240]
+      "position": [
+        1720,
+        -240
+      ]
     },
     {
       "parameters": {
         "resource": "sheet",
         "operation": "read",
         "authentication": "serviceAccount",
-        "documentId": { "__rl": true, "mode": "id", "value": "demo-file-e2cb7e63c9", "cachedResultName": "NordBrew – Kundendatenbank" },
-        "sheetName": { "__rl": true, "mode": "name", "value": "Kontakte" },
-        "options": { "outputFormatting": { "values": { "general": "UNFORMATTED_VALUE", "date": "FORMATTED_STRING" } } },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "demo-sales"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Kontakte"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        },
         "returnAllMatches": "returnAllMatches"
       },
       "id": "load-offer-contacts",
@@ -166,8 +299,16 @@
       "typeVersion": 4.7,
       "executeOnce": true,
       "alwaysOutputData": true,
-      "position": [1960, -80],
-      "credentials": { "googleApi": { "id": "demo-googleApi", "name": "Google Service Account NordBrew Vertrieb" } }
+      "position": [
+        1960,
+        -80
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "Google Service Account NordBrew Vertrieb"
+        }
+      }
     },
     {
       "parameters": {
@@ -178,13 +319,30 @@
       "name": "Build Draft Envelope",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2200, -80]
+      "position": [
+        2200,
+        -80
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
-          "conditions": [{ "leftValue": "={{ $json.recipient_ready }}", "rightValue": true, "operator": { "type": "boolean", "operation": "equals" } }],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.recipient_ready }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
           "combinator": "and"
         }
       },
@@ -192,15 +350,29 @@
       "name": "Recipient Ready?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [2440, -80]
+      "position": [
+        2440,
+        -80
+      ]
     },
     {
       "parameters": {
         "resource": "file",
         "operation": "download",
         "authentication": "serviceAccount",
-        "fileId": { "__rl": true, "mode": "id", "value": "={{ $('Resolve Approved Offer').first().json.pdf_file_id }}" },
-        "options": { "binaryPropertyName": "data", "googleFileConversion": { "conversion": { "docsToFormat": "application/pdf" } } },
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Resolve Approved Offer').first().json.pdf_file_id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        },
         "fileName": "={{ 'NordBrew-' + $('Resolve Approved Offer').first().json.reference + '-r' + $('Resolve Approved Offer').first().json.revision + '.pdf' }}"
       },
       "id": "download-approved-pdf",
@@ -208,8 +380,16 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "executeOnce": true,
-      "position": [2680, -160],
-      "credentials": { "googleApi": { "id": "demo-googleApi", "name": "Google Service Account NordBrew Vertrieb" } }
+      "position": [
+        2680,
+        -160
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "demo-googleApi",
+          "name": "Google Service Account NordBrew Vertrieb"
+        }
+      }
     },
     {
       "parameters": {
@@ -219,27 +399,54 @@
         "subject": "={{ $('Build Draft Envelope').first().json.gmail_subject }}",
         "emailType": "text",
         "message": "={{ $('Build Draft Envelope').first().json.gmail_message }}",
-        "options": { "sendTo": "={{ $('Build Draft Envelope').first().json.recipient_email }}", "attachmentsUi": { "attachmentsBinary": [{ "property": "data" }] } }
+        "options": {
+          "sendTo": "={{ $('Build Draft Envelope').first().json.recipient_email }}",
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
       },
       "id": "create-gmail-draft",
       "name": "Create Gmail Draft",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
-      "position": [2920, -160],
-      "credentials": { "gmailOAuth2": { "id": "demo-gmailOAuth2", "name": "Gmail account" } }
+      "position": [
+        2920,
+        -160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "demo-gmailOAuth2",
+          "name": "Gmail account"
+        }
+      }
     },
     {
       "parameters": {
         "operation": "executeQuery",
         "query": "INSERT INTO knowledge.workflow_draft_runs (draft_key, kind, reference, revision, gmail_draft_id, message_id, status, mailbox, drive_url, pdf_url) VALUES ($1, $2, $3, $4, $5, $6, 'created', $7, $8, $9) ON CONFLICT (draft_key) DO UPDATE SET gmail_draft_id = EXCLUDED.gmail_draft_id, message_id = EXCLUDED.message_id, status = 'created', mailbox = EXCLUDED.mailbox, drive_url = EXCLUDED.drive_url, pdf_url = EXCLUDED.pdf_url, updated_at = now() RETURNING *;",
-        "options": { "queryReplacement": "={{ [$('Build Draft Envelope').first().json.draft_key, $('Build Draft Envelope').first().json.kind, $('Build Draft Envelope').first().json.reference, $('Build Draft Envelope').first().json.revision, $('Create Gmail Draft').first().json.id || '', $('Create Gmail Draft').first().json.message?.id || '', $('Build Draft Envelope').first().json.mailbox, $('Build Draft Envelope').first().json.document_link || '', $('Build Draft Envelope').first().json.pdf_link || ''] }}" }
+        "options": {
+          "queryReplacement": "={{ [$('Build Draft Envelope').first().json.draft_key, $('Build Draft Envelope').first().json.kind, $('Build Draft Envelope').first().json.reference, $('Build Draft Envelope').first().json.revision, $('Create Gmail Draft').first().json.id || '', $('Create Gmail Draft').first().json.message?.id || '', $('Build Draft Envelope').first().json.mailbox, $('Build Draft Envelope').first().json.document_link || '', $('Build Draft Envelope').first().json.pdf_link || ''] }}"
+        }
       },
       "id": "record-gmail-draft",
       "name": "Record Gmail Draft",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
-      "position": [3160, -160],
-      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+      "position": [
+        3160,
+        -160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
     },
     {
       "parameters": {
@@ -250,7 +457,10 @@
       "name": "Build Created Draft Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [3400, -160]
+      "position": [
+        3400,
+        -160
+      ]
     },
     {
       "parameters": {
@@ -261,7 +471,10 @@
       "name": "Build Existing Draft Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1960, -320]
+      "position": [
+        1960,
+        -320
+      ]
     },
     {
       "parameters": {
@@ -272,7 +485,10 @@
       "name": "Build Offer Failure Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1480, -80]
+      "position": [
+        1480,
+        -80
+      ]
     },
     {
       "parameters": {
@@ -283,7 +499,10 @@
       "name": "Build Recipient Failure Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2680, 80]
+      "position": [
+        2680,
+        80
+      ]
     },
     {
       "parameters": {
@@ -294,53 +513,330 @@
       "name": "Finalize Sales Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [3640, 0]
+      "position": [
+        3640,
+        0
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
         "query": "INSERT INTO governance.audit_events (correlation_id, source, provider, external_user_id, guild_id, external_role_ids, role_key, resource_key, action, decision, visible_fields, reason, policy_version, workflow_version, metadata) VALUES (gen_random_uuid(), 'n8n-sales-process-v1', 'discord', $1, $2, $3::TEXT[], $4, $5, $6, $7::governance.access_decision, $8::TEXT[], $9, $10, 'nordbrew-sales-process-v1', $11::JSONB); SELECT * FROM (VALUES (true)) AS result(logged);",
-        "options": { "queryReplacement": "={{ [$('Validate Sales Request').first().json.principal.external_user_id, $('Validate Sales Request').first().json.principal.guild_id, $('Validate Sales Request').first().json.principal.role_ids, $('Build Sales Action').first().json.role_key, $('Build Sales Action').first().json.policy.resource || 'workflow_drafts', $('Build Sales Action').first().json.policy.action || $('Validate Sales Request').first().json.request.intent, $('Finalize Sales Result').first().json.status === 'denied' ? 'deny' : 'allow', $('Finalize Sales Result').first().json.status === 'denied' ? [] : ['reference','kind','revision','status','draft_id','mailbox'], $('Finalize Sales Result').first().json.message || 'Sales-Aktion verarbeitet.', '2026-12-04', JSON.stringify({ reference: $('Finalize Sales Result').first().json.reference, kind: $('Finalize Sales Result').first().json.kind, revision: $('Finalize Sales Result').first().json.revision, status: $('Finalize Sales Result').first().json.status, draft_id: $('Finalize Sales Result').first().json.draft_id || null })] }}" }
+        "options": {
+          "queryReplacement": "={{ [$('Validate Sales Request').first().json.principal.external_user_id, $('Validate Sales Request').first().json.principal.guild_id, $('Validate Sales Request').first().json.principal.role_ids, $('Build Sales Action').first().json.role_key, $('Build Sales Action').first().json.policy.resource || 'workflow_drafts', $('Build Sales Action').first().json.policy.action || $('Validate Sales Request').first().json.request.intent, $('Finalize Sales Result').first().json.status === 'denied' ? 'deny' : 'allow', $('Finalize Sales Result').first().json.status === 'denied' ? [] : ['reference','kind','revision','status','draft_id','mailbox'], $('Finalize Sales Result').first().json.message || 'Sales-Aktion verarbeitet.', '2026-12-04', JSON.stringify({ reference: $('Finalize Sales Result').first().json.reference, kind: $('Finalize Sales Result').first().json.kind, revision: $('Finalize Sales Result').first().json.revision, status: $('Finalize Sales Result').first().json.status, draft_id: $('Finalize Sales Result').first().json.draft_id || null })] }}"
+        }
       },
       "id": "audit-sales-action",
       "name": "Audit Sales Action",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
-      "position": [320, 0],
-      "credentials": { "postgres": { "id": "nordbrew-postgres", "name": "NordBrew PostgreSQL" } }
+      "position": [
+        320,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "nordbrew-postgres",
+          "name": "NordBrew PostgreSQL"
+        }
+      }
     },
     {
-      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($('Finalize Sales Result').first().json) }}" },
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Finalize Sales Result').first().json) }}"
+      },
       "id": "respond-sales-action",
       "name": "Return Sales Action",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [600, 0]
+      "position": [
+        600,
+        0
+      ]
     }
   ],
   "connections": {
-    "Sales Process Webhook": { "main": [[{ "node": "Validate Sales Request", "type": "main", "index": 0 }]] },
-    "Validate Sales Request": { "main": [[{ "node": "Load Sales Policy", "type": "main", "index": 0 }]] },
-    "Load Sales Policy": { "main": [[{ "node": "Build Sales Action", "type": "main", "index": 0 }]] },
-    "Build Sales Action": { "main": [[{ "node": "Prepare Draft Request", "type": "main", "index": 0 }]] },
-    "Prepare Draft Request": { "main": [[{ "node": "Draft Needed?", "type": "main", "index": 0 }]] },
-    "Draft Needed?": { "main": [[{ "node": "Load Approved Offers", "type": "main", "index": 0 }], [{ "node": "Finalize Sales Result", "type": "main", "index": 0 }]] },
-    "Load Approved Offers": { "main": [[{ "node": "Resolve Approved Offer", "type": "main", "index": 0 }]] },
-    "Resolve Approved Offer": { "main": [[{ "node": "Offer Ready?", "type": "main", "index": 0 }]] },
-    "Offer Ready?": { "main": [[{ "node": "Check Existing Draft", "type": "main", "index": 0 }], [{ "node": "Build Offer Failure Result", "type": "main", "index": 0 }]] },
-    "Check Existing Draft": { "main": [[{ "node": "Draft Exists?", "type": "main", "index": 0 }]] },
-    "Draft Exists?": { "main": [[{ "node": "Build Existing Draft Result", "type": "main", "index": 0 }], [{ "node": "Load Offer Contacts", "type": "main", "index": 0 }]] },
-    "Load Offer Contacts": { "main": [[{ "node": "Build Draft Envelope", "type": "main", "index": 0 }]] },
-    "Build Draft Envelope": { "main": [[{ "node": "Recipient Ready?", "type": "main", "index": 0 }]] },
-    "Recipient Ready?": { "main": [[{ "node": "Download Approved PDF", "type": "main", "index": 0 }], [{ "node": "Build Recipient Failure Result", "type": "main", "index": 0 }]] },
-    "Download Approved PDF": { "main": [[{ "node": "Create Gmail Draft", "type": "main", "index": 0 }]] },
-    "Create Gmail Draft": { "main": [[{ "node": "Record Gmail Draft", "type": "main", "index": 0 }]] },
-    "Record Gmail Draft": { "main": [[{ "node": "Build Created Draft Result", "type": "main", "index": 0 }]] },
-    "Build Created Draft Result": { "main": [[{ "node": "Finalize Sales Result", "type": "main", "index": 0 }]] },
-    "Build Existing Draft Result": { "main": [[{ "node": "Finalize Sales Result", "type": "main", "index": 0 }]] },
-    "Build Offer Failure Result": { "main": [[{ "node": "Finalize Sales Result", "type": "main", "index": 0 }]] },
-    "Build Recipient Failure Result": { "main": [[{ "node": "Finalize Sales Result", "type": "main", "index": 0 }]] },
-    "Finalize Sales Result": { "main": [[{ "node": "Audit Sales Action", "type": "main", "index": 0 }]] },
-    "Audit Sales Action": { "main": [[{ "node": "Return Sales Action", "type": "main", "index": 0 }]] }
+    "Sales Process Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Sales Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Sales Request": {
+      "main": [
+        [
+          {
+            "node": "Load Sales Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Sales Policy": {
+      "main": [
+        [
+          {
+            "node": "Build Sales Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Sales Action": {
+      "main": [
+        [
+          {
+            "node": "Prepare Draft Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Draft Request": {
+      "main": [
+        [
+          {
+            "node": "Draft Needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Needed?": {
+      "main": [
+        [
+          {
+            "node": "Load Approved Offers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Sales Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Approved Offers": {
+      "main": [
+        [
+          {
+            "node": "Resolve Approved Offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Approved Offer": {
+      "main": [
+        [
+          {
+            "node": "Offer Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer Ready?": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Offer Failure Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Draft": {
+      "main": [
+        [
+          {
+            "node": "Draft Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Exists?": {
+      "main": [
+        [
+          {
+            "node": "Build Existing Draft Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Offer Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Offer Contacts": {
+      "main": [
+        [
+          {
+            "node": "Build Draft Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Draft Envelope": {
+      "main": [
+        [
+          {
+            "node": "Recipient Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recipient Ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Approved PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Recipient Failure Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Approved PDF": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Record Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Build Created Draft Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Created Draft Result": {
+      "main": [
+        [
+          {
+            "node": "Finalize Sales Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Existing Draft Result": {
+      "main": [
+        [
+          {
+            "node": "Finalize Sales Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Offer Failure Result": {
+      "main": [
+        [
+          {
+            "node": "Finalize Sales Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Recipient Failure Result": {
+      "main": [
+        [
+          {
+            "node": "Finalize Sales Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Sales Result": {
+      "main": [
+        [
+          {
+            "node": "Audit Sales Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Sales Action": {
+      "main": [
+        [
+          {
+            "node": "Return Sales Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   }
 }
