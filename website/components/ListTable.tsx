@@ -7,7 +7,7 @@ import { Pagination } from "./Pagination";
 import { RecordDialog } from "./RecordDialog";
 import { ApprovalInlineActions } from "./ApprovalInlineActions";
 import type { Entity } from "@/lib/entities";
-import type { OwnerOption } from "@/lib/crm";
+import type { OwnerOption, ResponseFilter, ResponseOption, StatusFilter, StatusOption } from "@/lib/crm";
 import { count, day, money, percent, text } from "@/lib/format";
 import { translate, type Locale } from "@/lib/i18n";
 import type { GenericWritePermissions } from "@/lib/access";
@@ -54,6 +54,10 @@ type Props = {
   owners: OwnerOption[];
   /** Active owner filter (CRM owner_key), or "" for all. */
   owner: string;
+  responseFilter: ResponseFilter;
+  responseOptions: ResponseOption[];
+  statusFilter: StatusFilter;
+  statusOptions: StatusOption[];
   locale: Locale;
   permissions: GenericWritePermissions;
   rowActions?: "approvals";
@@ -99,6 +103,10 @@ export function ListTable({
   pages,
   owners,
   owner,
+  responseFilter,
+  responseOptions,
+  statusFilter,
+  statusOptions,
   locale,
   permissions,
   rowActions,
@@ -113,21 +121,35 @@ export function ListTable({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "fehler"; text: string } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [responseFilterOpen, setResponseFilterOpen] = useState(false);
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const allBox = useRef<HTMLInputElement>(null);
   const filterBox = useRef<HTMLDivElement>(null);
+  const responseFilterBox = useRef<HTMLDivElement>(null);
+  const statusFilterBox = useRef<HTMLDivElement>(null);
 
   // The owner filter is only useful when there is more than one owner to
   // choose from; a single-owner scope hides it.
   const canFilterOwner = owners.length > 1;
   const activeOwner = owners.find((entry) => entry.owner_key === owner) ?? null;
+  const canFilterResponse = responseOptions.length > 1;
+  const activeResponse = responseOptions.find((entry) => entry.value === responseFilter) ?? responseOptions[0] ?? null;
+  const canFilterStatus = statusOptions.length > 1;
+  const activeStatus = statusOptions.find((entry) => entry.value === statusFilter) ?? statusOptions[0] ?? null;
 
   useEffect(() => {
-    if (!filterOpen) return;
+    if (!filterOpen && !responseFilterOpen && !statusFilterOpen) return;
     function onPointerDown(event: MouseEvent) {
       if (filterBox.current && !filterBox.current.contains(event.target as Node)) setFilterOpen(false);
+      if (responseFilterBox.current && !responseFilterBox.current.contains(event.target as Node)) setResponseFilterOpen(false);
+      if (statusFilterBox.current && !statusFilterBox.current.contains(event.target as Node)) setStatusFilterOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setFilterOpen(false);
+      if (event.key === "Escape") {
+        setFilterOpen(false);
+        setResponseFilterOpen(false);
+        setStatusFilterOpen(false);
+      }
     }
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -135,7 +157,7 @@ export function ListTable({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [filterOpen]);
+  }, [filterOpen, responseFilterOpen, statusFilterOpen]);
 
   const ids = useMemo(() => rows.map((row) => String(row[entity.key])), [rows, entity.key]);
   const allSelected = ids.length > 0 && selected.size === ids.length;
@@ -156,13 +178,15 @@ export function ListTable({
   }, [ids]);
 
   /** Writes search, order, owner and page into the URL, so a view can be shared. */
-  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number; owner?: string }) {
+  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number; owner?: string; response?: ResponseFilter; status?: StatusFilter }) {
     const params = new URLSearchParams();
     const q = next.q ?? search;
     const key = next.sort ?? sort;
     const direction = next.dir ?? dir;
     const rows = next.size ?? size;
     const ownerFilter = next.owner ?? owner;
+    const response = next.response ?? responseFilter;
+    const status = next.status ?? statusFilter;
     // Searching, reordering, filtering or resizing makes the old page number
     // meaningless, so anything but an explicit page jump goes back to one.
     const target = next.page ?? 1;
@@ -171,6 +195,8 @@ export function ListTable({
     params.set("dir", direction);
     params.set("size", String(rows));
     if (ownerFilter.trim() !== "") params.set("owner", ownerFilter.trim());
+    if (response.trim() !== "") params.set("response", response);
+    if (status.trim() !== "") params.set("status", status);
     if (target > 1) params.set("page", String(target));
     const targetUrl = params.toString() ? `${pathname}?${params}` : pathname;
     router.replace(targetUrl, { scroll: false });
@@ -250,6 +276,82 @@ export function ListTable({
           {selected.size > 0 ? ` · ${selected.size} ${translate(locale, "list.selected")}` : ""}
         </p>
         <div className="werkzeuge__knoepfe">
+          {canFilterStatus ? (
+            <div className="filter" ref={statusFilterBox}>
+              <button
+                type="button"
+                className={`filter__knopf${statusFilter ? " filter__knopf--aktiv" : ""}`}
+                onClick={() => setStatusFilterOpen((value) => !value)}
+                aria-expanded={statusFilterOpen}
+                aria-haspopup="menu"
+                title={translate(locale, "list.filterStatus")}
+              >
+                <span className="filter__zeichen" aria-hidden="true" />
+                <span className="filter__text">{activeStatus?.label}</span>
+              </button>
+              {statusFilterOpen ? (
+                <div className="filter__menue" role="menu">
+                  <p className="filter__ueberschrift">{translate(locale, "list.filterStatus")}</p>
+                  <ul className="filter__liste">
+                    {statusOptions.map((entry) => (
+                      <li key={entry.value || "all"}>
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={statusFilter === entry.value}
+                          className={`filter__eintrag${statusFilter === entry.value ? " filter__eintrag--aktiv" : ""}`}
+                          onClick={() => {
+                            go({ status: entry.value });
+                            setStatusFilterOpen(false);
+                          }}
+                        >
+                          {entry.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {canFilterResponse ? (
+            <div className="filter" ref={responseFilterBox}>
+              <button
+                type="button"
+                className={`filter__knopf${responseFilter ? " filter__knopf--aktiv" : ""}`}
+                onClick={() => setResponseFilterOpen((value) => !value)}
+                aria-expanded={responseFilterOpen}
+                aria-haspopup="menu"
+                title={translate(locale, "list.filterResponse")}
+              >
+                <span className="filter__zeichen" aria-hidden="true" />
+                <span className="filter__text">{activeResponse?.label}</span>
+              </button>
+              {responseFilterOpen ? (
+                <div className="filter__menue" role="menu">
+                  <p className="filter__ueberschrift">{translate(locale, "list.filterResponse")}</p>
+                  <ul className="filter__liste">
+                    {responseOptions.map((entry) => (
+                      <li key={entry.value || "all"}>
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={responseFilter === entry.value}
+                          className={`filter__eintrag${responseFilter === entry.value ? " filter__eintrag--aktiv" : ""}`}
+                          onClick={() => {
+                            go({ response: entry.value });
+                            setResponseFilterOpen(false);
+                          }}
+                        >
+                          {entry.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {canFilterOwner ? (
             <div className="filter" ref={filterBox}>
               <button

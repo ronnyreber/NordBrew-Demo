@@ -1,6 +1,6 @@
 import { ListTable, type Column, type Row } from "./ListTable";
 import { entities, type EntityKey } from "@/lib/entities";
-import { sortableKeys, type Direction, type OwnerOption } from "@/lib/crm";
+import { sortableKeys, type Direction, type OwnerOption, type ResponseFilter, type ResponseOption, type StatusFilter, type StatusOption } from "@/lib/crm";
 import type { Locale } from "@/lib/i18n";
 import { translate } from "@/lib/i18n";
 import { currentAccount } from "@/lib/session";
@@ -29,6 +29,11 @@ type Props = {
   owners?: OwnerOption[];
   /** The currently active owner filter (CRM owner_key), or "" for all. */
   owner?: string;
+  /** Optional domain filter for open responses/follow-up work. */
+  responseFilter?: ResponseFilter;
+  responseOptions?: ResponseOption[];
+  statusFilter?: StatusFilter;
+  statusOptions?: StatusOption[];
   locale: Locale;
 };
 
@@ -55,6 +60,10 @@ export async function ListShell({
   rowActions,
   owners = [],
   owner = "",
+  responseFilter = "",
+  responseOptions = [],
+  statusFilter = "",
+  statusOptions = [],
   locale,
 }: Props) {
   const account = await currentAccount().catch(() => null);
@@ -90,6 +99,10 @@ export async function ListShell({
             pages={pages}
             owners={owners}
             owner={owner}
+            responseFilter={responseFilter}
+            responseOptions={responseOptions}
+            statusFilter={statusFilter}
+            statusOptions={statusOptions}
             locale={locale}
             permissions={permissions}
             rowActions={rowActions}

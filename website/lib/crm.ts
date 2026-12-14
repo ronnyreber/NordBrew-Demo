@@ -15,6 +15,10 @@ import type { Account } from "./session";
 
 
 export type Direction = "asc" | "desc";
+export type ResponseFilter = "" | "open" | "contract_draft";
+export type ResponseOption = { value: ResponseFilter; label: string };
+export type StatusFilter = "" | "offen" | "gewonnen" | "verloren";
+export type StatusOption = { value: StatusFilter; label: string };
 
 export type ListQuery = {
   /** Server-side session context; never populated from query-string input. */
@@ -28,6 +32,10 @@ export type ListQuery = {
   size?: number;
   /** Filter to a single owner (CRM owner_key). Still bounded by the read scope. */
   owner?: string;
+  /** Pipeline follow-up filter, evaluated server-side. */
+  response?: ResponseFilter;
+  /** Pipeline status filter, evaluated server-side. */
+  status?: StatusFilter;
 };
 
 /** One selectable owner for the list filter, with its demo display name. */
@@ -62,6 +70,8 @@ type ListSpec = {
    * It is combined with the search term, not replaced by it.
    */
   where?: string;
+  responseFilters?: Partial<Record<Exclude<ResponseFilter, "">, string>>;
+  statusFilters?: Partial<Record<Exclude<StatusFilter, "">, string>>;
 };
 
 export type AccountRow = {
@@ -89,6 +99,7 @@ export type OpportunityRow = {
   contract_id: string | null;
   contract_status: string | null;
   contract_draft_age_hours: number | null;
+  response_state: string | null;
 };
 
 export type ContractRow = {
@@ -157,6 +168,39 @@ const LATEST_OFFERS =
   " ORDER BY src.offer_id, src.revision DESC) o" +
   " LEFT JOIN crm.accounts a ON a.account_id = o.account_id";
 
+const PIPELINE_RESPONSE_OPEN = `(
+  EXISTS (
+    SELECT 1 FROM governance.due_items d
+    WHERE d.resolved_at IS NULL
+      AND d.kind IN ('offer_no_reply', 'contract_no_reply')
+      AND (
+        (d.entity = 'pipeline' AND d.entity_id = o.opportunity_id)
+        OR (
+          d.entity = 'offers'
+          AND d.entity_id = (
+            SELECT latest.offer_id
+            FROM crm.offers latest
+            WHERE latest.opportunity_id = o.opportunity_id
+            ORDER BY latest.revision DESC
+            LIMIT 1
+          )
+        )
+        OR (d.entity = 'contracts' AND d.entity_id = contract.contract_id)
+      )
+  )
+  OR EXISTS (
+    SELECT 1 FROM intake.lead_requests l
+    WHERE l.opportunity_id = o.opportunity_id
+      AND l.status IN ('received', 'failed')
+  )
+)`;
+
+const PIPELINE_CONTRACT_DRAFT = `(
+  contract.contract_id IS NOT NULL
+  AND lower(COALESCE(contract.contract_status, '')) IN
+      ('entwurf', 'versand vorbereitet', 'draft', 'draft erstellt')
+)`;
+
 const specs: Record<EntityKey, ListSpec> = {
   accounts: {
     select: "a.account_id, a.parent_account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
@@ -177,24 +221,38 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   pipeline: {
     select:
-      "o.opportunity_id, o.account_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner, contract.contract_id, contract.contract_status, contract.contract_draft_age_hours",
+      `o.opportunity_id, o.account_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner, contract.contract_id, contract.contract_status, contract.contract_draft_age_hours,
+       CASE WHEN ${PIPELINE_RESPONSE_OPEN} THEN 'Antwort offen'
+            WHEN ${PIPELINE_CONTRACT_DRAFT} THEN 'Vertragsentwurf offen'
+            ELSE NULL END AS response_state`,
     from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id LEFT JOIN LATERAL (SELECT c.contract_id, c.status AS contract_status, EXTRACT(EPOCH FROM (now() - COALESCE(c.drafted_at, c.created_at))) / 3600 AS contract_draft_age_hours FROM crm.contracts c JOIN crm.offers co ON co.offer_id = c.offer_id AND co.revision = c.offer_revision WHERE co.opportunity_id = o.opportunity_id ORDER BY c.created_at DESC LIMIT 1) contract ON TRUE",
     sort: {
       opportunity_id: "o.opportunity_id",
       title: "o.title",
       company: "a.company",
       phase: "o.phase",
+      status: "o.status",
       expected_value: "o.expected_value",
       probability_percent: "o.probability_percent",
       expected_close: "o.expected_close",
       owner: "o.owner",
       contract_status: "contract.contract_status",
       contract_draft_age_hours: "contract.contract_draft_age_hours",
+      response_state: "response_state",
     },
     defaultSort: "expected_close",
     defaultDir: "asc",
     search: ["o.opportunity_id", "o.title", "a.company", "o.phase", "o.owner", "contract.contract_id", "contract.contract_status"],
     tiebreak: "o.opportunity_id",
+    responseFilters: {
+      open: PIPELINE_RESPONSE_OPEN,
+      contract_draft: PIPELINE_CONTRACT_DRAFT,
+    },
+    statusFilters: {
+      offen: "o.status = 'offen'",
+      gewonnen: "o.status = 'gewonnen'",
+      verloren: "o.status = 'verloren'",
+    },
   },
   contracts: {
     select:
@@ -332,6 +390,10 @@ async function list<T extends Record<string, unknown>>(
     parameters.push(request.owner);
     conditions.push(`${spec.sort.owner} = $${parameters.length}`);
   }
+  const responseWhere = request.response && spec.responseFilters?.[request.response];
+  if (responseWhere) conditions.push(responseWhere);
+  const statusWhere = request.status && spec.statusFilters?.[request.status];
+  if (statusWhere) conditions.push(statusWhere);
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // An unknown key silently falls back, so a hand-written URL cannot reach a
