@@ -3,6 +3,7 @@ import {
   GatewayIntentBits,
   SlashCommandBuilder,
 } from "discord.js";
+import { createServer } from "node:http";
 
 const token = process.env.DISCORD_BOT_TOKEN;
 const guildId = process.env.DISCORD_GUILD_ID;
@@ -17,6 +18,8 @@ const publicChatEnabled = process.env.DISCORD_PUBLIC_CHAT_ENABLED === "true";
 const publicChatChannelIds = parseList(process.env.DISCORD_PUBLIC_CHAT_CHANNEL_IDS);
 const publicChatRoleIds = parseList(process.env.DISCORD_PUBLIC_CHAT_ROLE_IDS);
 const publicSensitiveQuestionPattern = /\b(?:opportun|pipeline|kunden?|kundendaten|angebot|vertrag|ticket|pdf|drive|owner|account|rabatt|freigabe|revision)\w*/i;
+const healthPort = Number(process.env.DISCORD_HEALTH_PORT || "8091");
+let discordReady = false;
 
 if (!token || !guildId || !adapterSecret) {
   console.error("DISCORD_BOT_TOKEN, DISCORD_GUILD_ID und N8N_ADAPTER_SHARED_SECRET sind erforderlich.");
@@ -90,6 +93,13 @@ const rejectCommand = new SlashCommandBuilder()
 const commandsCommand = new SlashCommandBuilder()
   .setName("commands")
   .setDescription("Zeigt die verfügbaren NordBrew-Befehle");
+
+createServer((_request, response) => {
+  const ready = discordReady && client.isReady();
+  response.statusCode = ready ? 200 : 503;
+  response.setHeader("content-type", "application/json");
+  response.end(JSON.stringify({ ok: ready, discord_ready: ready }));
+}).listen(healthPort, "0.0.0.0");
 
 function roleIdsFromInteraction(interaction) {
   const roles = interaction.member?.roles;
@@ -265,6 +275,7 @@ async function callWorkflow(url, payload) {
 }
 
 client.once("ready", async () => {
+  discordReady = true;
   const guild = await client.guilds.fetch(guildId);
   await guild.commands.create(command.toJSON());
   await guild.commands.create(askCommand.toJSON());
