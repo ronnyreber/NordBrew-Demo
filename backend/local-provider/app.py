@@ -1930,15 +1930,6 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                          position["net_total"], position["product_name"], position["tax_rate_percent"], position["product_type"]),
                     )
 
-                if offer.get("opportunity_id"):
-                    cursor.execute(
-                        """
-                        UPDATE crm.opportunities
-                        SET phase = 'gewonnen', status = 'gewonnen', updated_at = now()
-                        WHERE opportunity_id = %s
-                        """,
-                        (offer["opportunity_id"],),
-                    )
             connection.commit()
         result = {
             "status": "created", "idempotent": False, "contract_id": contract_id,
@@ -2074,6 +2065,11 @@ def handle_contract_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         """,
                         (f"Vertrag unterzeichnet durch {fixture_user}", contract_id),
                     )
+                    cursor.execute("""UPDATE crm.opportunities p
+                                      SET phase='gewonnen', status='gewonnen', updated_at=now()
+                                      FROM crm.offers o WHERE o.opportunity_id=p.opportunity_id
+                                        AND o.offer_id=%s AND o.revision=%s""",
+                                   (contract.get("offer_id"), contract.get("offer_revision")))
                     cursor.execute("""UPDATE governance.due_items SET resolved_at=now(), resolved_reason=%s
                                       WHERE entity='offers' AND entity_id=%s AND kind='offer_no_reply'
                                         AND resolved_at IS NULL""",
