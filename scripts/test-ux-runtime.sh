@@ -10,7 +10,7 @@ PROVIDER_URL="${NORDBREW_TEST_PROVIDER_URL:-http://localhost:8090}"
 COOKIE_JAR="$(mktemp)"
 trap 'rm -f "$COOKIE_JAR"' EXIT
 
-for dependency in "$N8N_URL/healthz" "$PROVIDER_URL/health"; do
+for dependency in "$N8N_URL/healthz" "$PROVIDER_URL/health" "$BASE_URL/chat"; do
   ready=""
   for attempt in $(seq 1 30); do
     if ready="$(curl --silent --show-error --fail --max-time 5 "$dependency")"; then
@@ -26,9 +26,21 @@ for dependency in "$N8N_URL/healthz" "$PROVIDER_URL/health"; do
 done
 
 json='{"fixture_key":"sales-01"}'
-curl --silent --show-error --fail --max-time 10 \
-  -c "$COOKIE_JAR" -H 'content-type: application/json' \
-  -d "$json" "$BASE_URL/api/session" >/dev/null
+session_ready=""
+for attempt in $(seq 1 15); do
+  if session_ready="$(curl --silent --show-error --fail --max-time 10 \
+    -c "$COOKIE_JAR" -H 'content-type: application/json' \
+    -d "$json" "$BASE_URL/api/session")"; then
+    break
+  fi
+  session_ready=""
+  sleep 1
+done
+
+if [[ -z "$session_ready" ]]; then
+  echo "Local website session endpoint did not become ready after 15 attempts." >&2
+  exit 1
+fi
 
 response=""
 for attempt in $(seq 1 15); do
