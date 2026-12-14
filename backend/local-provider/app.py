@@ -13,7 +13,6 @@ import json
 from html import escape, unescape
 import os
 import re
-import shutil
 import smtplib
 import subprocess
 import sys
@@ -1699,14 +1698,14 @@ def contract_fields(cursor, offer, customer, positions, contract_id, contract_ty
         kind = item["product_type"]
         net = item["net_total"]
         basis = item["base_net"] if item["base_net"] is not None else net
-        if kind == "Kauf":
+        if kind in {"Kauf", "Verbrauchsmaterial"}:
             base += basis
             rate = item["tax_rate_percent"]
             if rate not in amounts:
                 raise ValueError("Für die Vertragsvorlage fehlt ein unterstützter Steuersatz.")
             amounts[rate] += net
         months = item["rental_months"] if kind != "Kauf" else None
-        unit = item[{"Kauf": "purchase_price", "Miete": "rental_price", "Service": "service_price"}[kind]]
+        unit = item[{"Verbrauchsmaterial": "purchase_price", "Kauf": "purchase_price", "Miete": "rental_price", "Service": "service_price"}[kind]]
         items.append(dict(pos_nr=number, pos_produkt=item["product_name"], pos_menge=item["quantity"],
                           pos_einheit=item["unit"], pos_art=kind, pos_laufzeit=f"{months} Monate" if months else "–",
                           pos_einzelpreis_netto=money(unit if unit is not None else basis / item["quantity"]),
@@ -1833,7 +1832,8 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                 terms, packages = set(), []
                 for item in positions:
                     kind = item["product_type"] or "Kauf"
-                    if kind not in costs or item["net_total"] is None:
+                    cost_key = "Kauf" if kind == "Verbrauchsmaterial" else kind
+                    if cost_key not in costs or item["net_total"] is None:
                         return 409, {"status": "blocked", "reason": "Positionsart oder Nettopreis fehlt."}
                     item["product_type"] = kind
                     months = item["rental_months"] if kind != "Kauf" else None
@@ -1844,7 +1844,7 @@ def handle_contract(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     # Imported monthly rows store one month in purchase_price.
                     monthly_rate = item["service_price"] if kind == "Service" else item["rental_price"]
                     divisor = months if months and monthly_rate is not None else 1
-                    costs[kind] += (item["net_total"] / divisor).quantize(Decimal("0.01"))
+                    costs[cost_key] += (item["net_total"] / divisor).quantize(Decimal("0.01"))
                 term = next(iter(terms)) if len(terms) == 1 else None
                 package = ", ".join(dict.fromkeys(packages)) or None
                 contract_type = " + ".join(dict.fromkeys(p["product_type"] for p in positions))
@@ -2590,7 +2590,7 @@ def handle_offer_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         base_total = position.get("base_net")
                         if base_total is None:
                             # Legacy revisions stored only their discounted result.
-                            rate = {"Kauf": "purchase_price", "Miete": "rental_price",
+                            rate = {"Kauf": "purchase_price", "Verbrauchsmaterial": "purchase_price", "Miete": "rental_price",
                                     "Service": "service_price"}.get(position.get("product_type"))
                             price = position.get(rate)
                             if price is None:
