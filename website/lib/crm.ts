@@ -168,7 +168,7 @@ const LATEST_OFFERS =
   " ORDER BY src.offer_id, src.revision DESC) o" +
   " LEFT JOIN crm.accounts a ON a.account_id = o.account_id";
 
-const PIPELINE_RESPONSE_OPEN = `(
+const PIPELINE_RESPONSE_OPEN = `(lower(COALESCE(o.status,'')) NOT IN ('gewonnen','verloren') AND (
   EXISTS (
     SELECT 1 FROM governance.due_items d
     WHERE d.resolved_at IS NULL
@@ -193,7 +193,7 @@ const PIPELINE_RESPONSE_OPEN = `(
     WHERE l.opportunity_id = o.opportunity_id
       AND l.status IN ('received', 'failed')
   )
-)`;
+))`;
 
 const PIPELINE_CONTRACT_DRAFT = `(
   contract.contract_id IS NOT NULL
@@ -225,7 +225,7 @@ const specs: Record<EntityKey, ListSpec> = {
        CASE WHEN ${PIPELINE_RESPONSE_OPEN} THEN 'Antwort offen'
             WHEN ${PIPELINE_CONTRACT_DRAFT} THEN 'Vertragsentwurf offen'
             ELSE NULL END AS response_state`,
-    from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id LEFT JOIN LATERAL (SELECT c.contract_id, c.status AS contract_status, EXTRACT(EPOCH FROM (now() - COALESCE(c.drafted_at, c.created_at))) / 3600 AS contract_draft_age_hours FROM crm.contracts c JOIN crm.offers co ON co.offer_id = c.offer_id AND co.revision = c.offer_revision WHERE co.opportunity_id = o.opportunity_id ORDER BY c.created_at DESC LIMIT 1) contract ON TRUE",
+    from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id LEFT JOIN LATERAL (SELECT c.contract_id, c.status AS contract_status, CASE WHEN c.signed_at IS NULL THEN EXTRACT(EPOCH FROM (now() - COALESCE(c.drafted_at, c.created_at))) / 3600 END AS contract_draft_age_hours FROM crm.contracts c JOIN crm.offers co ON co.offer_id = c.offer_id AND co.revision = c.offer_revision WHERE co.opportunity_id = o.opportunity_id ORDER BY c.created_at DESC LIMIT 1) contract ON TRUE",
     sort: {
       opportunity_id: "o.opportunity_id",
       title: "o.title",

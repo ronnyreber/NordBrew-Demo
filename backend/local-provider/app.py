@@ -1939,6 +1939,10 @@ def handle_contract_action(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                         """,
                         (f"Vertrag unterzeichnet durch {fixture_user}", contract_id),
                     )
+                    cursor.execute("""UPDATE governance.due_items SET resolved_at=now(), resolved_reason=%s
+                                      WHERE entity='offers' AND entity_id=%s AND kind='offer_no_reply'
+                                        AND resolved_at IS NULL""",
+                                   (f"Vertrag {contract_id} unterzeichnet", contract.get("offer_id")))
                     result = {"status": "signed", "contract_id": contract_id,
                               "revision": revision, "signed_by": fixture_user, "updated_at": now()}
                     connection.commit()
