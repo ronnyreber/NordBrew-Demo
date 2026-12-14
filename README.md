@@ -60,15 +60,15 @@ the internet.
 
 ## Run the local demo
 
-The self-contained local profile is currently maintained through the
-notifications contract branch and the integration branch `dev`. The remaining
-work is tracked as eight executable sessions in
+The self-contained local profile is maintained on the integration branch
+`integration/stable-local-demo`. The remaining work is tracked as eight
+executable sessions in
 [`docs/roadmap-sessions.md`](docs/roadmap-sessions.md).
 
 Prerequisites: Docker with Compose v2, Git, and `openssl`.
 
 ```bash
-git clone --branch feature/notifications-contract https://github.com/ronnyreber/NordBrew-Demo.git
+git clone --branch integration/stable-local-demo https://github.com/ronnyreber/NordBrew-Demo.git
 cd NordBrew-Demo
 ./scripts/start-local-demo.sh
 ```
