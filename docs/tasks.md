@@ -50,7 +50,7 @@ rückverfolgbar bleiben. Doppelte Umsetzung wird in den Sessions erledigt.
 | `[ ]` | T-04 | echte Authentifizierung/technische RBAC für Produktion; Demo-Accountauswahl bleibt lokaler Testmechanismus |
 | `[~]` | T-06 | Policy für bekannte E-Mail-Adresse bei neuer Firma festlegen; aktueller Vermerk in der Opportunity bleibt bis zur Entscheidung |
 | `[~]` | T-07 | pgAdmin-Zugang für Basti bestätigen; DBeaver-Nachweis existiert bereits |
-| `[~]` | T-08 | n8n-Triage aktivieren und `intake.email_triage` aufräumen; Connector ist nicht Teil des lokalen Day-One-Pfads |
+| `[~]` | T-08 | Aufbewahrung und Bereinigung von `intake.email_triage` prüfen. Die lokale Umsetzung der Triage ist T-24. |
 | `[~]` | T-11 | Quellenrechte im lokalen/n8n-Vertrag statisch nachgewiesen; vollständiger Live-Rollentest für externe Connector-Identitäten bleibt ausgenommen |
 | `[ ]` | T-13 | optionale Google-/Gmail-Abnahme: Drive-Ordner/Vorlagen, Lagerbestand und Mailbox-Routing mit echten Connector-Credentials |
 | `[~]` | T-14 | lokaler Vertragsweg mit PDF-/Draft-Anhang erledigt; externe Drive-Abnahme bleibt bewusst ausgenommen |
@@ -62,6 +62,19 @@ rückverfolgbar bleiben. Doppelte Umsetzung wird in den Sessions erledigt.
 | `[~]` | T-21 | lokale Website-Lead-Qualifizierung mit Audit-Nachweis erledigt; echter externer Website-Abruf bleibt außerhalb des self-contained Pfads |
 | `[~]` | T-22 | lokaler Opportunity-/Positions-/Nettowert-/Audit-Nachweis erledigt; echte Multi-Standort-Formularerweiterung bleibt offen |
 | `[~]` | T-23 | lokaler Aufräum- und Admin-Eskalationspfad live nachgewiesen; Discord-Ping bewusst zurückgestellt |
+
+## Neue Aufgaben für die lokalen n8n-Workflows
+
+### [ ] T-24 – Eingehende E-Mails mit n8n und Mailpit triagieren
+
+**Ziel** ist ein reproduzierbarer Ersatz für die archivierte Gmail-Triage aus T-08. Die Demo nutzt ausschließlich lokale Testmails, PostgreSQL, den Local Provider und Mailpit.
+
+- n8n liest regelmäßig neue Nachrichten eines definierten Testpostfachs über die interne Mailpit-API. Eingehende Testmails von ausgehenden Angebots-, Vertrags- und Antwortentwürfen unterscheiden. Eigene Entwürfe dürfen keine Schleife auslösen.
+- Absender mit CRM-Kontakten und Accounts abgleichen. Text und Anhänge als nicht vertrauenswürdige Daten behandeln. Die lokale KI darf eine Kategorie vorschlagen. Der Workflow validiert sie gegen `intake.email_triage` und leitet unsichere Fälle zur manuellen Prüfung weiter.
+- Vertrieb erhält einen zugeordneten Antwortentwurf in Mailpit, Störungen ein verknüpftes Ticket. Werbung und Newsletter nur klassifizieren. Unbekannte Absender oder uneindeutige Treffer zur Prüfung vorlegen. Keine externe Zustellung.
+- Nachrichtenkennung, Ergebnis, Zuordnung und Bearbeitungsstatus speichern. Wiederholungen und Neustarts dürfen weder doppelte Tickets noch Entwürfe erzeugen. Fehler mit Korrelations-ID ohne Mailinhalt protokollieren. Rollenrechte für Entwürfe und Anhänge beachten.
+
+**Abnahme** mit synthetischen SMTP-Nachrichten für `vertrieb`, `stoerung`, `werbung`, `newsletter` und `unbekannt`. Zusätzlich einen manipulierten Nachrichtentext, einen KI-Ausfall und die erneute Verarbeitung derselben Nachricht testen. Mailpit, CRM, Audit und n8n-Ausführung müssen das gleiche Ergebnis zeigen. Ein fremdes Sales-Konto darf den Entwurf nicht öffnen. Import und Veröffentlichung beim Start mit leerem Volume nachweisen.
 
 ## Template-Rechte und Control-Pattern
 
