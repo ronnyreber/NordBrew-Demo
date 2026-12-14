@@ -1,5 +1,10 @@
 # Offer approval via Discord
 
+> **Dokumentstatus:** Historische/optionale Connector-Referenz. Die lokalen
+> Approve-, Reject- und Revise-Pfade sind im Local Provider und im lokalen
+> Workflowpfad umgesetzt; dieses Dokument beschreibt die externe Discord-/
+> Google-Anbindung und ist kein Nachweis für den Standardstart.
+
 This is a newly developed technical demonstration dated December 2026. NordBrew is a
 fictional demo company; the offer data and approval policy are synthetic. Coding-agent
 support is documented here transparently: the workflow and contract checks were generated

@@ -29,7 +29,7 @@ Felder wie `customer_id` bleiben unverändert.
 | `[x]` | 07B | DE/EN-Sprachschicht ohne Änderung technischer Schlüssel; lokal live geprüft | Ronny |
 | `[x]` | 07C | lokaler Template-Editor mit Rechte-, Versions- und Rendernachweis | Ronny + Basti |
 | `[ ]` | 07D | Department-Gruppenchat aus der Oberfläche herausgenommen; später nach stabilem Wissenschat | Ronny + Basti |
-| `[~]` | 08 | lokale Rollen-/Dokument-/Flow-Abnahme grün; Connector-, Security- und Dev-Merge-Gates offen | Basti + Ronny |
+| `[x]` | 08 | lokale Rollen-/Dokument-/Flow-Abnahme, Security-Gates und Release-Tag grün; Connectoren bleiben optional | Basti + Ronny |
 
 Bereits integriert und nicht erneut als offene Arbeit zu planen: Notifications,
 Indicator/Inbox, Demo-Rollencontext, `expected_value`, faire Owner-Zuweisung,
@@ -114,9 +114,21 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
 
 ## Definition of Done
 
+Für `demo-v1.0.0` gilt die lokale Definition of Done: frischer Clone,
+Compose-Start, lokale Workflows, Rollen-/Scope-Prüfung, Wissenschat,
+UC-04/UC-05, Draft-Mail, Admin-/Due-Pfad, Tests und Security-Gates sind grün.
+Google Drive, Gmail, Discord-Connectoren, Produktionsauthentifizierung und
+Department-Gruppenchat sind ausdrücklich keine Release-Voraussetzung.
+
 ## Aktueller Implementierungsstand – 14. Dezember 2026
 
-- Commit `68c0407` enthält die CRM-Detailseiten für Kontakte, Angebote und
+Release-Stand: Tag `demo-v1.0.0`, Branch
+`integration/stable-local-demo`. Der lokale Demo-Pfad ist abgeschlossen und
+frisch aus dem Repository startbar. Die folgenden Punkte dokumentieren den
+aktuellen lokalen Umfang; externe Connectoren bleiben bewusst außerhalb des
+Release-Gates.
+
+- Der Release-Stand enthält die CRM-Detailseiten für Kontakte, Angebote und
   Freigaben inklusive rollenabhängiger Aktionen.
 - Der aktuelle Arbeitsblock ergänzt die vier Dashboard-Zuschnitte, die
   Adminseite mit Audit-/Workflow-/Due-Ansichten sowie einen admin-only
@@ -133,7 +145,7 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   `sent_at`, `last_draft_id` und `dispatch_count`, legt die 48-Stunden-
   Kundenantwortfrist an und ist über `governance.offer_dispatch_actions`
   retry-sicher.
-- Verifiziert: `npx tsc --noEmit`, `scripts/test-suite.sh`, sichtbarer Chrome-
+- Verifiziert: lokales TypeScript (`website/node_modules/.bin/tsc -p website/tsconfig.json --noEmit`), `scripts/test-suite.sh`, sichtbarer Chrome-
   Test für `/home` und `/admin` mit Admin-Konto sowie Sales-Session für die
   Opportunity-Aktionsleiste. Die lokale API lieferte dabei 100 Audit-Events,
   25 Workflow-Läufe und 0 offene Due Items.
@@ -219,8 +231,8 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
 - Sessions 04–07C sind dokumentiert und die jeweiligen lokalen Bausteine
   statisch bzw. isoliert geprüft. Der lokale Session-08-Abnahmelauf inklusive
   Lead-Audit, Admin-Eskalation und Draft-Mail ist grün; der Department-
-  Gruppenchat ist bewusst zurückgestellt. Connectoren, Security-Gates und ein
-  späterer Dev-Merge bleiben separate Abschlussarbeiten.
+  Gruppenchat ist bewusst zurückgestellt. Connectoren bleiben separate
+  optionale Anschlussarbeiten; Security-Gates und der Release-Tag sind grün.
 - Der lokale Start funktioniert aus einem frischen Clone ohne externe Demo-
   Secrets und ohne manuelles Python-Seed-Skript.
 - Rollen, Quellen, Dokumente, Freigaben, Revisionen, Drafts und Due Items sind
@@ -229,10 +241,10 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
   ausgenommen.
 - Offene Connector-Abnahmen bleiben als solche gekennzeichnet und werden nicht
   als lokaler Live-Nachweis ausgegeben.
-- Der verfügbare lokale Security-Audit ist grün für Website und Discord-
-  Produktionsdependencies (`npm audit`: `0 vulnerabilities`); die Base-Images
-  sind digest-gepinnt. `pip-audit` und Trivy sind auf dieser Umgebung nicht
-  installiert und bleiben deshalb als zusätzliche externe Scanner-Gates offen.
+- Der vollständige lokale Security-Audit ist grün: Website und Discord-
+  Dependencies (`npm audit`: `0 vulnerabilities`), Python-Abhängigkeiten über
+  `pip-audit` und Repository-/Image-Scan über Trivy. Für pip-audit und Trivy
+  wurden die dokumentierten `uvx`-/Docker-Fallbacks verwendet.
 
 Jede Session endet mit:
 

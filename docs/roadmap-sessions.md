@@ -61,7 +61,7 @@ Claims, ändert nur den angegebenen Scope und endet mit einem Übergabebericht.
 | 07B | DE/EN-Sprachschicht | Ronny | 07A |
 | 07C | lokaler Template-Editor | Ronny + Basti | 05, 07A |
 | 07D | Department-Gruppenchat und gemeinsame Historie | Ronny + Basti | 06B, 07A; späterer Block |
-| 08 | finale lokale Abnahme und Vorbereitung des Dev-Merges | Basti + Ronny | 01–07C |
+| 08 | finale lokale Abnahme und lokaler Demo-Release | Basti + Ronny | 01–07C |
 
 ## Session 04 – CRM-Daten und Navigation
 

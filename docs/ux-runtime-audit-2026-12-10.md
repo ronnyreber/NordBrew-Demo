@@ -1,5 +1,10 @@
 # UX-/Runtime-Abnahme – 10. Dezember 2026
 
+> **Historischer Audit-Snapshot:** Dieser Bericht dokumentiert den damaligen
+> Teststand und seine damaligen offenen Befunde. Der aktuelle Release-Status
+> steht in [`demo-release-checklist.md`](demo-release-checklist.md); alte
+> Befunde werden hier nicht nachträglich überschrieben.
+
 ## Ausgangsbefund vor dem nächsten Testlauf
 
 Geprüfte Basis: Branch `integration/stable-local-demo`, Commit `aa84d84`.

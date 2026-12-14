@@ -1,6 +1,6 @@
 # NordBrew Demo – Projektgrundsätze
 
-Version 0.3 · 24. November 2026
+Version 0.4 · 14. Dezember 2026
 
 Diese Constitution beschreibt die verbindlichen Grundsätze für Planung, Umsetzung und Weiterentwicklung der NordBrew Demo. Grundlage ist das [Projektspezifikation](specs.md). Sie beschreibt Anforderungen an die Umsetzung; sie bestätigt keine bereits implementierten Funktionen.
 
@@ -42,10 +42,19 @@ Die Plattform demonstriert KI-gestützte Geschäftsprozesse des fiktiven Unterne
 
 ## 6. Modularer und reproduzierbarer Betrieb
 
-- Ein ausschließlich lokaler Betrieb ist keine Vorgabe. Maßgeblich sind Datenschutzkonformität und geringe laufende Kosten.
-- Die KI-Verarbeitung erfolgt vorrangig über ein lokal betriebenes Modell (Ollama). Cloud-Modelle werden nur eingesetzt, wenn die Aufgabe sie erfordert; in diesem Fall sind Rechtsgrundlage, Datenminimierung und Auftragsverarbeitung vorab zu klären und zu dokumentieren.
-- Strukturierte Geschäftsdaten werden in Google Spreadsheets geführt, weil sie im Alltag ohne zusätzliche Oberfläche bearbeitbar sind. Zugriff, Freigaben und Protokollierung dieser Tabellen sind Teil des Berechtigungskonzepts.
-- Docker Compose, n8n und Ollama bilden die technische Grundlage. Ergänzend dient eine PostgreSQL-Datenbank ausschließlich als Audit- und Protokollablage für Compliance-Zwecke. Fachliche Geschäftsdaten gehören nicht in diese Datenbank; führend bleiben die Google Spreadsheets.
+- Der aktuelle Portfolio-Pfad ist lokal und reproduzierbar. Externe Connectoren
+  dürfen als optionaler Integrationspfad vorbereitet werden, sind aber keine
+  Voraussetzung für Start oder Abnahme der Demo.
+- Die Standardantworten des Wissenschats sind deterministisch und ohne Modell-
+  Download nutzbar. Ollama ist eine optionale lokale Erweiterung; Cloud-Modelle
+  werden nur bei ausdrücklich geklärter Rechtsgrundlage und Datenminimierung
+  eingesetzt.
+- Strukturierte Geschäftsdaten liegen im lokalen Demo-Profil in PostgreSQL
+  (`crm.*`). Versionierte Snapshots dienen als Seed-/Fallback-Daten, nicht als
+  zweiter manuell gepflegter Datenstand.
+- Docker Compose, n8n, Local Provider, PostgreSQL und Mailpit bilden die
+  technische Grundlage. Google Sheets/Drive/Gmail und Discord bleiben optionale
+  Adapter; sie sind im lokalen Standardprofil nicht aktiviert.
 - Komponenten erhalten klar beschriebene Zuständigkeiten und Schnittstellen.
 - Einrichtung, Konfiguration und Wiederherstellung eines definierten Demo-Ausgangszustands werden dokumentiert.
 - Laufende Lizenz- und API-Kosten werden möglichst vermieden. Zusätzliche Abhängigkeiten werden mit Zweck und Betriebsfolgen dokumentiert.

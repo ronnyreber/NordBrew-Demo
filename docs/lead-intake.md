@@ -1,5 +1,10 @@
 # Lead-Eingang vom Website-Formular
 
+> **Dokumentstatus:** Die älteren Abschnitte mit Google-/Drive-/Discord-
+> Nachweisen sind historische Connector-Referenz. Der aktuelle lokale Lead-
+> Intake läuft über Website → Local Provider → PostgreSQL; siehe
+> [`architecture-local-demo.md`](architecture-local-demo.md).
+
 Ordnet eine abgeschickte Anfrage der Kundendatenbank zu: Account und Kontakt werden abgeglichen, fehlende Datensätze angelegt, und jede Anfrage erzeugt eine Opportunity in der Pipeline. Deckt den Eingangsteil von UC-01 und UC-02 ab.
 
 ## Weg der Daten
