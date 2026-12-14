@@ -4,6 +4,7 @@
   "active": true,
   "settings": {
     "executionOrder": "v1",
+    "errorWorkflow": "BoQ0fZWYvmbyz0Pb",
     "timezone": "Europe/Berlin"
   },
   "nodes": [

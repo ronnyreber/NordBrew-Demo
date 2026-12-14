@@ -1,5 +1,11 @@
 # Angebotserstellung (UC-04)
 
+> **Dokumentstatus:** Connector-Referenz für den ursprünglichen Google-
+> Sheets/Drive/Discord-Pfad. Der aktuelle lokale UC-04-Pfad läuft ohne diese
+> Credentials über PostgreSQL, den Local Provider, n8n und Mailpit. Für den
+> Release-Stand gelten [`architecture-local-demo.md`](architecture-local-demo.md),
+> [`local-demo.md`](local-demo.md) und [`demo-release-checklist.md`](demo-release-checklist.md).
+
 Ziel: Stellt ein Vertriebsmitarbeitender die Phase einer Opportunity auf `Angebot angefordert`, entsteht aus den Pipelinepositionen ein Angebot aus der Angebotsvorlage — als Google Doc und als PDF im Ordner `Sales/Angebote`, erfasst in `Angebote` und `Angebotspositionen`, gemeldet im Discord-Kanal `sales`.
 
 Stand vom 8. Dezember 2026: Der Workflow `NordBrew · Angebot erstellen v1` (`FjZv2RL8T2iS9sTm`) steht mit 28 Knoten und **läuft vollständig durch** — nachgewiesen mit Lauf 94 über den inzwischen entfernten Probelauf-Zweig und mit Lauf 98 über einen echten Statuswechsel im Blatt.

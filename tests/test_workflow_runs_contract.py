@@ -15,16 +15,30 @@ env_example = (ROOT / ".env.example").read_text()
 
 assert "governance.workflow_runs" in migration
 assert "workflow_failures" in migration
+assert "failure_kind" in migration
+assert "detail_source" in migration
+assert "diagnosed_at" in migration
 error_names = {node["name"] for node in error_workflow["nodes"]}
-assert {"Fehler empfangen", "Lauf protokollieren", "Dauerfehler prüfen", "Fehler nach ci melden"} <= error_names
+assert {"Fehler empfangen", "Lauf protokollieren", "Dauerfehler prüfen", "Lokale Fehlerbenachrichtigung"} <= error_names
 assert "failure_count" in json.dumps(error_workflow)
 assert "ESKALATION: " in json.dumps(error_workflow)
 assert "Dauerfehler erkannt" in json.dumps(error_workflow)
 assert "schwerer Betriebsfehler" in json.dumps(error_workflow)
 assert "severePattern" in json.dumps(error_workflow)
 assert "ETIMEDOUT" in json.dumps(error_workflow)
+assert "business_denial" in json.dumps(error_workflow)
+assert "failure_kind" in json.dumps(error_workflow)
 assert error_workflow["connections"]["Lauf protokollieren"]["main"][0][0]["node"] == "Dauerfehler prüfen"
 assert "governance.workflow_runs" in json.dumps(collector)
+assert "Fehlerdetails" in json.dumps(collector, ensure_ascii=False)
+assert "execution_data" in json.dumps(collector)
+assert "parsed?.[2]" in json.dumps(collector)
+assert "executeWorkflowTrigger" in json.dumps(collector)
+assert all(
+    node.get("typeVersion") == 2.6
+    for node in collector["nodes"]
+    if node["type"] == "n8n-nodes-base.postgres"
+)
 
 cleanup_names = {node["name"] for node in cleanup["nodes"]}
 assert {"Täglich um 03:15", "Alte Läufe löschen"} <= cleanup_names

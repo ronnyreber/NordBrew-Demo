@@ -1,6 +1,12 @@
 # Angebotsfreigabe und Vertragsentwurf
 
-**Stand vom 9. Dezember 2026: UC-04 ist im Repo umgesetzt; UC-05 bleibt der letzte große fachliche Workflow.**
+**Stand vom 14. Dezember 2026: UC-04 und UC-05 sind im lokalen
+self-contained Demo-Pfad umgesetzt und end-to-end geprüft.**
+
+Dieses Dokument enthält neben dem aktuellen lokalen Verhalten auch den
+historischen Google-/Discord-Connector-Plan. Für den Day-One-Betrieb sind
+[`architecture-local-demo.md`](architecture-local-demo.md),
+[`local-demo.md`](local-demo.md) und die Release-Checkliste maßgeblich.
 
 Gebaut ist der Freigabestatus in UC-04 und die Revision mit Rabattwert:
 
@@ -9,7 +15,9 @@ Gebaut ist der Freigabestatus in UC-04 und die Revision mit Rabattwert:
 - **`/nb-approve` und `/nb-reject` wirken inzwischen auf das Angebot.** Der Workflow `offer-approval.json` prüft Rolle, Policy, Eigentümer, Revision und Rabattfreigabe, schreibt `freigabe_status`, `freigegeben_von`, `freigegeben_am`, `freigabe_hinweis` und `status` in `Angebote` und aktualisiert die freigegebene Drive-Datei. Der Ablehnungspfad setzt den Status auf `abgelehnt` und protokolliert die Begründung.
 - **Die lokale self-contained Variante hat zusätzlich ein normalisiertes `crm`-Modell.** Sie ersetzt den bisherigen JSON-KV-Snapshot für lokale Wissensabfragen, ohne den Google-Connector-Pfad zu verändern.
 
-Noch offen sind die echte Connector-Abnahme mit den lokalen Google-Credentials, der Vertragsentwurf UC-05 sowie der vollständige Discord/Drive/Gmail-End-to-End-Nachweis.
+Offen bleiben ausschließlich die optionale Connector-Abnahme mit echten
+Google-/Discord-Credentials und ein externer Discord/Drive/Gmail-
+End-to-End-Nachweis. Der lokale Vertragsentwurf UC-05 ist erledigt.
 
 **Der ursprüngliche Plan vom 7. Dezember 2026 steht als fachliche Referenz darunter.** Einzelne Tabellen und Aussagen markieren bewusst den damaligen Stand und sind nicht als aktueller Implementierungsnachweis zu lesen. Der aktuelle Angebotsworkflow steht in [angebotserstellung.md](angebotserstellung.md); die aktuelle Freigabeimplementierung in [offer-approval-implementation.md](offer-approval-implementation.md).
 

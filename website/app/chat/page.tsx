@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
 import demoUsers from "@/data/demo-users.json";
 
 type DemoUser = (typeof demoUsers)[number];
@@ -41,13 +41,20 @@ export default function ChatPage() {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question, account_key: selectedUser.fixture_key }),
+      body: JSON.stringify({ question, account_key: selectedUser.fixture_key, preview: true }),
     });
     const body = await response.json();
     setAnswer(body.answer || body.error || "Keine Antwort.");
     if (body.actor) setActorMeta(`Angemeldet als: ${body.actor.display_name} · Rolle: ${body.actor.role_label}`);
     if (body.source_evidence) setMeta(`Quelle: ${body.source_evidence.display_name || body.source_evidence.source_id} · Stand: ${body.source_evidence.read_at || "unbekannt"}`);
     setBusy(false);
+  }
+
+  function submitOnShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
   }
 
   return <main className="chatseite">
@@ -76,7 +83,8 @@ export default function ChatPage() {
       <p className="chatseite__intro">Wähle oben ein Testkonto. Die Anfrage wird backendseitig mit dessen Fixture-Identität und Rolle autorisiert.</p>
       <form className="chatkarte" onSubmit={submit}>
         <div className="aktive-identitaet"><span className="konto-avatar konto-avatar--klein" aria-hidden="true">{initials(selectedUser)}</span><span><strong>{selectedUser.display_name}</strong><small>{selectedUser.role_label} · {selectedUser.department}</small></span></div>
-        <label>Frage<textarea value={question} onChange={(event) => setQuestion(event.target.value)} rows={4} /></label>
+        <label>Frage<textarea value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={submitOnShortcut} rows={4} /></label>
+        <small className="chatseite__shortcut">Strg+Enter zum Senden</small>
         <button className="knopf" disabled={busy}>{busy ? "Frage wird verarbeitet …" : "Frage stellen"}</button>
       </form>
       {answer && <section className="chatantwort"><h2>Antwort</h2>{actorMeta && <small className="chatantwort__actor">{actorMeta}</small>}<p>{answer}</p>{meta && <small>{meta}</small>}</section>}

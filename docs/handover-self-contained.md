@@ -2,11 +2,13 @@
 
 ## Aktueller Stand
 
-- Branch: `feature/self-contained-local-stack`
+- Branch: `integration/stable-local-demo`
 - Lokaler Einstieg: `./scripts/start-local-demo.sh`
 - Kanonische Anleitung: [`local-demo.md`](local-demo.md)
+- Aktuelle Architektur: [`architecture-local-demo.md`](architecture-local-demo.md)
 - Entscheidungslog: [`decision-log-local-demo.md`](decision-log-local-demo.md)
 - Alte Fassung: [`archive/2026-12-09/`](archive/2026-12-09/)
+- Release: `demo-v1.0.0` auf `integration/stable-local-demo`
 
 ## Für den nächsten Agenten
 

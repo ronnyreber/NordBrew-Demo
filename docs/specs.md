@@ -8,13 +8,19 @@ Es gelten die [Projektgrundsätze](constitutions.md). [tasks.md](tasks.md) enth�
 
 ## Aktuelles Ausführungsprofil
 
-Für die Portfolio-Vorführung ist `feature/self-contained-local-stack` das
+Für die Portfolio-Vorführung ist `integration/stable-local-demo` das
 maßgebliche lokale Profil: PostgreSQL/`crm.*` und die versionierten synthetischen
 Snapshots sind die führende strukturierte Demoquelle; lokale Dokumente und
 Mailpit ersetzen Drive/Gmail. Die Google-/Discord-Connectoranforderungen in
 dieser Spezifikation bleiben als optionaler Integrationspfad und fachlicher
 Zielrahmen erhalten. Die konkrete Abweichung ist im
 [`decision-log-local-demo.md`](decision-log-local-demo.md) dokumentiert.
+
+Die aktuelle technische Architektur steht verbindlich in
+[`architecture-local-demo.md`](architecture-local-demo.md). Dieses PRD enthält
+weiterhin den ursprünglichen fachlichen Zielrahmen und historische
+Connector-Anforderungen; bei einem Widerspruch gewinnt das aktuelle lokale
+Profil samt Decision Log.
 
 ## 1. Executive Summary
 
@@ -477,7 +483,12 @@ Kontrolle: Leistungsanspruch aus Vertragsdaten, nicht aus dem Modell; Versandfre
 
 SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bohnenversorgung an. Das System erkennt die Anfrage, gleicht den Kunden ab, legt eine Opportunity an und prüft Lagerbestand sowie gültige Preisliste. Der zuständige Sales-Mitarbeitende fragt den Assistenten nach Lieferbarkeit und Rabattregeln. Die gewünschten 10 % Rabatt lösen eine Freigabe durch die Teamleitung Sales aus (eigene Grenze: 5 %). Danach entsteht ein Angebotsentwurf; nach Prüfung ein Vertragsentwurf. Bei ausbleibender Antwort wird ein Follow-up vorgeschlagen. Sämtliche Schritte werden rollenabhängig sichtbar und protokolliert.
 
-## 7. Technische Zielarchitektur
+## 7. Technische Zielarchitektur des ursprünglichen Connector-Profils
+
+> Dieser Abschnitt beschreibt den ursprünglichen Google-/Discord-orientierten
+> Zielrahmen. Er ist kein Nachweis, dass diese Connectoren im lokalen
+> `demo-v1.0.0`-Start aktiv sind. Für den tatsächlich startbaren Stand siehe
+> [`architecture-local-demo.md`](architecture-local-demo.md).
 
 | Baustein | Aufgabe |
 | --- | --- |
@@ -600,4 +611,7 @@ Schritt.
 
 - Optional: Vergleich der Eigenlösung mit Salesforce-/HubSpot-KI-Funktionen; Funktionsumfang und Lizenzlage separat verifizieren.
 
-Dokumentstatus: Arbeitsentwurf. Offene Entscheidungen, Phasen und Umsetzungsschritte werden in [tasks.md](tasks.md) gepflegt.
+Dokumentstatus: fachlicher Zielrahmen mit aktuellem lokalen Ausführungsprofil.
+Offene Umsetzungsentscheidungen und der Release-Status werden in
+[`tasks.md`](tasks.md), [`roadmap-sessions.md`](roadmap-sessions.md) und der
+[`demo-release-checklist.md`](demo-release-checklist.md) gepflegt.

@@ -5,9 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pagination } from "./Pagination";
 import { RecordDialog } from "./RecordDialog";
+import { ApprovalInlineActions } from "./ApprovalInlineActions";
 import type { Entity } from "@/lib/entities";
+import type { OwnerOption } from "@/lib/crm";
 import { count, day, money, percent, text } from "@/lib/format";
 import { translate, type Locale } from "@/lib/i18n";
+import type { GenericWritePermissions } from "@/lib/access";
 
 export type ColumnKind = "id" | "text" | "number" | "money" | "percent" | "date" | "boolean";
 
@@ -15,6 +18,13 @@ export type Column = {
   key: string;
   label: string;
   kind?: ColumnKind;
+  /**
+   * Link this cell to another record. The target is
+   * `${linkBase}/${row[linkIdKey]}`, rendered only when that id is present.
+   * Used for cross-links such as a company name pointing at its account.
+   */
+  linkBase?: string;
+  linkIdKey?: string;
 };
 
 export type Row = Record<string, unknown>;
@@ -40,7 +50,14 @@ type Props = {
   page: number;
   size: number;
   pages: number;
+  /** Selectable owners for the "Zuständig" filter; empty hides it. */
+  owners: OwnerOption[];
+  /** Active owner filter (CRM owner_key), or "" for all. */
+  owner: string;
   locale: Locale;
+  permissions: GenericWritePermissions;
+  rowActions?: "approvals";
+  roleKey?: string;
 };
 
 function cell(value: unknown, kind: ColumnKind | undefined) {
@@ -80,7 +97,12 @@ export function ListTable({
   page,
   size,
   pages,
+  owners,
+  owner,
   locale,
+  permissions,
+  rowActions,
+  roleKey,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -90,7 +112,30 @@ export function ListTable({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "fehler"; text: string } | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
   const allBox = useRef<HTMLInputElement>(null);
+  const filterBox = useRef<HTMLDivElement>(null);
+
+  // The owner filter is only useful when there is more than one owner to
+  // choose from; a single-owner scope hides it.
+  const canFilterOwner = owners.length > 1;
+  const activeOwner = owners.find((entry) => entry.owner_key === owner) ?? null;
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (filterBox.current && !filterBox.current.contains(event.target as Node)) setFilterOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setFilterOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [filterOpen]);
 
   const ids = useMemo(() => rows.map((row) => String(row[entity.key])), [rows, entity.key]);
   const allSelected = ids.length > 0 && selected.size === ids.length;
@@ -110,22 +155,25 @@ export function ListTable({
     });
   }, [ids]);
 
-  /** Writes search, order and page into the URL, so a view can be shared. */
-  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number }) {
+  /** Writes search, order, owner and page into the URL, so a view can be shared. */
+  function go(next: { q?: string; sort?: string; dir?: string; page?: number; size?: number; owner?: string }) {
     const params = new URLSearchParams();
     const q = next.q ?? search;
     const key = next.sort ?? sort;
     const direction = next.dir ?? dir;
     const rows = next.size ?? size;
-    // Searching, reordering or resizing makes the old page number
+    const ownerFilter = next.owner ?? owner;
+    // Searching, reordering, filtering or resizing makes the old page number
     // meaningless, so anything but an explicit page jump goes back to one.
     const target = next.page ?? 1;
     if (q.trim() !== "") params.set("q", q.trim());
     params.set("sort", key);
     params.set("dir", direction);
     params.set("size", String(rows));
+    if (ownerFilter.trim() !== "") params.set("owner", ownerFilter.trim());
     if (target > 1) params.set("page", String(target));
-    router.replace(`${pathname}?${params}`, { scroll: false });
+    const targetUrl = params.toString() ? `${pathname}?${params}` : pathname;
+    router.replace(targetUrl, { scroll: false });
   }
 
   /** Reorders by a column; clicking the active one turns the order around. */
@@ -145,6 +193,13 @@ export function ListTable({
     // go reads search, sort and dir from the props; term is the trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term, search]);
+
+  // Server navigation (back/forward, role switch, or a cleared URL) is the
+  // source of truth. Without this sync the input can retain a stale term even
+  // after the list has been rendered for a different query.
+  useEffect(() => {
+    setTerm(search);
+  }, [search]);
 
   function toggle(id: string) {
     setSelected((current) => {
@@ -195,6 +250,60 @@ export function ListTable({
           {selected.size > 0 ? ` · ${selected.size} ${translate(locale, "list.selected")}` : ""}
         </p>
         <div className="werkzeuge__knoepfe">
+          {canFilterOwner ? (
+            <div className="filter" ref={filterBox}>
+              <button
+                type="button"
+                className={`filter__knopf${activeOwner ? " filter__knopf--aktiv" : ""}`}
+                onClick={() => setFilterOpen((value) => !value)}
+                aria-expanded={filterOpen}
+                aria-haspopup="menu"
+                title={translate(locale, "list.filterOwner")}
+              >
+                <span className="filter__zeichen" aria-hidden="true" />
+                <span className="filter__text">
+                  {activeOwner ? activeOwner.display_name : translate(locale, "list.filterOwner")}
+                </span>
+              </button>
+              {filterOpen ? (
+                <div className="filter__menue" role="menu">
+                  <p className="filter__ueberschrift">{translate(locale, "list.filterOwner")}</p>
+                  <ul className="filter__liste">
+                    <li>
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={owner === ""}
+                        className={`filter__eintrag${owner === "" ? " filter__eintrag--aktiv" : ""}`}
+                        onClick={() => {
+                          go({ owner: "" });
+                          setFilterOpen(false);
+                        }}
+                      >
+                        {translate(locale, "list.filterAll")}
+                      </button>
+                    </li>
+                    {owners.map((entry) => (
+                      <li key={entry.owner_key}>
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={owner === entry.owner_key}
+                          className={`filter__eintrag${owner === entry.owner_key ? " filter__eintrag--aktiv" : ""}`}
+                          onClick={() => {
+                            go({ owner: entry.owner_key });
+                            setFilterOpen(false);
+                          }}
+                        >
+                          {entry.display_name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <label className="suche">
             <span className="suche__beschriftung">{translate(locale, "list.searchLabel")}</span>
             <input
@@ -205,7 +314,7 @@ export function ListTable({
               onChange={(event) => setTerm(event.target.value)}
             />
           </label>
-          {entity.readOnly ? null : (
+          {permissions.canCreate ? (
             <button
               type="button"
               className="knopf knopf--klein"
@@ -214,27 +323,27 @@ export function ListTable({
             >
               {translate(locale, "list.new")}
             </button>
-          )}
-          {entity.readOnly ? null : (
+          ) : null}
+          {permissions.canEdit || permissions.canDelete ? (
             <>
-              <button
+              {permissions.canEdit ? <button
                 type="button"
                 className="knopf knopf--klein knopf--intern"
                 onClick={() => setDialog("edit")}
                 disabled={busy || selected.size === 0}
               >
                 {translate(locale, "list.edit")}
-              </button>
-              <button
+              </button> : null}
+              {permissions.canDelete ? <button
                 type="button"
                 className="knopf knopf--klein knopf--gefahr"
                 onClick={() => setConfirming(true)}
                 disabled={busy || selected.size === 0}
               >
                 {translate(locale, "list.delete")}
-              </button>
+              </button> : null}
             </>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -251,7 +360,7 @@ export function ListTable({
         <table className="tabelle">
           <thead>
             <tr>
-              {entity.readOnly ? null : (
+              {permissions.canEdit || permissions.canDelete ? (
                 <th className="tabelle__wahl">
                   <input
                     ref={allBox}
@@ -262,7 +371,8 @@ export function ListTable({
                     aria-label={translate(locale, "list.chooseAll")}
                   />
                 </th>
-              )}
+              ) : null}
+              {rowActions === "approvals" ? <th className="tabelle__aktionen">Aktionen</th> : null}
               {columns.map((column) => {
                 const canSort = sortable.includes(column.key);
                 const active = sort === column.key;
@@ -298,7 +408,7 @@ export function ListTable({
               const picked = selected.has(id);
               return (
                 <tr key={id} className={picked ? "tabelle__zeile--gewaehlt" : undefined}>
-                  {entity.readOnly ? null : (
+                  {permissions.canEdit || permissions.canDelete ? (
                     <td className="tabelle__wahl">
                       <input
                         type="checkbox"
@@ -307,18 +417,36 @@ export function ListTable({
                         aria-label={`${id} auswählen`}
                       />
                     </td>
-                  )}
-                  {columns.map((column) => (
-                    <td key={column.key} className={cellClass(column.kind)}>
-                      {linkRows && column.key === entity.key ? (
-                        <Link href={`/${entityKey}/${encodeURIComponent(id)}`}>
-                          {cell(row[column.key], column.kind)}
-                        </Link>
-                      ) : (
-                        cell(row[column.key], column.kind)
-                      )}
+                  ) : null}
+                  {rowActions === "approvals" ? (
+                    <td className="tabelle__aktionen">
+                      <ApprovalInlineActions
+                        offerId={String(row.offer_id ?? row[entity.key])}
+                        revision={Number(row.revision ?? 1)}
+                        approvalRole={row.approval_role}
+                        roleKey={roleKey ?? ""}
+                        pdfLink={row.pdf_link}
+                      />
                     </td>
-                  ))}
+                  ) : null}
+                  {columns.map((column) => {
+                    const content = cell(row[column.key], column.kind);
+                    // The row's own key links to its detail page; any other
+                    // column may carry a cross-link to a different record.
+                    const ownLink = linkRows && column.key === entity.key;
+                    const crossId = column.linkBase && column.linkIdKey ? row[column.linkIdKey] : null;
+                    return (
+                      <td key={column.key} className={cellClass(column.kind)}>
+                        {ownLink ? (
+                          <Link href={`/${entityKey}/${encodeURIComponent(id)}`}>{content}</Link>
+                        ) : crossId ? (
+                          <Link href={`${column.linkBase}/${encodeURIComponent(String(crossId))}`}>{content}</Link>
+                        ) : (
+                          content
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}
@@ -338,7 +466,7 @@ export function ListTable({
         locale={locale}
       />
 
-      {!entity.readOnly && dialog === "create" ? (
+      {permissions.canCreate && dialog === "create" ? (
         <RecordDialog
             title={translate(locale, "list.newTitle", { entity: entity.singular })}
           intro={translate(locale, "list.required")}
@@ -354,7 +482,7 @@ export function ListTable({
         />
       ) : null}
 
-      {!entity.readOnly && dialog === "edit" ? (
+      {permissions.canEdit && dialog === "edit" ? (
         <RecordDialog
           title={translate(locale, "list.editTitle", { count: selected.size, entry: selected.size === 1 ? translate(locale, "list.entry") : translate(locale, "list.entries") })}
           intro={translate(locale, "list.onlyFilled")}
@@ -371,7 +499,7 @@ export function ListTable({
         />
       ) : null}
 
-      {!entity.readOnly && confirming ? (
+      {permissions.canDelete && confirming ? (
         <div className="dialog" role="dialog" aria-modal="true" aria-label={translate(locale, "list.deleteConfirm")}>
           <div className="dialog__karte">
             <h2>

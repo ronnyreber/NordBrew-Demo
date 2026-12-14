@@ -28,12 +28,14 @@ $$;
 CREATE INDEX IF NOT EXISTS accounts_parent_idx ON crm.accounts (parent_account_id);
 
 ALTER TABLE crm.offers
+    ADD COLUMN IF NOT EXISTS drafted_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS last_draft_id TEXT,
     ADD COLUMN IF NOT EXISTS dispatch_count INTEGER NOT NULL DEFAULT 0;
 
 ALTER TABLE crm.contracts
     ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS drafted_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS last_draft_id TEXT,
     ADD COLUMN IF NOT EXISTS dispatch_count INTEGER NOT NULL DEFAULT 0;
 
@@ -53,6 +55,7 @@ ALTER TABLE crm.offers
     ADD CONSTRAINT offers_dispatch_count_check CHECK (dispatch_count >= 0);
 
 CREATE INDEX IF NOT EXISTS offers_sent_at_idx ON crm.offers (sent_at DESC);
+CREATE INDEX IF NOT EXISTS contracts_drafted_at_idx ON crm.contracts (drafted_at DESC);
 
 CREATE TABLE IF NOT EXISTS governance.offer_dispatch_actions (
     action_key TEXT PRIMARY KEY,
