@@ -1,12 +1,18 @@
-# Secrets
+# Lokale Zugangsdaten
 
-Ablage für lokale Zugangsdaten: Schlüsseldateien von Dienstkonten, Tokens, exportierte Credentials. **Alles in diesem Ordner außer dieser Datei bleibt außerhalb der Versionsverwaltung** (siehe `.gitignore`).
+Die lokale Demo benötigt in diesem Ordner keine Dateien. Für Start und Betrieb
+werden `POSTGRES_PASSWORD` und `N8N_ENCRYPTION_KEY` aus der nicht versionierten
+`.env` verwendet. Bei einem separaten Website-Start verweist `website/.env.local`
+auf dieselbe PostgreSQL-Datenbank. Die n8n-Verbindung zu PostgreSQL wird beim
+ersten Start verschlüsselt angelegt.
 
-Hier hinein gehören Dateien, zum Beispiel die JSON-Datei des Google-Dienstkontos, mit der n8n auf die Kundendatenbank schreibt. Einzelne Werte wie Tokens stehen stattdessen in der lokalen `.env` im Wurzelverzeichnis; die zugehörigen Schlüssel ohne Werte sind in `.env.example` dokumentiert.
+Die früheren Connectoren sind archiviert. Die JSON-Dateien unter
+`backend/n8n/workflows/` für Google und Discord sind inaktive Vorlagen.
+Die enthaltenen Beispielkennungen dienen der Zuordnung von Quellen und
+enthalten keine Anmeldedaten. Für eine erneute Integration müssen die
+Ressourcen und Rechte neu eingerichtet werden.
 
-Zwei Regeln:
-
-- Nichts von hier wird committet, weitergeleitet oder in einen Chat kopiert. Austausch zwischen Ronny und Basti läuft über den Passwortmanager.
-- Jede Person nutzt einen eigenen Schlüssel desselben Dienstkontos, damit ein Schlüssel einzeln widerrufen werden kann.
-
-Die laufende Konfiguration steht nicht hier, sondern in `.env` im Wurzelverzeichnis; `.env.example` ist die Vorlage dafür.
+- Zugangsdaten weder in Git noch in Workflow-Exporte, Logs oder Chats aufnehmen.
+- Für den Austausch einen Passwortmanager benutzen.
+- Lokales Entfernen widerruft keine bereits ausgestellten Berechtigungen bei
+  Google oder Discord. Den Widerruf beim jeweiligen Anbieter separat prüfen.

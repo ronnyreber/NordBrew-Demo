@@ -118,6 +118,14 @@ Website-Pfad gesperrt.
 
 ## 6. Optionaler Discord-Adapter
 
+Der Standardstart benötigt weder Discord- noch Google-Zugangsdaten. Die alten
+Workflows sind im bestehenden n8n archiviert. Die Referenzen im Repository
+enthalten Platzhalter und sind inaktiv. Eine Reaktivierung erfordert neue
+Berechtigungen und Zuordnungen. Die lokalen Nachfolger der Eingangstriage
+und der automatischen Standortsuche sind als T-24 und T-25 im
+[Aufgabenboard](tasks.md) geplant.
+
+
 Discord ist ein optionaler Integrationsadapter, nicht die Voraussetzung für den
 lokalen Demo-Start. Er wird nur gestartet, wenn lokale Discord-Werte in `.env`
 gesetzt sind:
