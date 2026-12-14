@@ -206,7 +206,8 @@ Die sechs Fragen, die der Plan offen gelassen hatte, sind mit Ronny geklärt. Di
 - Die acht Workflows, die noch an Google hängen. Sie sind Punkt 7 des Tagesplans und Vorbedingung für den Vorlagen-Editor.
 - Das Entfernen privater Identifier und das Public-Schalten. Punkt 4 des Tagesplans, zuletzt.
 
-## Vertragsstand v1.1 — umgesetzt auf `feature/notifications-contract`
+## Vertragsstand v1.1 — ursprünglich umgesetzt auf `feature/notifications-contract`,
+aktueller Stand in `integration/stable-local-demo`
 
 Der ursprüngliche Entwurf oben ist als Entscheidungsprotokoll erhalten. Für die
 Implementierung gilt dieser korrigierte Vertrag:

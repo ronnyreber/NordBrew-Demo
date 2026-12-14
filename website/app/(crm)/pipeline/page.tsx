@@ -1,6 +1,6 @@
 import { ListShell } from "@/components/ListShell";
 import type { Column } from "@/components/ListTable";
-import { listOpportunities, type Direction, type OpportunityRow } from "@/lib/crm";
+import { listOpportunities, listOwners, type Direction, type OpportunityRow, type OwnerOption } from "@/lib/crm";
 import { currentAccount } from "@/lib/session";
 import { translate, type Locale } from "@/lib/i18n";
 import { currentLocale } from "@/lib/locale-server";
@@ -10,8 +10,11 @@ export const dynamic = "force-dynamic";
 const columns = (locale: Locale): Column[] => [
   { key: "opportunity_id", label: translate(locale, "column.opportunity"), kind: "id" },
   { key: "title", label: translate(locale, "column.title") },
-  { key: "company", label: translate(locale, "column.company") },
+  { key: "company", label: translate(locale, "column.company"), linkBase: "/accounts", linkIdKey: "account_id" },
   { key: "phase", label: translate(locale, "column.phase") },
+  { key: "contract_id", label: translate(locale, "column.contract"), kind: "id", linkBase: "/contracts", linkIdKey: "contract_id" },
+  { key: "contract_status", label: translate(locale, "column.contractStatus") },
+  { key: "contract_draft_age_hours", label: translate(locale, "column.contractDraftAge"), kind: "number" },
   { key: "expected_value", label: translate(locale, "column.netValue"), kind: "money" },
   { key: "probability_percent", label: translate(locale, "column.probability"), kind: "percent" },
   { key: "expected_close", label: translate(locale, "column.expectedClose"), kind: "date" },
@@ -19,11 +22,11 @@ const columns = (locale: Locale): Column[] => [
 ];
 
 type Props = {
-  searchParams: Promise<{ q?: string; sort?: string; dir?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; dir?: string; page?: string; size?: string; owner?: string }>;
 };
 
 export default async function PipelinePage({ searchParams }: Props) {
-  const { q = "", sort, dir, page, size } = await searchParams;
+  const { q = "", sort, dir, page, size, owner = "" } = await searchParams;
   const account = await currentAccount();
   const locale = await currentLocale();
 
@@ -34,8 +37,14 @@ export default async function PipelinePage({ searchParams }: Props) {
   let seiten = 1;
   let order = sort ?? "";
   let direction: Direction = dir === "desc" ? "desc" : "asc";
+  let owners: OwnerOption[] = [];
   try {
-    const result = await listOpportunities({ q, sort, dir: direction, page: seite, size: proSeite, account });
+    owners = await listOwners("pipeline", account);
+  } catch {
+    owners = [];
+  }
+  try {
+    const result = await listOpportunities({ q, sort, dir: direction, page: seite, size: proSeite, owner, account });
     rows = result.rows;
     total = result.total;
     order = result.sort;
@@ -62,6 +71,8 @@ export default async function PipelinePage({ searchParams }: Props) {
       page={seite}
       size={proSeite}
       pages={seiten}
+      owners={owners}
+      owner={owner}
       locale={locale}
     />
   );

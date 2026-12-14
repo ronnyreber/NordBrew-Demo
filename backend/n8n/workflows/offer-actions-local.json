@@ -2,7 +2,7 @@
   "id": "nordbrew-offer-actions-local-v1",
   "name": "NordBrew · Local Offer Actions v1",
   "active": false,
-  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none"},
+  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none", "errorWorkflow": "BoQ0fZWYvmbyz0Pb"},
   "nodes": [
     {
       "parameters": {"httpMethod": "POST", "path": "nordbrew/offers-local", "responseMode": "responseNode", "options": {}},
@@ -39,17 +39,28 @@
       "position": [0, 0]
     },
     {
-      "parameters": {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}},
+      "parameters": {
+        "jsCode": "const raw = $json && typeof $json === 'object' ? $json : {};\nconst body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nconst httpStatus = Number(raw.statusCode ?? raw.status ?? 0) || null;\nconst status = typeof body.status === 'string' ? body.status : (httpStatus && httpStatus >= 400 ? 'denied' : 'connector_invalid_response');\nreturn [{ json: { ...body, ok: typeof body.ok === 'boolean' ? body.ok : httpStatus === null || httpStatus < 400, status, http_status: httpStatus, error: body.error ?? (status === 'connector_invalid_response' ? 'Der lokale Angebotsdienst hat keine verwertbare Antwort geliefert.' : null) } }];"
+      },
+      "id": "normalize-local-offer-response",
+      "name": "Normalize Local Offer Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ $json }}", "options": {}},
       "id": "respond-local-offer",
       "name": "Return Local Offer Action",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [260, 0]
+      "position": [400, 0]
     }
   ],
   "connections": {
     "Local Offer Actions Webhook": {"main": [[{"node": "Normalize Local Offer Action", "type": "main", "index": 0}]]},
     "Normalize Local Offer Action": {"main": [[{"node": "Call Local Offer Provider", "type": "main", "index": 0}]]},
-    "Call Local Offer Provider": {"main": [[{"node": "Return Local Offer Action", "type": "main", "index": 0}]]}
+    "Call Local Offer Provider": {"main": [[{"node": "Normalize Local Offer Response", "type": "main", "index": 0}]]},
+    "Normalize Local Offer Response": {"main": [[{"node": "Return Local Offer Action", "type": "main", "index": 0}]]}
   }
 }

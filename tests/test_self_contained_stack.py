@@ -19,9 +19,18 @@ def main() -> None:
     assert "n8nio/n8n:latest" not in compose
     assert "axllent/mailpit:latest" not in compose
     assert "/repo-n8n/start-local.sh" in compose
+    assert "healthz" in compose
+    assert "condition: service_healthy" in compose
+    assert "NORDBREW_LEAD_WEBHOOK_URL" in compose
+    assert "http://local-provider:8090/v1/leads/intake" in compose
     start_script = ROOT / "backend/n8n/start-local.sh"
     assert start_script.stat().st_mode & 0o111
     assert "n8n publish:workflow" in start_script.read_text()
+    assert "workflow-fehler.json" in start_script.read_text()
+    assert "ausfuehrungen-erfassen.json" in start_script.read_text()
+    assert "workflow-runs-cleanup.json" in start_script.read_text()
+    assert "disable_connector_workflow" in start_script.read_text()
+    assert "nyeeuYDmeJNFGyJY" in start_script.read_text()
     snapshot_total = 0
     snapshot_keys = {
         "google-snapshot-sales.json": {"accounts", "contacts", "pipeline", "offers"},
@@ -52,6 +61,8 @@ def main() -> None:
     for local_workflow in (workflow, contract_workflow, offer_workflow):
         http_nodes = [node for node in local_workflow["nodes"] if node["type"] == "n8n-nodes-base.httpRequest"]
         assert http_nodes and http_nodes[0]["parameters"]["options"]["response"]["response"]["neverError"] is True
+        assert local_workflow["settings"]["errorWorkflow"] == "BoQ0fZWYvmbyz0Pb"
+        assert "$env" not in json.dumps(local_workflow)
     assert "http://local-provider:8090/v1/knowledge/query" == next(
         node for node in workflow["nodes"] if node["type"] == "n8n-nodes-base.httpRequest"
     )["parameters"]["url"]
@@ -59,14 +70,33 @@ def main() -> None:
     assert "crm.source_rows" in importer
     assert "connector_export" in importer
     bootstrap = (ROOT / "scripts/import-local-workflow.sh").read_text()
-    assert "n8n update:workflow" in bootstrap and "--active=true" in bootstrap
+    assert "n8n publish:workflow" in bootstrap
+    assert "workflow-fehler.json" in bootstrap
+    assert "ausfuehrungen-erfassen.json" in bootstrap
     answer = app.query({"question": "Welche Maschine passt für 25 bis 60 Personen?", "principal": {"role_key": "sales"}, "source_ids": ["product_catalog"]})
     assert answer["status"] == "answered"
     assert "NB Office 50" in answer["answer"]
-    denied = app.query({"question": "Welche Opportunities sind offen?", "principal": {"role_key": "sales"}, "source_ids": ["customer_database_sales"]})
-    assert denied["status"] == "answered" and len(denied["records"]) == 2
-    inferred = app.query({"question": "Welche Opportunities sind offen?", "principal": {"role_key": "sales"}})
+    identity = app.query({
+        "question": "wer bin ich und was ist meine rolle?",
+        "principal": {"fixture_user": "sales-01", "external_user_id": "sales-01", "role_key": "sales"},
+    })
+    assert identity["status"] == "answered"
+    assert "Demo Sales" in identity["answer"]
+    assert "Sales (sales)" in identity["answer"]
+    assert identity["source_evidence"]["source_id"] == "local_identity"
+    scoped = app.query({
+        "question": "Welche Opportunities sind offen?",
+        "principal": {"fixture_user": "sales-01", "role_key": "sales"},
+        "source_ids": ["customer_database_sales"],
+    })
+    assert scoped["status"] == "answered" and len(scoped["records"]) == 2
+    assert {row["owner"] for row in scoped["records"]} == {"sales-01"}
+    inferred = app.query({
+        "question": "Welche Opportunities sind offen?",
+        "principal": {"fixture_user": "sales-01", "role_key": "sales"},
+    })
     assert inferred["status"] == "answered" and inferred["source_evidence"]["source_id"] == "customer_database_sales"
+    assert inferred["source_evidence"]["version"] == "snapshot-2026-12-09"
     fixture = app.query({"question": "Welche Verträge sind aktiv?", "principal": {"fixture_user": "sales-01", "external_user_id": "sales-01", "role_key": "sales"}})
     assert fixture["status"] == "answered" and fixture["source_evidence"]["source_id"] == "contracts_and_documents"
     mismatch = app.query({"question": "Welche Verträge sind aktiv?", "principal": {"fixture_user": "sales-01", "role_key": "ceo"}})

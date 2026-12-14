@@ -26,7 +26,12 @@ export type ListQuery = {
   page?: number;
   /** Rows per page; must be one of SIZES. */
   size?: number;
+  /** Filter to a single owner (CRM owner_key). Still bounded by the read scope. */
+  owner?: string;
 };
+
+/** One selectable owner for the list filter, with its demo display name. */
+export type OwnerOption = { owner_key: string; display_name: string };
 
 export type ListResult<T> = {
   /** The rows of the current page. */
@@ -61,6 +66,7 @@ type ListSpec = {
 
 export type AccountRow = {
   account_id: string;
+  parent_account_id: string | null;
   customer_id: string;
   company: string;
   city: string | null;
@@ -71,6 +77,7 @@ export type AccountRow = {
 
 export type OpportunityRow = {
   opportunity_id: string;
+  account_id: string | null;
   title: string;
   company: string | null;
   phase: string;
@@ -79,10 +86,14 @@ export type OpportunityRow = {
   probability_percent: string | null;
   expected_close: Date | null;
   owner: string | null;
+  contract_id: string | null;
+  contract_status: string | null;
+  contract_draft_age_hours: number | null;
 };
 
 export type ContractRow = {
   contract_id: string;
+  account_id: string | null;
   company: string | null;
   contract_type: string | null;
   status: string;
@@ -120,6 +131,7 @@ export type ContactRow = {
 export type OfferRow = {
   offer_id: string;
   revision: number;
+  account_id: string | null;
   opportunity_id: string | null;
   company: string | null;
   title: string | null;
@@ -147,7 +159,7 @@ const LATEST_OFFERS =
 
 const specs: Record<EntityKey, ListSpec> = {
   accounts: {
-    select: "a.account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
+    select: "a.account_id, a.parent_account_id, a.customer_id, a.company, a.city, a.employees, a.status, a.owner",
     from: "crm.accounts a",
     sort: {
       account_id: "a.account_id",
@@ -165,8 +177,8 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   pipeline: {
     select:
-      "o.opportunity_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner",
-    from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id",
+      "o.opportunity_id, o.account_id, o.title, a.company, o.phase, o.status, o.expected_value, o.probability_percent, o.expected_close, o.owner, contract.contract_id, contract.contract_status, contract.contract_draft_age_hours",
+    from: "crm.opportunities o LEFT JOIN crm.accounts a ON a.account_id = o.account_id LEFT JOIN LATERAL (SELECT c.contract_id, c.status AS contract_status, EXTRACT(EPOCH FROM (now() - COALESCE(c.drafted_at, c.created_at))) / 3600 AS contract_draft_age_hours FROM crm.contracts c JOIN crm.offers co ON co.offer_id = c.offer_id AND co.revision = c.offer_revision WHERE co.opportunity_id = o.opportunity_id ORDER BY c.created_at DESC LIMIT 1) contract ON TRUE",
     sort: {
       opportunity_id: "o.opportunity_id",
       title: "o.title",
@@ -176,15 +188,17 @@ const specs: Record<EntityKey, ListSpec> = {
       probability_percent: "o.probability_percent",
       expected_close: "o.expected_close",
       owner: "o.owner",
+      contract_status: "contract.contract_status",
+      contract_draft_age_hours: "contract.contract_draft_age_hours",
     },
     defaultSort: "expected_close",
     defaultDir: "asc",
-    search: ["o.opportunity_id", "o.title", "a.company", "o.phase", "o.owner"],
+    search: ["o.opportunity_id", "o.title", "a.company", "o.phase", "o.owner", "contract.contract_id", "contract.contract_status"],
     tiebreak: "o.opportunity_id",
   },
   contracts: {
     select:
-      "c.contract_id, a.company, c.contract_type, c.status, c.start_date, c.end_date, c.one_time_net, c.monthly_net, c.owner",
+      "c.contract_id, c.account_id, a.company, c.contract_type, c.status, c.start_date, c.end_date, c.one_time_net, c.monthly_net, c.owner",
     from: "crm.contracts c LEFT JOIN crm.accounts a ON a.account_id = c.account_id",
     sort: {
       contract_id: "c.contract_id",
@@ -243,7 +257,7 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   offers: {
     select:
-      "o.offer_id, o.revision, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link",
+      "o.offer_id, o.revision, o.account_id, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link",
     from: LATEST_OFFERS,
     sort: {
       offer_id: "o.offer_id",
@@ -262,7 +276,7 @@ const specs: Record<EntityKey, ListSpec> = {
   },
   approvals: {
     select:
-      "o.offer_id, o.revision, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link, o.approval_role, o.approval_note",
+      "o.offer_id, o.revision, o.account_id, o.opportunity_id, a.company, o.title, o.status, o.approval_status, o.owner, o.net_total, o.discount_percent, o.valid_until, o.pdf_link, o.approval_role, o.approval_note",
     from: LATEST_OFFERS,
     sort: {
       offer_id: "o.offer_id",
@@ -313,6 +327,11 @@ async function list<T extends Record<string, unknown>>(
       parameters,
     );
   conditions.push(`(${scope})`);
+  // The owner filter narrows within the read scope; it can never widen it.
+  if (request.owner && spec.sort.owner) {
+    parameters.push(request.owner);
+    conditions.push(`${spec.sort.owner} = $${parameters.length}`);
+  }
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // An unknown key silently falls back, so a hand-written URL cannot reach a
@@ -370,4 +389,34 @@ export function listOffers(request: ListQuery = {}) {
 
 export function listApprovals(request: ListQuery = {}) {
   return list<ApprovalRow>("approvals", request);
+}
+
+/**
+ * The owners the current account may filter a list by: the distinct owners
+ * that fall within its read scope, each with its demo display name. Returns an
+ * empty list for entities without an owner column, so the filter is hidden.
+ */
+export async function listOwners(
+  entity: EntityKey,
+  account: Account | null | undefined,
+): Promise<OwnerOption[]> {
+  const spec = specs[entity];
+  const ownerExpr = spec.sort.owner;
+  if (!ownerExpr) return [];
+  const parameters: unknown[] = [];
+  const scope = ownerReadScope(
+    entity === "contacts" || entity === "accounts" ? "a" : entity === "contracts" ? "c" : "o",
+    account,
+    parameters,
+  );
+  return query<OwnerOption>(
+    `SELECT DISTINCT ${ownerExpr} AS owner_key,
+            COALESCE(f.display_name, ${ownerExpr}) AS display_name
+       FROM ${spec.from}
+       LEFT JOIN governance.fixture_user_owner_map m ON m.owner_key = ${ownerExpr} AND m.active
+       LEFT JOIN governance.fixture_users f ON f.fixture_key = m.fixture_key
+      WHERE ${ownerExpr} IS NOT NULL AND (${scope})
+      ORDER BY display_name`,
+    parameters,
+  );
 }

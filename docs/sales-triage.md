@@ -1,5 +1,10 @@
 # E-Mail-Triage des Sales-Postfachs
 
+> **Dokumentstatus:** Historischer Gmail-/Ollama-Connectorpfad für UC-01.
+> Nicht Teil des lokalen `demo-v1.0.0`-Standardstarts. Der aktuelle lokale
+> Wissenschat und die lokalen Demo-Flows sind in
+> [`architecture-local-demo.md`](architecture-local-demo.md) beschrieben.
+
 Ordnet ungelesene Nachrichten im gemeinsamen Postfach `vertrieb@nordbrew.example` ein, gleicht den Absender gegen die Kundendatenbank ab, legt bei Vertriebsnachrichten einen Antwortentwurf im bestehenden Verlauf an und bei Störungsmeldungen ein Ticket. Setzt UC-01 um; die fachlichen Festlegungen stehen in [specs.md](specs.md).
 
 Workflow in n8n: `nyeeuYDmeJNFGyJY`, Ausfuhr in `backend/n8n/workflows/sales-triage.json`.

@@ -16,6 +16,16 @@ type MailSummary = {
 
 type MailDetail = Record<string, unknown>;
 
+function attachmentName(attachment: unknown): string {
+  if (typeof attachment === "string") return attachment;
+  if (!attachment || typeof attachment !== "object") return String(attachment ?? "");
+  const record = attachment as Record<string, unknown>;
+  for (const key of ["Name", "name", "Filename", "filename", "FileName", "fileName"]) {
+    if (typeof record[key] === "string" && record[key]) return record[key] as string;
+  }
+  return "Anhang";
+}
+
 export function MailpitViewer({ locale }: { locale: Locale }) {
   const [mails, setMails] = useState<MailSummary[]>([]);
   const [selected, setSelected] = useState<MailDetail | null>(null);
@@ -54,7 +64,7 @@ export function MailpitViewer({ locale }: { locale: Locale }) {
           {mails.length === 0 ? <tr><td colSpan={6}>{translate(locale, "mail.empty")}</td></tr> : null}
         </tbody></table></div>
       </section>
-      {selected ? <section className="tafel"><h2 className="tafel__titel">{translate(locale, "mail.content")} <span className="tafel__titelzahl">read-only</span></h2><pre className="mailpit__inhalt">{String(selected.Text ?? selected.HTML ?? selected.Body ?? JSON.stringify(selected, null, 2))}</pre>{Array.isArray(selected.Attachments) ? <p className="tafel__hinweis">{translate(locale, "mail.attachments")}: {selected.Attachments.map((attachment) => typeof attachment === "object" && attachment !== null && "Name" in attachment ? String((attachment as { Name?: unknown }).Name) : String(attachment)).join(", ") || translate(locale, "mail.none")}</p> : null}</section> : null}
+      {selected ? <section className="tafel"><h2 className="tafel__titel">{translate(locale, "mail.content")} <span className="tafel__titelzahl">read-only</span></h2><pre className="mailpit__inhalt">{String(selected.Text ?? selected.HTML ?? selected.Body ?? JSON.stringify(selected, null, 2))}</pre>{Array.isArray(selected.Attachments) ? <p className="tafel__hinweis">{translate(locale, "mail.attachments")}: {selected.Attachments.map(attachmentName).join(", ") || translate(locale, "mail.none")}</p> : null}</section> : null}
     </>
   );
 }

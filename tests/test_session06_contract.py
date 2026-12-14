@@ -19,11 +19,14 @@ assert "admin_notification_ids" in PROVIDER
 assert "fired_at IS NULL" in PROVIDER
 
 names = {node["name"] for node in ERROR_WORKFLOW["nodes"]}
-assert "Admin-Rolle für Eskalation laden" in names
-assert "Fehler nach ci melden" in names
-assert "external_role_mappings" in json.dumps(ERROR_WORKFLOW, ensure_ascii=False)
-assert "Admin-Rolle für Eskalation laden" in json.dumps(ERROR_WORKFLOW, ensure_ascii=False)
-assert "<@&' + role + '>" in json.dumps(ERROR_WORKFLOW, ensure_ascii=False)
+assert {"Fehler empfangen", "Lauf protokollieren", "Dauerfehler prüfen", "Lokale Fehlerbenachrichtigung"} <= names
+error_json = json.dumps(ERROR_WORKFLOW, ensure_ascii=False)
+assert "admin-01" in error_json
+assert "workflow-error:" in error_json
+assert "failure_kind" in error_json
+assert "business_denial" in error_json
+assert "ESKALATION: schwerer Betriebsfehler" in error_json
+assert "ESKALATION: Dauerfehler erkannt" in error_json
 
 assert "currentAccount" in ADMIN_ROUTE
 assert 'account.role_key !== "admin_ai_ops"' in ADMIN_ROUTE

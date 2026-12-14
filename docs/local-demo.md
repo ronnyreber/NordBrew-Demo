@@ -1,11 +1,15 @@
 # Lokale NordBrew-Demo
 
-Stand: 2026-12-10
+Stand: 2026-12-14
 Geltungsbereich: `integration/stable-local-demo`
 
 Dieses Dokument ist die verbindliche Installations- und Betriebsanleitung für
 die Portfolio-Demo. Es beschreibt nur den lokalen Zielpfad; die früheren
 Connector- und Mattermost-Annahmen sind archiviert.
+
+Die technische Architektur ist vollständig in
+[`architecture-local-demo.md`](architecture-local-demo.md) beschrieben. Dieses
+Runbook konzentriert sich auf Installation, Betrieb, Tests und Reset.
 
 ## 1. Zielbild
 
@@ -81,7 +85,7 @@ und veröffentlicht. Ein manueller Workflow-Import ist nicht nötig.
 | `n8n` | Workflow- und Webhook-Grenze | `127.0.0.1:4269` |
 | `local-provider` | Rollenfilter, Wissensantworten, Dokumente, Drafts | `127.0.0.1:8090` |
 | `mailpit` | lokale SMTP-/Draft-Ansicht | `127.0.0.1:1025`, `8025` |
-| `website` | Demo-Website und Burger-Menü für Testrollen | `127.0.0.1:3000` |
+| `website` | Demo-Website und Burger-Menü für Testrollen | `127.0.0.1:3100` |
 
 Die drei Snapshots unter `backend/local-provider/data/google-snapshot-*.json`
 sind synthetische Demo-Daten. Sie werden bei einem leeren Volume automatisch
@@ -147,16 +151,39 @@ Dependency- und Image-Scanning sowie ein externes Threat Model erforderlich.
 
 ```bash
 ./scripts/test-suite.sh
+./scripts/test-lead-intake-runtime.sh
+./scripts/test-admin-escalation.sh
+./scripts/test-ux-acceptance.sh
 docker compose config --quiet
 ./scripts/security-audit.sh
 ```
 
+Die drei Runtime-Skripte verwenden markierte Wegwerfdatensätze und räumen
+Opportunitys, Dokumente, Notifications, Due Items sowie Mailpit-Drafts nach
+dem Lauf wieder auf. Der Lead-Test prüft zusätzlich den Audit-Eintrag mit den
+erzeugten Positionen; der Eskalationstest prüft eine interne Admin-Notification
+für einen nicht auflösbaren Empfänger. Ein externer Discord-, Drive- oder
+Gmail-Nachweis ist darin absichtlich nicht enthalten.
+
 Der aktuelle npm-Audit ist für Website und Discord sauber (`0 vulnerabilities`).
 Website, Provider und Discord-Adapter verwenden zusätzlich auf Digest gepinnte
 Base-Images; PostgreSQL, n8n und Mailpit sind ebenfalls digest-gepinnt.
-`security-audit.sh` nutzt zusätzlich `pip-audit` und Trivy, wenn sie lokal
-installiert sind; fehlen diese Werkzeuge, meldet das Skript die Lücke explizit,
-statt einen vollständigen Produktionsaudit zu behaupten.
+Für eine Prüfung mit lokalem npm-Cache kann der npm-Teil ausdrücklich offline
+laufen. Die beiden optionalen Scanner können alternativ temporär über `uvx`
+und Docker ausgeführt werden:
+
+```bash
+NORDBREW_SECURITY_OFFLINE=1 \
+NORDBREW_PIP_AUDIT_UVX=1 \
+NORDBREW_TRIVY_DOCKER=1 \
+./scripts/security-audit.sh
+```
+
+`security-audit.sh` verlangt für einen vollständigen Release-Gate zusätzlich
+`pip-audit` und Trivy. Fehlt einer der Scanner und ist kein Fallback aktiviert,
+endet der Lauf mit Status 2, statt einen vollständigen Produktionsaudit zu
+behaupten. Der Trivy-Fallback verwendet das feste Image
+`aquasec/trivy:0.58.1` und einen lokalen Docker-Cache.
 
 Für einen vollständigen Neuaufbau des lokalen Demo-Volumes:
 

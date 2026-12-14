@@ -16,6 +16,7 @@ examples_path = ROOT / "backend/n8n/contracts/lead-intake.v3.examples.json"
 workflow_path = ROOT / "backend/n8n/workflows/lead-intake.json"
 website_helper = ROOT / "website/lib/recommendation.ts"
 products_path = ROOT / "website/data/products.json"
+provider_path = ROOT / "backend/local-provider/app.py"
 
 schema = json.loads(schema_path.read_text(encoding="utf-8"))
 examples = json.loads(examples_path.read_text(encoding="utf-8"))
@@ -23,6 +24,7 @@ workflow = json.loads(workflow_path.read_text(encoding="utf-8"))
 if isinstance(workflow, list):
     workflow = workflow[0]
 products = json.loads(products_path.read_text(encoding="utf-8"))
+provider = provider_path.read_text(encoding="utf-8")
 
 request_schema = schema["properties"]["request"]
 required_fields = set(request_schema["required"])
@@ -96,5 +98,12 @@ assert ranges[0][0] == headcount_schema["minimum"], (
 )
 for (_, high, product), (low, _, following) in zip(ranges, ranges[1:]):
     assert low == high + 1, f"Gap or overlap between {product} and {following}."
+
+# 6. The self-contained provider audits the created CRM graph, including the
+# positions derived from the product catalogue.
+assert "local-provider-lead-intake" in provider
+assert "governance.audit_events" in provider
+assert '"opportunity_id", "owner", "positions"' in provider
+assert "lead_correlation_id" in provider
 
 print("lead intake contract: PASS")

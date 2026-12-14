@@ -1,9 +1,14 @@
 # Entscheidungslog: lokale Demo-Firma
 
-Stand: 2026-12-10
+Stand: 2026-12-14
 Status: verbindlich für den lokalen Portfolio-Demo-Pfad
 
 ## Aktuelle Fortschreibung: Session-Planung
+
+Der lokale Zielpfad ist mit `demo-v1.0.0` veröffentlicht. Neue Arbeit wird
+gegen die aktuelle Architektur und die Release-Checkliste bewertet; externe
+Connectoren und der Department-Gruppenchat sind Anschlussarbeiten, keine
+verdeckten Release-Blocker.
 
 Diese Entscheidungen vom 10. Dezember 2026 ergänzen ältere Einträge und
 überschreiben sie dort, wo sie dem aktuellen Integrationsbranch widersprechen.

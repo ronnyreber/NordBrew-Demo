@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { translate, type Locale } from "@/lib/i18n";
 
 type SourceEvidence = {
@@ -41,6 +41,7 @@ export type ChatWidgetProps = {
   accountName: string;
   roleLabel: string;
   locale: Locale;
+  preview?: boolean;
 };
 
 const MAX_HISTORY_MESSAGES = 100;
@@ -101,7 +102,7 @@ function responseText(body: ChatResponse, fallback: string) {
   return fallback;
 }
 
-export function ChatWidget({ accountKey, accountName, roleLabel, locale }: ChatWidgetProps) {
+export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview = false }: ChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -136,6 +137,13 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale }: ChatW
     messagesEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, open]);
 
+  function submitOnShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = question.trim();
@@ -154,7 +162,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale }: ChatW
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: text, account_key: accountKey }),
+        body: JSON.stringify({ question: text, account_key: accountKey, preview }),
       });
       const body = (await response.json().catch(() => ({}))) as ChatResponse;
       const denied =
@@ -277,10 +285,12 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale }: ChatW
               id="nordbrew-chat-question"
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={submitOnShortcut}
               placeholder={translate(locale, "chat.placeholder")}
               rows={3}
               disabled={busy}
             />
+            <small className="chat-widget__shortcut">{translate(locale, "chat.shortcut")}</small>
             <button type="submit" className="knopf chat-widget__submit" disabled={busy}>
               {busy ? translate(locale, "chat.processing") : translate(locale, "chat.ask")}
             </button>

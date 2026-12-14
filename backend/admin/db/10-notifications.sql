@@ -13,10 +13,10 @@ CREATE TABLE IF NOT EXISTS governance.fixture_user_owner_map (
 );
 
 INSERT INTO governance.fixture_users (fixture_key, display_name, role_key) VALUES
-    ('sales-02', 'Demo Sales 02', 'sales'),
-    ('sales-03', 'Demo Sales 03', 'sales'),
-    ('sales-04', 'Demo Sales 04', 'sales'),
-    ('sales-05', 'Demo Sales 05', 'sales')
+    ('sales-02', 'K. Dohm', 'sales'),
+    ('sales-03', 'T. Ebner', 'sales'),
+    ('sales-04', 'N. Steiner', 'sales'),
+    ('sales-05', 'R. Pawlak', 'sales')
 ON CONFLICT (fixture_key) DO UPDATE SET
     display_name = EXCLUDED.display_name,
     role_key = EXCLUDED.role_key,

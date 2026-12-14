@@ -186,13 +186,15 @@ if [ -n "$angebot_workflow_id" ]; then
   fi
 fi
 
-echo "[phase1] Deaktiviere veraltete doppelte Angebotsworkflows ..."
-for workflow_id in $(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name IN ('NordBrew · Offer Approval Gate v1', 'NordBrew · Offer Approval Required Notification v1') AND id NOT IN ('nordbrew-offer-approval-v1', 'nordbrew-offer-approval-required-v1');"); do
-  workflow_id="${workflow_id//[[:space:]]/}"
-  if [ -n "$workflow_id" ]; then
-    MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n unpublish:workflow --id="$workflow_id"
-  fi
-done
+echo "[phase1] Archiviere veraltete doppelte Angebotsworkflows ..."
+# Keep old execution history for the demo audit, but remove duplicate entries
+# from the active n8n view. The canonical IDs are the repo-owned exports.
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -c "
+  UPDATE n8n.workflow_entity
+     SET active = false, \"isArchived\" = true, \"updatedAt\" = CURRENT_TIMESTAMP
+   WHERE (name = 'NordBrew · Angebot erstellen v1' AND id <> 'FjZv2RL8T2iS9sTm')
+      OR (name = 'NordBrew · Offer Approval Gate v1' AND id <> 'nordbrew-offer-approval-v1')
+      OR (name = 'NordBrew · Offer Approval Required Notification v1' AND id <> 'nordbrew-offer-approval-required-v1');"
 
 workflow_id="$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT id FROM n8n.workflow_entity WHERE name = 'NordBrew · Governance Check v1/v2' ORDER BY \"updatedAt\" DESC LIMIT 1;")"
 workflow_id="${workflow_id//[[:space:]]/}"

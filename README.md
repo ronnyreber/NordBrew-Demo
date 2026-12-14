@@ -58,17 +58,21 @@ documents, and drafts. PostgreSQL stores the local structured demo model and
 workflow audit data. Mailpit captures drafts locally; it does not send them to
 the internet.
 
+The detailed current runtime architecture, data ownership, flows, and security
+boundaries are documented in
+[`docs/architecture-local-demo.md`](docs/architecture-local-demo.md).
+
 ## Run the local demo
 
-The self-contained local profile is currently maintained through the
-notifications contract branch and the integration branch `dev`. The remaining
-work is tracked as eight executable sessions in
+The self-contained local profile is maintained on the integration branch
+`integration/stable-local-demo`. The remaining work is tracked as eight
+executable sessions in
 [`docs/roadmap-sessions.md`](docs/roadmap-sessions.md).
 
 Prerequisites: Docker with Compose v2, Git, and `openssl`.
 
 ```bash
-git clone --branch feature/notifications-contract https://github.com/ronnyreber/NordBrew-Demo.git
+git clone --branch integration/stable-local-demo https://github.com/ronnyreber/NordBrew-Demo.git
 cd NordBrew-Demo
 ./scripts/start-local-demo.sh
 ```
@@ -141,6 +145,7 @@ relicense n8n, PostgreSQL, Mailpit, or other third-party components.
 ## Documentation
 
 - [`docs/local-demo.md`](docs/local-demo.md): installation, operation, reset, and troubleshooting
+- [`docs/architecture-local-demo.md`](docs/architecture-local-demo.md): current local components, data flows, ownership, and boundaries
 - [`docs/agent-instructions.md`](docs/agent-instructions.md): repository and agent working rules
 - [`docs/decision-log-local-demo.md`](docs/decision-log-local-demo.md): current local-demo decisions and deviations
 - [`docs/specs.md`](docs/specs.md): functional target frame and fictional business case

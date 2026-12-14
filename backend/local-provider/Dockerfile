@@ -10,7 +10,14 @@ COPY backend/admin/db/11-data-quality-owner.sql /app/11-data-quality-owner.sql
 COPY backend/admin/db/12-offer-dispatch.sql /app/12-offer-dispatch.sql
 COPY backend/admin/db/13-local-schema-compat.sql /app/13-local-schema-compat.sql
 COPY backend/admin/db/14-template-editor.sql /app/14-template-editor.sql
+COPY backend/admin/db/16-contract-template-drive.sql /app/16-contract-template-drive.sql
 COPY backend/admin/db/15-department-chat.sql /app/15-department-chat.sql
-RUN pip install --no-cache-dir -r /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt \
+    && groupadd --system app \
+    && useradd --system --gid app --home-dir /app --no-create-home app \
+    && mkdir -p /app/data \
+    && chown -R app:app /app
 EXPOSE 8090
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)"]
+USER app
 CMD ["python", "/app/app.py"]
