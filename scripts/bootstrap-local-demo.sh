@@ -24,7 +24,6 @@ set_env_value() {
 
 set_env_value POSTGRES_PASSWORD "$(openssl rand -hex 32)"
 set_env_value N8N_ENCRYPTION_KEY "$(openssl rand -hex 32)"
-set_env_value N8N_ADAPTER_SHARED_SECRET "$(openssl rand -hex 32)"
 chmod 600 .env
 
 echo "Created .env with fresh local-only secrets (values were not printed)."

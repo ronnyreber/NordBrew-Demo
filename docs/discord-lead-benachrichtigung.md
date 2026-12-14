@@ -12,7 +12,7 @@ Readback 2026-12-05: Der NordBrew-Discord-Adapter läuft im lokalen Compose-Stac
 
 Im [Developer Portal](https://discord.com/developers/applications) die Anwendung öffnen:
 
-1. **Bot → Token.** Falls der Token nicht mehr vorliegt, über *Reset Token* einen neuen erzeugen. Er steht in der lokalen `.env` im Wurzelverzeichnis als `DISCORD_LEAD_BOT_TOKEN` und ist zusätzlich in der n8n-Credential hinterlegt; beide liegen außerhalb der Versionsverwaltung. Die Schlüssel ohne Werte stehen in `.env.example`.
+1. **Bot → Token.** Der frühere Workflow ist archiviert. Bei einer erneuten Einrichtung einen neuen Token ausschließlich in der zugehörigen n8n-Credential speichern. Keine zweite Kopie in `.env` ablegen.
 2. Privilegierte Intents (*Message Content*, *Server Members*, *Presence*) bleiben **aus**. Zum Senden von Nachrichten braucht der Bot keines davon.
 3. **OAuth2 → URL Generator**: Scope `bot` auswählen. Bei den Berechtigungen genügen **Send Messages** und **Embed Links**.
 4. Die erzeugte URL im Browser öffnen, den Server „NordBrew AI Demo“ auswählen, bestätigen.
