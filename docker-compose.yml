@@ -62,7 +62,7 @@ services:
       # Das verhindert, dass ein importierter Code-/Expressions-Knoten alle
       # Container-Umgebungsvariablen lesen kann.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
-      NORDBREW_SALES_MAILBOX: ${NORDBREW_SALES_MAILBOX:-vertrieb@nordbrew.example}
+      NORDBREW_SALES_MAILBOX: ${NORDBREW_SALES_MAILBOX:vertrieb@nordbrew.example}
       KNOWLEDGE_GATEWAY_URL: ${KNOWLEDGE_GATEWAY_URL:-}
       SALES_CONNECTOR_URL: ${SALES_CONNECTOR_URL:-}
     healthcheck:
