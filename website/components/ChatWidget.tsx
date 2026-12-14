@@ -111,7 +111,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const messagesEnd = useRef<HTMLDivElement>(null);
+  const messagesBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMessages(readHistory(accountKey));
@@ -136,7 +136,14 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
 
   useEffect(() => {
     if (!open) return;
-    messagesEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const box = messagesBox.current;
+    const last = box?.lastElementChild;
+    if (!box || !last) return;
+    if (messages.at(-1)?.role === "assistant") {
+      box.scrollTop += last.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
   }, [messages, open]);
 
   function submitOnShortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -251,7 +258,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
             </button>
           </header>
 
-          <div className="chat-widget__messages" aria-live="polite">
+          <div ref={messagesBox} className="chat-widget__messages" aria-live="polite">
             {messages.length === 0 ? (
               <p className="chat-widget__empty">
                 {translate(locale, "chat.empty")}
@@ -275,7 +282,6 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
                 </article>
               ))
             )}
-            <div ref={messagesEnd} />
           </div>
 
           {notice ? (
