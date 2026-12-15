@@ -10,7 +10,7 @@ Es gelten die [Projektgrundsätze](constitutions.md). [tasks.md](tasks.md) enth�
 
 ## Aktuelles Ausführungsprofil
 
-Für die Portfolio-Vorführung ist `integration/stable-local-demo` das
+Für die Portfolio-Vorführung ist `main` bei Release `v1.1.0` das
 maßgebliche lokale Profil: PostgreSQL/`crm.*` und die versionierten synthetischen
 Snapshots sind die führende strukturierte Demoquelle; lokale Dokumente und
 Mailpit ersetzen Drive/Gmail. Die Google-/Discord-Connectoranforderungen in
@@ -489,7 +489,7 @@ SpreeWorks Coworking fragt per E-Mail zwei NB Office 50 inklusive Wartung und Bo
 
 > Dieser Abschnitt beschreibt den ursprünglichen Google-/Discord-orientierten
 > Zielrahmen. Er ist kein Nachweis, dass diese Connectoren im lokalen
-> `demo-v1.0.0`-Start aktiv sind. Für den tatsächlich startbaren Stand siehe
+> `v1.1.0`-Start aktiv sind. Für den tatsächlich startbaren Stand siehe
 > [`architecture-local-demo.md`](architecture-local-demo.md).
 
 | Baustein | Aufgabe |

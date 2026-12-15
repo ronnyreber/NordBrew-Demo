@@ -1,4 +1,5 @@
-# Pinned on 2026-12-10; refresh deliberately with a dependency/image audit.
+# Pinned on 2026-12-15; OS packages are upgraded during the image build and
+# the base digest is refreshed deliberately with a dependency/image audit.
 FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
 COPY backend/local-provider/app.py /app/app.py
@@ -14,7 +15,11 @@ COPY backend/admin/db/13-local-schema-compat.sql /app/13-local-schema-compat.sql
 COPY backend/admin/db/14-template-editor.sql /app/14-template-editor.sql
 COPY backend/admin/db/16-contract-template-drive.sql /app/16-contract-template-drive.sql
 COPY backend/admin/db/15-department-chat.sql /app/15-department-chat.sql
-RUN pip install --no-cache-dir -r /app/requirements.txt \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir --upgrade 'pip>=26.1.2' \
+    && pip install --no-cache-dir -r /app/requirements.txt \
     && groupadd --system app \
     && useradd --system --gid app --home-dir /app --no-create-home app \
     && mkdir -p /app/data \

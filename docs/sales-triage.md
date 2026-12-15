@@ -3,7 +3,7 @@
 > Historische Connector-Dokumentation. Mailadressen und externe IDs sind durch Beispiele ersetzt. Für die lokale Demo gelten die [aktuellen Startanweisungen](local-demo.md).
 
 > **Dokumentstatus:** Historischer Gmail-/Ollama-Connectorpfad für UC-01.
-> Nicht Teil des lokalen `demo-v1.0.0`-Standardstarts. Der aktuelle lokale
+> Nicht Teil des lokalen `v1.1.0`-Standardstarts. Der aktuelle lokale
 > Wissenschat und die lokalen Demo-Flows sind in
 > [`architecture-local-demo.md`](architecture-local-demo.md) beschrieben.
 

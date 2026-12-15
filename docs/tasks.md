@@ -138,7 +138,7 @@ Katalog und Freigabe. Die Entwürfe dienen als UI-Referenzen.
 
 ## Definition of Done
 
-Für `demo-v1.0.0` gilt die lokale Definition of Done: frischer Clone,
+Für `v1.1.0` gilt die lokale Definition of Done: frischer Clone,
 Compose-Start, lokale Workflows, Rollen-/Scope-Prüfung, Wissenschat,
 UC-04/UC-05, Draft-Mail, Admin-/Due-Pfad, Tests und Security-Gates sind grün.
 Google Drive, Gmail, Discord-Connectoren, Produktionsauthentifizierung und
@@ -146,8 +146,7 @@ Department-Gruppenchat sind ausdrücklich keine Release-Voraussetzung.
 
 ## Aktueller Implementierungsstand – 14. Dezember 2026
 
-Release-Stand: Tag `demo-v1.0.0`, Branch
-`integration/stable-local-demo`. Der lokale Demo-Pfad ist abgeschlossen und
+Release-Stand: Tag `v1.1.0`, Branch `main`. Der lokale Demo-Pfad ist abgeschlossen und
 frisch aus dem Repository startbar. Die folgenden Punkte dokumentieren den
 aktuellen lokalen Umfang; externe Connectoren bleiben bewusst außerhalb des
 Release-Gates.

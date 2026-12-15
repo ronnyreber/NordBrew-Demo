@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d}
+    image: ${POSTGRES_IMAGE:-postgres@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
@@ -31,7 +31,7 @@ services:
       retries: 12
 
   n8n:
-    image: ${N8N_IMAGE:-n8nio/n8n@sha256:a49bc161141d6c4b9c495b5a6e3c7c1932e61d2ed2fe3fdca01262064b4b23ca}
+    image: ${N8N_IMAGE:-n8nio/n8n@sha256:c3bbd8f0b599f729a494b6110e82f37ea7c3e3853ead29987942e9d5f5ef8efc}
     restart: unless-stopped
     entrypoint: ["tini", "--", "/repo-n8n/start-local.sh"]
     depends_on:
@@ -127,7 +127,7 @@ services:
       - nordbrew-local-data:/app/data
 
   mailpit:
-    image: ${MAILPIT_IMAGE:-axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d}
+    image: ${MAILPIT_IMAGE:-axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"

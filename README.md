@@ -64,22 +64,25 @@ boundaries are documented in
 
 ## Run the local demo
 
-The self-contained local profile is maintained on the integration branch
-`integration/stable-local-demo`. The remaining work is tracked as eight
-executable sessions in
-[`docs/roadmap-sessions.md`](docs/roadmap-sessions.md).
+The reproducible local release is `v1.1.0` on `main`. The older integration
+branch remains available for historical comparison.
 
 Prerequisites: Docker with Compose v2, Git, and `openssl`.
 
 ```bash
-git clone --branch integration/stable-local-demo https://github.com/ronnyreber/NordBrew-Demo.git
+git clone --branch v1.1.0 https://github.com/ronnyreber/NordBrew-Demo.git
 cd NordBrew-Demo
 ./scripts/start-local-demo.sh
 ```
 
 The start script creates a local `.env` with fresh random secrets, checks its
-permissions, and starts the Compose stack. On the first run, create the local
-n8n owner account once at [http://localhost:4269/setup](http://localhost:4269/setup).
+permissions, and starts the Compose stack. n8n imports and publishes the seven
+local workflows automatically before its server starts. No n8n owner account
+and no manual workflow import are required for the website, webhooks, local
+offer/contract flows, or the knowledge chat. The optional n8n editor at
+[http://localhost:4269](http://localhost:4269) can be initialized once at
+`/setup` if the workflow UI itself needs to be inspected. Until then, keep the
+local n8n port bound to localhost and do not expose it publicly.
 
 After startup:
 
@@ -91,8 +94,9 @@ After startup:
 
 The workflow exports are versioned in `backend/n8n/workflows/`. The n8n image
 mounts them read-only and `backend/n8n/start-local.sh` imports and publishes
-the local workflows before the normal n8n server starts. No manual workflow
-import is required for the local profile.
+the local workflows before the normal n8n server starts. This bootstrap path
+does not depend on the editor login; the owner account is only for managing
+n8n itself.
 
 The standard demo path uses synthetic local data. The optional Discord adapter
 is started separately and requires local Discord values:
@@ -124,6 +128,13 @@ The standard stack binds ports to `127.0.0.1`, creates local random secrets,
 keeps `.env` out of Git, pins container images by digest, disables MCP by
 default, and blocks n8n workflow expressions from reading container
 environment variables.
+
+The release checks include npm, Python, repository, and image scans. n8n and
+Mailpit are clean in the current image scan; the Local Provider upgrades its
+OS packages and pip during the build. Trivy still reports upstream or bundled
+findings in the official PostgreSQL image and Next's bundled transitive Node
+packages. Those images remain localhost-only in this demo and are not a claim
+of public-production hardening.
 
 This is a local portfolio demo, not a production deployment. A public
 deployment would additionally require real authentication, HTTPS, external
