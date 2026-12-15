@@ -17,7 +17,7 @@ Unterschrift. Die Testfälle stehen im [Abnahmeplan](plan-demo-fixes.md).
 
 ## Aktuelle Fortschreibung: Session-Planung
 
-Der lokale Zielpfad ist mit `demo-v1.0.0` veröffentlicht. Neue Arbeit wird
+Der lokale Zielpfad ist mit `v1.1.0` veröffentlicht. Neue Arbeit wird
 gegen die aktuelle Architektur und die Release-Checkliste bewertet; externe
 Connectoren und der Department-Gruppenchat sind Anschlussarbeiten, keine
 verdeckten Release-Blocker.

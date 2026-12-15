@@ -1,7 +1,7 @@
 # Architektur: lokale NordBrew-Demo
 
-Stand: 14. Dezember 2026
-Geltungsbereich: `integration/stable-local-demo`, Release `demo-v1.0.0`
+Stand: 15. Dezember 2026
+Geltungsbereich: `main`, Release `v1.1.0`
 
 Dieses Dokument beschreibt die tatsächlich startbare lokale Portfolio-Demo.
 Es ist die technische Ergänzung zu [`local-demo.md`](local-demo.md). Das
@@ -72,8 +72,10 @@ Mailpit
 
 `start-local-demo.sh` erzeugt einmalig lokale Secrets, prüft `.env`, startet
 den Compose-Stack und baut Website/Local Provider. `n8n/start-local.sh`
-importiert und veröffentlicht die sieben lokalen Workflows. Bei der ersten
-Einrichtung legt das Startskript die PostgreSQL-Verbindung für n8n an.
+importiert und veröffentlicht die sieben lokalen Workflows. Das funktioniert
+auch ohne n8n-Owner-Account; der Account ist nur für die Editoroberfläche
+relevant. Bei der ersten Einrichtung legt das Startskript die
+PostgreSQL-Verbindung für n8n an.
 Bestehende Zugangsdaten bleiben erhalten. Alte
 Connector-Workflows werden beim lokalen Start unpubliziert, damit fehlende
 Credentials keine falschen Fehler erzeugen.

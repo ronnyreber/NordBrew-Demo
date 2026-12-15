@@ -1,9 +1,9 @@
 # Local Demo Release Checklist
 
-Stand: 14. Dezember 2026  
-Branch: `integration/stable-local-demo`  
-Releasebasis: `demo-v1.0.0`
-Status: Released locally; Tag `demo-v1.0.0` ist auf dem Remote verifiziert
+Stand: 15. Dezember 2026
+Branch: `main`
+Releasebasis: `v1.1.0`
+Status: Releasekandidat; Dokumentation aktualisiert, verbleibende Image-Funde dokumentiert
 
 ## Nachgewiesen
 
@@ -21,8 +21,17 @@ Status: Released locally; Tag `demo-v1.0.0` ist auf dem Remote verifiziert
 - `scripts/test-suite.sh`, TypeScript und `git diff --check` sind grün.
 - Website- und Discord-NPM-Abhängigkeiten melden offline `0 vulnerabilities`.
 - `pip-audit` meldet für den Local Provider keine bekannten Schwachstellen.
-- Trivy meldet für Repository und Demo-Images keine Findings; die verbleibenden
-  Trivy-internen Rego-Warnungen betreffen die Scanner-Regeln, nicht dieses Repo.
+- Der Repository-Scan ist grün; der separate Image-Scan wurde nach den
+  Basis-Image-Updates erneut ausgeführt.
+- n8n 2.50.12 und Mailpit melden im aktuellen Trivy-Scan keine HIGH-/CRITICAL-
+  Funde. Der Provider wurde zusätzlich auf aktuelle OS-Pakete und pip 26.3.1
+  gehärtet.
+- Website und PostgreSQL behalten verbleibende Upstream-/gebündelte Trivy-
+  Funde: Next bündelt transitive Node-Pakete, PostgreSQL bringt die gemeldete
+  Go-Standardbibliothek im offiziellen Image mit. Dafür gibt es im aktuellen
+  Release-Stand keinen kompatiblen, risikofreien Patch im Repository. Das ist
+  für die lokale Demo dokumentiert, aber kein Freibrief für eine öffentliche
+  Produktionsexponierung.
 - Ein frischer isolierter E2E-Lauf nach `71d87d8` ist grün: UX-Runtime,
   UX-Acceptance, Lead-Intake und Admin-Eskalation.
 - Der Desktop-Viewport-Smoke zeigt Pipeline, Accounts, Angebote, Freigaben,
@@ -42,7 +51,7 @@ Status: Released locally; Tag `demo-v1.0.0` ist auf dem Remote verifiziert
    neuen annotierten Tag setzen.
 
 Der vollständige Security-Gate-Lauf, der Desktop-Smoke und das Release-Tag
-`demo-v1.0.0` sind grün. Eine bestehende lokale `.env` wird weiterhin nicht
+`v1.1.0` sind für den bisherigen Stand grün. Eine bestehende lokale `.env` wird weiterhin nicht
 automatisch überschrieben; für einen reproduzierbaren Reset ist ein frischer
 Stack mit neuen Volumes vorgesehen.
 

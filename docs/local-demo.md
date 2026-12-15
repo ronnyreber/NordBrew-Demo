@@ -1,7 +1,7 @@
 # Lokale NordBrew-Demo
 
-Stand: 2026-12-14
-Geltungsbereich: `integration/stable-local-demo`
+Stand: 2026-12-15
+Geltungsbereich: Release `v1.1.0` auf `main`
 
 Dieses Dokument ist die verbindliche Installations- und Betriebsanleitung für
 die Portfolio-Demo. Es beschreibt nur den lokalen Zielpfad; die früheren
@@ -49,7 +49,7 @@ Der Provider ergänzt bei Bestandsvolumes die Diagnosefelder.
 ## 3. Installation
 
 ```bash
-git clone --branch integration/stable-local-demo git@github.com:ronnyreber/NordBrew-Demo.git
+git clone --branch v1.1.0 git@github.com:ronnyreber/NordBrew-Demo.git
 cd NordBrew-Demo
 ./scripts/start-local-demo.sh
 ```
@@ -69,22 +69,25 @@ kann sie mit folgendem Befehl geprüft werden:
 ./scripts/check-local-demo-env.sh
 ```
 
-### Erster n8n-Aufruf
+### n8n-Owner und Workflow-Start
 
-Ein frisches n8n-Volume benötigt einmalig einen lokalen Owner-Account:
+Ein frisches n8n-Volume kann die lokalen Workflows ohne Owner-Account
+importieren, veröffentlichen und ausführen. Deshalb funktionieren Website,
+Webhooks, Wissenschat sowie Angebots- und Vertragsflows direkt nach dem
+Compose-Start. Ein manueller Workflow-Import ist nicht nötig.
 
-1. [http://localhost:4269/setup](http://localhost:4269/setup) öffnen.
-2. Einen lokalen Demo-Owner anlegen.
-3. Keine produktiven Zugangsdaten verwenden.
-
-Die Webhook-Routen werden vom Startskript vor dem n8n-Serverstart importiert
-und veröffentlicht. Ein manueller Workflow-Import ist nicht nötig.
+Der Owner-Account wird nur benötigt, wenn die n8n-Editoroberfläche selbst
+geöffnet und verwaltet werden soll. Dann einmalig
+[http://localhost:4269/setup](http://localhost:4269/setup) öffnen und einen
+lokalen Demo-Owner anlegen. Bis dahin bleibt n8n standardmäßig nur an
+`127.0.0.1` gebunden; diese lokale Demo-Konfiguration darf nicht öffentlich
+exponiert werden.
 
 ## 4. Dienste und Daten
 
 | Dienst | Zweck | Standardbindung |
 | --- | --- | --- |
-| `postgres` | n8n-Datenbank und `crm`-Domänenmodell | `127.0.0.1:5433` |
+| `postgres` | PostgreSQL-17-Alpine-Datenbank für n8n und `crm.*` | `127.0.0.1:5433` |
 | `n8n` | Workflow- und Webhook-Grenze | `127.0.0.1:4269` |
 | `local-provider` | Rollenfilter, Wissensantworten, Dokumente, Drafts | `127.0.0.1:8090` |
 | `mailpit` | lokale SMTP-/Draft-Ansicht | `127.0.0.1:1025`, `8025` |
@@ -148,6 +151,11 @@ Commands sind in der Discord-Dokumentation beschrieben.
 - PostgreSQL und n8n verlangen lokale Secrets. Der optionale Discord-Adapter verweigert den Start ohne eigene Zugangsdaten.
 - Container-Images sind über Digest gepinnt; Updates erfolgen bewusst und mit
   erneutem Audit.
+- Der letzte Image-Scan ist differenziert zu lesen: n8n und Mailpit sind ohne
+  HIGH-/CRITICAL-Funde, der Local Provider wird mit aktualisierten OS-Paketen
+  und pip gebaut. Verbleibende Website-/PostgreSQL-Funde stammen aus
+  gebündelten Next-Abhängigkeiten bzw. dem offiziellen PostgreSQL-Image und
+  werden deshalb nicht durch einen ungetesteten Major-Version-Sprung ersetzt.
 - `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` verhindert den Zugriff importierter
   Expressions-/Code-Knoten auf Container-Umgebungsvariablen.
 - MCP ist standardmäßig deaktiviert.
@@ -217,6 +225,7 @@ Compose-Projektnamen aktiv ist.
 | Webhook 404 nach altem Volume | Stack neu starten; die Workflows werden beim n8n-Start veröffentlicht |
 | alte Daten sichtbar | `docker compose down -v` nur für einen bewussten Demo-Reset verwenden |
 | Port belegt | Variable in `.env` ändern und Stack neu erzeugen |
+| Bestehendes PostgreSQL-16-Volume nach dem Image-Update | Für die Demo einen frischen Stack bzw. `docker compose down -v` mit bewusstem Ziel verwenden; produktive Volumes nicht ohne Migration umstellen. |
 
 ## 10. Archiv und Entscheidungsstand
 
