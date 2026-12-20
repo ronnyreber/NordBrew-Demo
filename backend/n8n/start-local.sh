@@ -59,6 +59,9 @@ fi
 ensure_workflow nordbrew-contract-create-local-v1 /workflows/contract-create-local.json
 ensure_workflow nordbrew-offer-actions-local-v1 /workflows/offer-actions-local.json
 ensure_workflow nordbrew-due-items-process-local-v1 /workflows/due-items-process-local.json
+if [ "${NORDBREW_RAG_INBOX:-}" = "1" ]; then
+  ensure_workflow nordbrew-rag-inbox-local-v1 /workflows/rag-inbox-local.json
+fi
 ensure_workflow BoQ0fZWYvmbyz0Pb /workflows/workflow-fehler.json
 ensure_workflow o5DOPMtZRpYvZpCF /workflows/ausfuehrungen-erfassen.json
 ensure_workflow nordbrew-workflow-runs-cleanup-v1 /workflows/workflow-runs-cleanup.json
@@ -74,6 +77,9 @@ disable_connector_workflow() {
 }
 
 disable_connector_workflow nordbrew-knowledge-query-v1
+if [ "${NORDBREW_RAG_INBOX:-}" != "1" ]; then
+  disable_connector_workflow nordbrew-rag-inbox-local-v1
+fi
 disable_connector_workflow nordbrew-sales-process-v1
 disable_connector_workflow FjZv2RL8T2iS9sTm
 disable_connector_workflow nordbrew-offer-approval-required-v1

@@ -38,6 +38,7 @@ export async function delegation(user: Account, purpose: "ask" | "source", value
 }
 
 export function knowledgeQuestion(text: string) {
+  if (/\b(?:AU-|EM-|aufgabe|tasks?\b|to-?dos?\b|frist(?:en)?\b|überfällig|overdue|fällig|posteingang|postfach|inbox|triage|eingangsmail|e-?mails?\b|mails?\b|antwortentwurf)/iu.test(text)) return true;
   if (/\b(?:VT-|vertrag|verträg|vertraeg|contracts?\b|nachfass|nachhak|wiedervorlage|kontaktpräferenz|kontaktpraeferenz|kontaktsperre|follow[ -]?up|contact preference)/iu.test(text)) return true;
   return /\b(?:AN-(?:TEST-)?\d+|rabatt\w*|nachlass|freigabe\w*|richtlinie\w*|wartung\w*|quellen?\w*|workflow\w*|störung\w*|discount\w*|approval\w*|polic(?:y|ies)|sources?|maintenance|evidence)\b|\d\s*%/iu.test(text);
 }

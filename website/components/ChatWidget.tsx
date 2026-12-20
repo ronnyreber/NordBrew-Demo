@@ -319,6 +319,18 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
                     setQuestion(en ? "How long have my contract drafts been open?" : "Wie lange liegen meine offenen Vertragsentwürfe schon vor?");
                   }}>{en ? "Check open contract drafts" : "Offene Vertragsentwürfe prüfen"}</button>
                 )}
+                {rag && (
+                  <button className="rag-example" type="button" onClick={() => {
+                    setKnowledge(true);
+                    setQuestion(en ? "Which tasks are open for me?" : "Welche Aufgaben sind für mich offen?");
+                  }}>{en ? "My open tasks" : "Meine offenen Aufgaben"}</button>
+                )}
+                {rag && /^(sales-|support-)/.test(accountKey) && (
+                  <button className="rag-example" type="button" onClick={() => {
+                    setKnowledge(true);
+                    setQuestion(en ? "What is in my inbox?" : "Was liegt in meinem Posteingang?");
+                  }}>{en ? "Check inbox" : "Posteingang prüfen"}</button>
+                )}
               </p>
             ) : (
               messages.map((message) => (

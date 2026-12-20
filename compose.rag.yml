@@ -1,5 +1,33 @@
 # Use scripts/rag.sh to keep the pilot isolated from the existing demo.
 services:
+  n8n:
+    depends_on:
+      rag-inbox:
+        condition: service_healthy
+    environment:
+      NORDBREW_RAG_INBOX: "1"
+  rag-inbox:
+    build:
+      context: .
+      dockerfile: backend/local-provider/Dockerfile
+    command: ["python", "/app/triage.py"]
+    restart: unless-stopped
+    depends_on:
+      local-provider:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nordbrew}
+      POSTGRES_USER: ${POSTGRES_USER:-nordbrew}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/bootstrap-local-demo.sh first}
+    volumes:
+      - ./backend/local-provider/triage.py:/app/triage.py:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   postgres:
     # Avoid the root entrypoint path that launches gosu.
     user: postgres
@@ -14,10 +42,11 @@ services:
     volumes:
       - ./backend/local-provider/rag.py:/app/rag.py:ro
       - ./backend/local-provider/sales_knowledge.py:/app/sales_knowledge.py:ro
+      - ./backend/local-provider/work_knowledge.py:/app/work_knowledge.py:ro
       - ./backend/local-provider/rag.sql:/app/rag.sql:ro
       - ./backend/local-provider/knowledge:/app/knowledge:ro
   website:
     environment:
       NORDBREW_RAG_KEY: ${NORDBREW_RAG_KEY:?Use scripts/rag.sh}
-      NORDBREW_PUBLIC_ORIGIN: http://127.0.0.1:3117
+      NORDBREW_PUBLIC_ORIGIN: http://127.0.0.1:${WEBSITE_PORT:-3117}
       NORDBREW_DEFAULT_ACCOUNT: sales-01

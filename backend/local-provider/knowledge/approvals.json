@@ -1,5 +1,16 @@
 [
   {
+    "source_id": "work_guide",
+    "file": "work.md",
+    "title": "Aufgaben und Posteingang",
+    "version": "1.0",
+    "department": "company",
+    "allowed_roles": ["sales", "teamlead_sales", "customer_service", "teamlead_customer_service", "service_tech", "purchasing", "ceo", "admin_ai_ops"],
+    "valid_from": "2026-01-01",
+    "reviewer": "synthetic-demo-review",
+    "sha256": "d51f79ca28391328d730dcefb2d91a1a225ca3f9a39a30dc1bbc0891351ba0d5"
+  },
+  {
     "source_id": "sales_process_guide",
     "file": "sales-process.md",
     "title": "Vertragsprüfung und Wiedervorlage",

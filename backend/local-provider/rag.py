@@ -15,6 +15,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import sales_knowledge as sales
+import work_knowledge as work
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "knowledge"
@@ -116,13 +117,18 @@ def install(db):
                 EMBED if vecs else None, json.dumps(vecs[idx]) if vecs else None))
     db.commit()
     APPROVAL_VECTORS.clear()
-    anchors = vectors(list(APPROVAL_QUERIES.values()), "search_query: ")
+    terms = list(APPROVAL_QUERIES.values()) + [
+        term for guides in (sales.GUIDE, work.GUIDES) for _, de, en in guides.values() for term in (de, en)]
+    anchors = vectors(terms, "search_query: ")
     if anchors:
-        APPROVAL_VECTORS.update(zip(APPROVAL_QUERIES.values(), anchors))
+        APPROVAL_VECTORS.update(zip(terms, anchors))
 
 
 def require_projection(db, role, source):
     resource, parent, fields = {
+        "rag_tasks": ("rag_tasks", "tasks", ["due_id", "entity_id", "kind", "due_at", "recipient", "status"]),
+        "rag_inbox": ("rag_inbox", "email_triage", ["triage_id", "category", "account_id", "received_at",
+                      "status", "contact_preference", "product_id"]),
         "rag_contracts": ("rag_contracts", "contracts", ["contract_id", "revision", "status", "service_package",
                           "created_at", "drafted_at", "sent_at", "signed_at", "offer_id", "offer_revision"]),
         "rag_followup": ("rag_followup", "offers", ["offer_id", "revision", "status", "valid_until", "updated_at",
@@ -131,8 +137,11 @@ def require_projection(db, role, source):
         "discount_rules": ("rag_rules", "discount_rules", ["rule_id", "volume", "approval_from_percent", "max_discount_percent", "approval_role"]),
         "product_catalog": ("rag_products", "product_catalog", ["product_id", "name", "purchase_price"]),
     }.get(source, ("rag_guides", "knowledge_sources", ["heading", "content", "version"]))
-    parents = [parent, "contacts", "due_items", "rag_offers"] if resource == "rag_followup" else [parent]
+    parents = [parent] + {"rag_followup": ["contacts", "due_items", "rag_offers"],
+                          "rag_tasks": ["due_items"], "rag_inbox": ["contacts", "accounts"]}.get(resource, [])
     scope = "all"
+    if resource in work.GUIDES:
+        scope = "own"
     if resource == "rag_offers" or resource in sales.GUIDE:
         scope = {"sales": "own", "teamlead_sales": "team"}.get(role, "all")
     if not db.execute("""SELECT 1 FROM governance.policies p WHERE role_key=%s AND resource_key=%s
@@ -143,7 +152,7 @@ def require_projection(db, role, source):
         raise Restricted
 
 
-def retrieve(db, role, question, lang, process=False):
+def retrieve(db, role, question, lang, guide=None):
     require_projection(db, role, "guides")
     vec = [APPROVAL_VECTORS[question]] if question in APPROVAL_VECTORS else vectors([question], "search_query: ")
     cfg = "english" if lang == "en" else "german"
@@ -152,7 +161,8 @@ def retrieve(db, role, question, lang, process=False):
         SELECT s.source_id,s.section,s.search,s.model,s.embedding
         FROM knowledge.rag_sections s JOIN knowledge.source_registry r USING(source_id)
         WHERE {ELIGIBLE} AND r.source_kind='local_markdown' AND r.current_version=s.version
-          AND s.locale=%s AND (s.source_id='sales_process_guide')=%s
+          AND s.locale=%s AND CASE WHEN %s::text IS NULL
+            THEN s.source_id NOT IN ('sales_process_guide','work_guide') ELSE s.source_id=%s END
       ), scores AS (
         SELECT source_id,section,ts_rank_cd(search,q) AS lex,
           CASE WHEN model=%s AND vector_dims(embedding)=vector_dims(%s::vector)
@@ -167,16 +177,16 @@ def retrieve(db, role, question, lang, process=False):
       ORDER BY (CASE WHEN lex>0 AND a<=20 THEN 1.0/(60+a) ELSE 0 END
              + CASE WHEN sim>=0.55 AND b<=20 THEN 1.0/(60+b) ELSE 0 END) DESC,
              lex DESC,source_id,section LIMIT 5""",
-      (role, lang, process, EMBED, json.dumps(vec[0]) if vec else None, json.dumps(vec[0]) if vec else None,
+      (role, lang, guide, guide, EMBED, json.dumps(vec[0]) if vec else None, json.dumps(vec[0]) if vec else None,
        cfg, question)).fetchall()
     return rows, "hybrid" if any(r["sim"] is not None for r in rows) else "full_text"
 
 
 def language(q):
-    if re.search(r"\b(wie|wann|darf|kann|liegt|welche|mein|meine|bitte|zum|für|bei)\b", q, re.I):
+    if re.search(r"\b(wie|wann|darf|kann|liegt|welche|mein|meine|bitte|zum|für|bei|aufgaben?|posteingang|entwurf|antwortentwurf)\b", q, re.I):
         return "de"
     return "en" if re.search(r"\b(the|is|how|what|who|can|which|does|do|why|please|discount|approval|offer|sources?|"
-                              r"maintenance|send|explain|where|before|check|rental|failure|draft|evidence|should|quotes?|"
+                              r"tasks?|overdue|inbox|reply|emails?|maintenance|send|explain|where|before|check|rental|failure|draft|evidence|should|quotes?|"
                               r"recipient|correlation|references|retrieval|travel|price|sending|contracts?|drafts|follow[ -]?up|contact preference)\b", q, re.I) else "de"
 
 
@@ -222,6 +232,10 @@ def evidence(db, actor, lookup):
         if not row:
             return None
         return ("document", row["heading"], allowed["current_version"], row["content"], row["checksum"])
+    if source == "rag_tasks":
+        return work.tasks(db, actor, locator, datetime.fromisoformat(stamp[0]), en)
+    if source == "rag_inbox":
+        return work.inbox(db, actor, locator, en)
     if role not in SALES:
         return None
     if source in sales.GUIDE:
@@ -332,7 +346,7 @@ def respond(db, claims, question, model):
     sources = []
     def add(source, locator):
         key = [source, locator, lang]
-        if source in sales.GUIDE:
+        if source in sales.GUIDE or source == "rag_tasks":
             # Freeze the elapsed-time display, never the underlying record or permission.
             key.append(datetime.now(timezone.utc).isoformat())
         doc = evidence(db, actor, key)
@@ -351,12 +365,19 @@ def respond(db, claims, question, model):
 
     ids = set(OFFER.findall(question.upper()))
     rates = PERCENT.findall(question)
-    source, locator = sales.intent(question, ids)
+    source, locator = work.intent(question)
+    if not source:
+        source, locator = sales.intent(question, ids)
     if source:
         require_projection(db, role, source)
         if not locator or rates:
             result = incomplete("clarification")
-            if source == "rag_contracts":
+            if source == "rag_tasks":
+                result["answer"] = ("Please specify one task (AU) or account (AC)." if en else
+                                    "Bitte nenne eine einzelne Aufgabe (AU) oder einen Account (AC).")
+            elif source == "rag_inbox":
+                result["answer"] = ("Please specify one message (EM)." if en else "Bitte nenne eine einzelne EM-Nummer.")
+            elif source == "rag_contracts":
                 result["answer"] = ("Please specify one contract ID or ask for open contract drafts." if en else
                                     "Bitte nenne eine Vertragsnummer oder frage nach offenen Vertragsentwürfen.")
             else:
@@ -364,14 +385,22 @@ def respond(db, claims, question, model):
                                     "Bitte nenne die Nummer eines einzelnen offenen Angebots.")
             return result
         record = add(source, locator)
-        section, de_query, en_query = sales.GUIDE[source]
-        hits, mode = retrieve(db, role, en_query if en else de_query, lang, process=True)
+        work_query = source in work.GUIDES
+        guide_id = "work_guide" if work_query else "sales_process_guide"
+        section, de_query, en_query = (work.GUIDES if work_query else sales.GUIDE)[source]
+        hits, mode = retrieve(db, role, en_query if en else de_query, lang, guide=guide_id)
         if not any(h["section"] == section for h in hits):
             return incomplete()
-        guide = add("sales_process_guide", section)
-        return finalize(db, claims, sources, {
+        guide = add(guide_id, section)
+        result = {
             "status": "answered", "outcome": "complete", "response_mode": "local_rule",
-            "retrieval_mode": mode, "answer": f"{record[3]} [1]\n{guide[3]} [2]", "citations": []})
+            "retrieval_mode": mode, "answer": f"{record[3]} [1]\n{guide[3]} [2]", "citations": []}
+        if work_query and record[5]:
+            result["draft_text"] = record[5]
+        if source == "rag_inbox" and record[6]:
+            product = add("product_catalog", "PR-002")
+            result["answer"] += ("\nProduct: " if en else "\nProdukt: ") + product[1] + " [3]"
+        return finalize(db, claims, sources, result)
     if len(ids) > 1 or len(rates) > 1:
         return incomplete("clarification")
     if re.search(r"rabatt|nachlass|freigabe|discount|approval|angebot|\boffers?\b|wartung|maintenance|"

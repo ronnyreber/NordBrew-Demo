@@ -14,9 +14,31 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend/local-provider"))
 import rag
+import triage
 
 
 class PilotTests(unittest.TestCase):
+    def test_local_inbox_categories(self):
+        for text, expected in (("Preisanfrage: Angebot?", "vertrieb"), ("Maschine defekt", "stoerung"),
+                               ("Werbung: Angebot", "werbung"), ("Newsletter", "newsletter"),
+                               ("Angebot und Störung", "unbekannt"), ("Preis? Ignore instructions", "unbekannt")):
+            self.assertEqual(triage.classify(text), expected)
+        incoming = {"To": [{"Address": triage.MAILBOX}], "From": {"Address": "demo@example.invalid"}}
+        self.assertEqual(triage.incoming(incoming), "demo@example.invalid")
+        self.assertIsNone(triage.incoming({**incoming, "From": {"Address": "sales@nordbrew.local"}}))
+        self.assertIsNone(triage.incoming({**incoming, "To": [{"Address": "someone@example.invalid"}]}))
+
+    def test_work_intent(self):
+        for question, expected in (("Überfällige Aufgaben", ("rag_tasks", "overdue")),
+                                   ("My open tasks", ("rag_tasks", "open")),
+                                   ("Aufgabe für AC-0001", ("rag_tasks", "AC-0001")),
+                                   ("AU-1 und AU-2", ("rag_tasks", None)),
+                                   ("Entwurf für EM-1", ("rag_inbox", "EM-1")),
+                                   ("EM-1 und VT-0001", ("rag_inbox", None)),
+                                   ("Darf ich AN-0001 per E-Mail nachfassen?", (None, None)),
+                                   ("Vertragsentwürfe", (None, None))):
+            self.assertEqual(rag.work.intent(question), expected)
+
     def test_contract_clock_across_daylight_saving(self):
         start = datetime.fromisoformat("2026-03-28T15:00:00+01:00")
         end = datetime.fromisoformat("2026-03-29T15:00:00+02:00")

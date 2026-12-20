@@ -1,0 +1,36 @@
+{
+  "id": "nordbrew-rag-inbox-local-v1",
+  "name": "NordBrew · Lokaler Posteingang",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Berlin"
+  },
+  "nodes": [
+    {
+      "parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}},
+      "id": "inbox-schedule",
+      "name": "Inbox Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-250, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://rag-inbox:8090/sync",
+        "options": {"timeout": 45000}
+      },
+      "id": "inbox-sync",
+      "name": "Classify local inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 0]
+    }
+  ],
+  "connections": {
+    "Inbox Schedule": {"main": [[{"node": "Classify local inbox", "type": "main", "index": 0}]]}
+  }
+}

@@ -26,6 +26,9 @@ Weitere Fragen für S. Mertens im unveränderten Pilot
 | Wie ist der Vertragsstatus von VT-0009? | Aktiver Wartungsvertrag. Eine freigegebene Angebotsrevision ist im importierten Datensatz nicht belegt. |
 | Wie lange liegen meine offenen Vertragsentwürfe schon vor? | Die Schaltfläche „Offene Vertragsentwürfe prüfen“ füllt die Frage aus. Der Ausgangsbestand enthält keine offenen Entwürfe. |
 | Wann kann ich bei AN-0001 nachfassen? | Kontaktpräferenz E-Mail, Angebotsfrist und letzte CRM-Änderung. Ohne Versandnachweis bleibt die Prüfung intern. |
+| Welche Aufgaben sind überfällig? | Zahl der eigenen überfälligen Fristen, bis zu zehn Vorgänge und ihre AU-Nummern. Die Frage „Aufgabe AU-1“ öffnet den passenden Eintrag, sofern vorhanden und berechtigt. |
+| Formuliere eine Aufgabe für AC-0001. | Vorschlag zur Prüfung des Ansprechpartners. Es entsteht keine Aufgabe im CRM. |
+| Was liegt in meinem Posteingang? | Bis zu zehn aktuelle Eingänge mit EM-Nummern. Anschließend beispielsweise „Antwortentwurf für EM-1“ mit der angezeigten Nummer fragen. |
 
 Für diese Fragen genügt die Eingabe im persönlichen Chat. Die Teamleitung darf die Vertragsauskunft im eigenen Team verwenden. Die Wiedervorlage ist auf eigene offene Angebote von Sales beschränkt. Bei abgelaufenen Angeboten, fremden Vorgängen oder fehlendem Zugriff gibt es keine Detailauskunft. Nach Änderungen an CRM-Daten oder Rechten die Frage erneut stellen.
 
@@ -36,10 +39,16 @@ Für diese Fragen genügt die Eingabe im persönlichen Chat. Die Teamleitung dar
 | Local Provider | 8117 |
 | PostgreSQL | 5457 |
 | Mailpit UI und SMTP | 8057 und 1057 |
+| Posteingangsdienst `rag-inbox` | Nur im Compose-Netz erreichbar |
+
+Der Pilot verarbeitet ausschließlich synthetische Nachrichten für `vertrieb@nordbrew.example` im lokalen Mailpit. n8n startet die Prüfung einmal pro Minute. Frische Volumes enthalten zunächst keine Eingangsmails. Nur Testadressen aus dem lokalen CRM verwenden. Die SMTP-Adresse für den Pilot lautet `127.0.0.1:1057`. Der Dienst übernimmt keine Anhänge oder Mailtexte in den Wissensindex. Für die Zuordnung zählt ein eindeutiger CRM-Kontakt. Bei gesperrtem oder ungeklärtem E-Mail-Kontaktweg fehlt der Antworttext.
+
+Vertriebsanfragen gehen an den im CRM hinterlegten Accountverantwortlichen. Störungen mit bekanntem Kontakt sieht das Demo-Konto `support-01`. Die Teamleitung Sales sieht bei der Posteingangsfrage nur die Zahl der manuell zu prüfenden Fälle. Werbung und Newsletter erhalten ausschließlich eine Kategorie. Die Admin-Oberfläche des lokalen Mailpit dient dem Testbetrieb und hat eigene Zugriffsgrenzen.
 
 ```bash
 ./scripts/rag.sh ps
 ./scripts/rag.sh logs --tail 30 local-provider
+python3 tests/test_rag_runtime.py --work
 python3 tests/test_rag_runtime.py --sales
 python3 tests/test_rag_runtime.py
 ./scripts/rag.sh exec -T local-provider python - --database < tests/test_rag_runtime.py
@@ -47,6 +56,17 @@ python3 tests/test_rag_runtime.py
 ```
 
 Der vollständige HTTP-Test setzt unveränderte synthetische Testfälle, aktive Vektorsuche und lokale Inferenz voraus. `--sales` prüft separat Verträge und Wiedervorlagen. Der DB-Test prüft Sperren in einer zurückgerollten Transaktion. Der Suchvergleich misst nur die Reihenfolge der Treffer. `./scripts/rag.sh stop` stoppt lediglich den Pilot und erhält seine Daten.
+
+Der SMTP-Test verwendet ausschließlich ein eigenes Testprojekt. Er setzt eine konfigurierte Pilot-`.env` und freie Testports voraus. Die synthetischen Testmails bleiben im separaten Projekt. Der erste Zeitplanlauf kann eine Minute dauern.
+
+```bash
+(
+  export POSTGRES_PORT=5467 N8N_HOST_PORT=4297 WEBSITE_PORT=3127 LOCAL_PROVIDER_PORT=8127
+  export MAILPIT_SMTP_PORT=1067 MAILPIT_UI_PORT=8067
+  docker compose -p nordbrew-rag-uc0801-check -f docker-compose.yml -f compose.rag.yml --profile self-contained up -d --build --wait --wait-timeout 420 &&
+  python3 tests/test_rag_inbox.py
+)
+```
 
 Nach Änderungen an freigegebenen Markdown-Dateien Prüfsumme, Fassung und Freigabe in der [lokalen Liste](../backend/local-provider/knowledge/approvals.json) prüfen und `./scripts/rag.sh restart local-provider` ausführen. Beim Start wird der kleine Index in einer Transaktion neu aufgebaut. Bei ungültiger Prüfsumme startet der Pilot-Provider nicht. Bei fehlenden Embeddings bleibt Volltext verfügbar. Meldet Ollama bei der Antwortgenerierung einen Speicherfehler (HTTP 500 mit `out of memory`), versucht der Pilot einmal dieselbe Anfrage auf der CPU. Das kann länger dauern. Wenn auch dieser Versuch fehlschlägt, erscheint der freigegebene Originalabschnitt.
 

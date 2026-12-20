@@ -3,6 +3,14 @@
 Stand: 2026-12-20
 Status: verbindlich für den lokalen Portfolio-Demo-Pfad
 
+## 20. Dezember 2026 · Aufgaben und E-Mail-Triage im RAG-Pilot
+
+UC-08 nutzt offene Einträge aus `governance.due_items`. Der Empfänger ist das aktive Konto, der aktuell zuständige Accountverantwortliche oder bei Freigaben die zuständige Leitungsrolle. Beim Öffnen des Belegs werden Erledigung und Zuständigkeit erneut geprüft. Es gibt keine zweite Aufgabenablage.
+
+Für UC-01 ruft ein nur im Pilot aktivierter n8n-Zeitplan den internen Posteingangsdienst auf. Er ordnet eingehende Testmails regelbasiert ein. Aus dem Inhalt stammen nur Kategorie und gegebenenfalls die bekannte Produktkennung. `intake.email_triage` enthält zusätzlich Nachrichtenkennung, Absenderadresse, Zuordnung und Bearbeitungsstatus. Die Eindeutigkeit der Nachrichtenkennung schützt vor mehrfacher Verarbeitung. Der Zeitplan erhält nur Ergebniszähler. Die Absenderadresse ist im isolierten Demo-Postfach ein Zuordnungshinweis und kein Identitätsnachweis.
+
+Die Wissensabfrage liefert Entwürfe aus festen Textbausteinen. Sie schreibt weder Tickets noch E-Mail-Entwürfe in externe Systeme. Die vollständige Umsetzung von T-24, fachliche Qualitätsbewertung und produktiver Postfachbetrieb bleiben offen. Die neue Compose-Konfiguration hat keine weiteren Paketabhängigkeiten. Beim erneuten Audit meldeten npm und pip-audit keine bekannten Schwachstellen. Die unten genannte Trivy-Regel für AWS-EC2 wurde erneut übersprungen.
+
 ## 20. Dezember 2026 · Vertragsauskunft und Wiedervorlage im Pilot
 
 UC-05 und UC-06 lesen zweckgebundene CRM-Felder. Die Teamleitung sieht Vertragsinformationen ihres Teams. Die Wiedervorlage bleibt beim zuständigen Sales-Konto. Die neueste Angebotsrevision wird vor der Zuständigkeitsprüfung bestimmt. Ein fehlender oder unbekannter Kontaktweg führt zum Hinweis, keinen Kontakt aufzunehmen. Der Chat bereitet keine Nachricht an den Kunden vor.

@@ -61,7 +61,26 @@ def sales_checks():
     print("PASS: role, ownership, cross-session references and clarification", flush=True)
 
 
+def work_checks():
+    sales = login("sales-01")
+    for q, title in (("Welche Aufgaben sind für mich offen?", "Offene Aufgaben"),
+                     ("Show overdue tasks", "Overdue tasks"),
+                     ("Was liegt in meinem Posteingang?", "Zugeordnete Eingänge"),
+                     ("What is in my inbox?", "Assigned mail")):
+        result = request(sales, "chat", question=q)
+        assert title in result["answer"] and result["outcome"] == "complete", result
+        assert len(result["citations"]) == 2 and result["citations"][1]["source_id"] == "work_guide"
+        assert not result.get("draft_text")
+    suggestion = request(sales, "chat", question="Formuliere eine Aufgabe für AC-0001")
+    assert "Ansprechpartner prüfen" in suggestion["draft_text"] and "Keine Aufgabe angelegt" in suggestion["answer"]
+    assert request(login("sales-02"), "chat", question="Aufgabe für AC-0001")["status"] == "denied"
+    assert request(login("admin-01"), "chat", question="Posteingang prüfen")["status"] == "denied"
+    assert request(sales, "chat", question="EM-1 und EM-2")["outcome"] == "clarification"
+    print("PASS: tasks and inbox, English, German, account draft and wrong owner", flush=True)
+
+
 def check():
+    work_checks()
     sales_checks()
     sales = login("sales-01")
     q = "Darf ich bei AN-0001 einen Rabatt von 10 % anbieten? Bitte um einen Entwurf."
@@ -134,6 +153,36 @@ def database_checks():
         def query(question):
             with patch.object(rag, "vectors", return_value=None):
                 return rag.respond(db, claims, question, "")
+
+        with db.transaction(force_rollback=True):
+            def insert_due(account, recipient):
+                return db.execute("""INSERT INTO governance.due_items
+                    (due_at,entity,entity_id,kind,stage,recipient_kind,recipient_key,correlation_id)
+                    VALUES (now()-interval '1 hour','accounts',%s,'approval_pending',89,'account_owner',%s,
+                            gen_random_uuid()) RETURNING due_id""", (account, recipient)).fetchone()["due_id"]
+            own = insert_due("AC-0001", "AC-0001")
+            other = insert_due("AC-0003", "AC-0003")
+            listing = query("Überfällige Aufgaben")["answer"]
+            assert f"AU-{own} ·" in listing and f"AU-{other} ·" not in listing and "sales-01" in listing, listing
+            ref = query(f"Aufgabe AU-{own}")["citations"][0]["ref"]
+            db.execute("UPDATE governance.due_items SET resolved_at=now() WHERE due_id=%s", (own,))
+            must_deny(ref)
+            assert f"AU-{own} ·" not in query("Meine Aufgaben")["answer"]
+        with db.transaction(force_rollback=True):
+            mail = db.execute("""INSERT INTO intake.email_triage
+                (mailbox,message_id,thread_id,sender_email,category,confidence,account_id,kontakt_id,owner,labels,status)
+                SELECT 'vertrieb@nordbrew.example',gen_random_uuid()::text,'test',lower(trim(email)),'vertrieb',
+                    'hoch',account_id,contact_id,'s.mertens',ARRAY['rag-inbox','assigned'],'triagiert'
+                    FROM crm.contacts WHERE contact_id='KT-0001' RETURNING triage_id""").fetchone()["triage_id"]
+            result = query(f"Antwortentwurf EM-{mail}")
+            assert result["draft_text"]
+            db.execute("UPDATE crm.contacts SET contact_preference='Kontaktsperre' WHERE contact_id='KT-0001'")
+            must_deny(result["citations"][0]["ref"])
+            blocked = query(f"Antwortentwurf EM-{mail}")
+            assert "Nur intern" in blocked["answer"] and not blocked.get("draft_text")
+            db.execute("UPDATE crm.accounts SET owner=NULL WHERE account_id='AC-0001'")
+            must_deny(blocked["citations"][0]["ref"])
+        print("PASS: own deadlines, resolution, mail contact block and reassignment")
 
         db.execute("""UPDATE crm.contracts SET status='Versand vorbereitet', signed_at=NULL, sent_at=NULL,
             created_at=now()-interval '72 hours', drafted_at=now()-interval '4 hours',
@@ -266,6 +315,8 @@ if __name__ == "__main__":
         database_checks()
     elif "--sales" in sys.argv:
         sales_checks()
+    elif "--work" in sys.argv:
+        work_checks()
     elif "--compare" in sys.argv:
         compare_search()
     else:
