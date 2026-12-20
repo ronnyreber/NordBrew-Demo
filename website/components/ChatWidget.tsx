@@ -313,6 +313,12 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
                   setKnowledge(true);
                   setQuestion(en ? "Can I offer a 10% discount on two NB Office 50?" : "Darf ich für zwei NB Office 50 einen Rabatt von 10 % anbieten?");
                 }}>{en ? "Try a discount question" : "Rabattbeispiel ausprobieren"}</button>}
+                {rag && accountKey.startsWith("sales-") && (
+                  <button className="rag-example" type="button" onClick={() => {
+                    setKnowledge(true);
+                    setQuestion(en ? "How long have my contract drafts been open?" : "Wie lange liegen meine offenen Vertragsentwürfe schon vor?");
+                  }}>{en ? "Check open contract drafts" : "Offene Vertragsentwürfe prüfen"}</button>
+                )}
               </p>
             ) : (
               messages.map((message) => (

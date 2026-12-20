@@ -3,6 +3,14 @@
 Stand: 2026-12-20
 Status: verbindlich für den lokalen Portfolio-Demo-Pfad
 
+## 20. Dezember 2026 · Vertragsauskunft und Wiedervorlage im Pilot
+
+UC-05 und UC-06 lesen zweckgebundene CRM-Felder. Die Teamleitung sieht Vertragsinformationen ihres Teams. Die Wiedervorlage bleibt beim zuständigen Sales-Konto. Die neueste Angebotsrevision wird vor der Zuständigkeitsprüfung bestimmt. Ein fehlender oder unbekannter Kontaktweg führt zum Hinweis, keinen Kontakt aufzunehmen. Der Chat bereitet keine Nachricht an den Kunden vor.
+
+Ein Entwurf gilt nur mit passendem Status ohne Versand- und Unterschriftszeit als offen. Für die Liegedauer gilt der Zeitpunkt der CRM-Anlage. Die Quellenansicht berechnet den damaligen Stand mit demselben Bezugszeitpunkt und prüft Daten und Berechtigungen erneut. Vorgangsdaten gehen weder in den Vektorindex noch an das Sprachmodell.
+
+Der Test mit eigenen frischen Volumes bestätigte die Indexierung von 14 Abschnitten und die positiven und negativen Chatfälle. npm und pip-audit meldeten keine bekannten Schwachstellen. Beim Trivy-Dateisystemscan ließ sich eine AWS-EC2-Prüfregel zu AMI-Eigentümern nicht laden. Der bekannte Image-Befund bleibt offen.
+
 ## 20. Dezember 2026 · Getrennter RAG-Pilot
 
 Der bisherige Standardstart bleibt ohne Dokumentenindex. Im [optionalen Pilot](local-demo.md#separater-wissenschat-mit-pgvector) werden autorisierte Abschnitte lokal über PostgreSQL-Volltext und exakte pgvector-Ähnlichkeit gesucht. Beide Ranglisten nutzen dieselbe zuvor eingeschränkte Dokumentmenge. Das Modell wählt einen belegten Satz, die Anwendung prüft ihn gegen den Originaltext. Nur der Fachcode berechnet die Rabattsimulation. Der allgemeine Leitfaden zu Quellen wird unmittelbar wiedergegeben.

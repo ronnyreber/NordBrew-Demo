@@ -8,15 +8,22 @@ Dieses Beispiel bestimmt den ersten Pilot. Dieselbe Leseschnittstelle soll spät
 
 ## Pilot auf diesem Branch
 
-Der [lokale Start und die Tests](../local-demo.md#separater-wissenschat-mit-pgvector) stehen im Runbook. Die nachfolgenden zehn Kapitel beschreiben das weitergehende Zielbild. Der aktuelle Pilot umfasst den persönlichen CRM-Chat, drei synthetisch freigegebene Leitfäden mit zehn DE/EN-Abschnitten und einen begrenzten, rein lesenden Zugriff für UC-04, UC-07 und UC-10.
+Der [lokale Start und die Tests](../local-demo.md#separater-wissenschat-mit-pgvector) stehen im Runbook. Die nachfolgenden zehn Kapitel beschreiben das weitergehende Zielbild. Der persönliche CRM-Chat nutzt vier synthetisch freigegebene Leitfäden mit 14 DE/EN-Abschnitten. Er unterstützt begrenzte Leseabfragen für UC-04, UC-05, UC-06, UC-07 und UC-10.
 
 - Die Beispielrechnung unterstützt den Kauf von NB Office 50 mit ausdrücklich genanntem Prozentsatz. Bei einer Angebotsnummer gilt die jüngste berechtigte Revision mit Kaufgeräten. Service wird ausgeklammert. Miete, Mischfälle mit anderen Produktgruppen und unklare Vorgänge lösen keine eigenständige Rabattentscheidung aus.
+- Bei Verträgen sieht Sales eigene Vorgänge und die Teamleitung ihr Team. Die Übersicht zählt offene Entwürfe und zeigt die fünf ältesten. Die Einzelansicht nennt Status und vorhandenes Leistungspaket. Für offene Entwürfe berechnet sie die Zeit seit der CRM-Anlage und gegebenenfalls seit der Entwurfserstellung. Eine verknüpfte Angebotsrevision erscheint nur mit passendem Account, Leserecht und aktueller Freigabe.
+- Die Wiedervorlage zeigt Sales für ein eigenes offenes Angebot die letzte CRM-Änderung, Gültigkeit, Kontaktpräferenz und einen vorhandenen Prüftermin. Dieser muss zur Revision, zum Versandzähler und zum Empfänger passen. Der Chat legt keine Aufgabe an. Weder die letzte CRM-Änderung noch ein Mailpit-Entwurf belegen Kundenkontakt.
+- Für diese beiden Abläufe kombiniert der Provider den CRM-Beleg mit dem passenden Abschnitt des [Prozessleitfadens](../../backend/local-provider/knowledge/sales-process.md). Die Suche verwendet vorgegebene Fachbegriffe. Die Antwort entsteht aus festen Textbausteinen ohne Übergabe der Datensätze an das Sprachmodell.
 - Das Modell wählt einen vollständigen Satz aus dem besten erlaubten Dokumentabschnitt. Die App akzeptiert nur wörtlich belegte Sätze. Die optionalen Begründungen sind Textvorlagen. Es entstehen keine Freigaben, Mailentwürfe oder CRM-Änderungen.
 - Die [Freigabeliste](../../backend/local-provider/knowledge/approvals.json) ist eine lokale Demo-Vorgabe. Fachliches Vier-Augen-Review, CMS, Verarbeitung beliebiger Dokumentformate, Produktions-SSO, die übrigen Fachadapter und die komplette Abnahme aus [Kapitel 08](08-evaluation.md) bleiben offen.
 
 ### Lokaler Prüflauf am 20. Dezember 2026
 
 Der API-Lauf prüfte alle acht Rollen mit jeweils einer erlaubten und einer abgelehnten Frage. Für AN-0001 lieferte der Pilot drei aufrufbare Belege, die aktuelle Revision, die simulierte Freigaberolle und einen internen Textentwurf. Die Datenbanktests entzogen in einer zurückgerollten Transaktion Quellenfreigabe, Owner und Feldrechte. Chrome zeigte die hybride Antwort und die Quellenansicht bei 1366 und 390 Pixeln Breite.
+
+Die zusätzlichen Vertrags- und Wiedervorlagefragen liefen über Website und n8n auch mit frischen Volumes. Chrome zeigte pro Antwort beide Belege bei 1366 und 390 Pixeln Breite. Die 56 importierten Verträge enthielten keinen offenen Entwurf. Die Tests für getrennte Zeitangaben, Kontaktsperren, Entzug von Rechten und fällige Erinnerungen verwendeten temporäre Daten mit Rollback.
+
+Der folgende Suchvergleich bezieht sich nur auf die drei ursprünglichen Leitfäden. Die Prozessfragen für Verträge und Wiedervorlagen verwenden einen eigenen Suchbereich.
 
 | Rohe Dokumentensuche | Richtiger erster Treffer DE | Richtiger erster Treffer EN | Erwarteter Beleg unter den ersten fünf DE / EN |
 | --- | --- | --- | --- |

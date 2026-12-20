@@ -1,7 +1,9 @@
 """Offline contracts for the curated pilot. No Docker or model required."""
 import base64
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -15,6 +17,25 @@ import rag
 
 
 class PilotTests(unittest.TestCase):
+    def test_contract_clock_across_daylight_saving(self):
+        start = datetime.fromisoformat("2026-03-28T15:00:00+01:00")
+        end = datetime.fromisoformat("2026-03-29T15:00:00+02:00")
+        self.assertEqual(rag.sales.age(start, end, False), "0 T. 23 Std. 0 Min.")
+        self.assertEqual(rag.sales.age(start, start + timedelta(hours=72), True), "3 d 0 h 0 min")
+        self.assertEqual(rag.sales.age(end, start, False), "unklar")
+        self.assertIn("CEST", rag.sales.local_date(end.astimezone(timezone.utc)))
+
+    def test_sales_intent(self):
+        def route(q):
+            return rag.sales.intent(q, set(rag.OFFER.findall(q.upper())))
+        self.assertEqual(route("Wie lange liegen die Vertragsentwürfe?"), ("rag_contracts", "open"))
+        self.assertEqual(route("Contract vt-0009"), ("rag_contracts", "VT-0009"))
+        self.assertEqual(route("Offener Vertrag VT-?"), ("rag_contracts", None))
+        self.assertEqual(route("VT-0009 und AN-0001"), ("rag_contracts", None))
+        self.assertEqual(route("Wartungsvertrag und Rabatt"), (None, None))
+        self.assertEqual(route("Follow-up AN-0001"), ("rag_followup", "AN-0001"))
+        self.assertEqual(route("AN-0001 oder AN-9001 nachfassen?"), ("rag_followup", None))
+
     def test_manifest(self):
         manifest = json.loads((rag.DOCS / "approvals.json").read_text())
         self.assertEqual(len(manifest), len({d["source_id"] for d in manifest}))
@@ -55,9 +76,25 @@ class PilotTests(unittest.TestCase):
             model.side_effect = TimeoutError()
             self.assertEqual(rag.grounded_answer("q", doc, "test"), (doc[3], "deterministic_fallback"))
 
+    def test_local_cpu_retry_only_on_memory_error(self):
+        doc = ("document", "Title", "1", "Check the revision.")
+        with patch.object(rag, "HOST", "http://localhost"), patch.object(rag, "ollama") as model:
+            def failure(message):
+                return rag.HTTPError("http://localhost", 500, "error", {}, BytesIO(message))
+            model.side_effect = [failure(b"cudaMalloc failed: out of memory"),
+                                 {"message": {"content": '{"answer":["Check the revision."]}'}}]
+            self.assertEqual(rag.grounded_answer("q", doc, "test"), (doc[3], "local_llm"))
+            self.assertEqual(model.call_args.args[1]["options"]["num_gpu"], 0)
+            self.assertNotIn("num_gpu", model.call_args_list[0].args[1]["options"])
+            model.reset_mock()
+            model.side_effect = failure(b"other error")
+            self.assertEqual(rag.grounded_answer("q", doc, "test"), (doc[3], "deterministic_fallback"))
+            self.assertEqual(model.call_count, 1)
+
     def test_languages(self):
         self.assertEqual(rag.language("Darf ich zehn Prozent Rabatt anbieten?"), "de")
         self.assertEqual(rag.language("Can I offer a 10% discount?"), "en")
+        self.assertEqual(rag.language("Wann ist das Follow-up für AN-0001?"), "de")
 
 
 if __name__ == "__main__":

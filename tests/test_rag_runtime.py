@@ -29,7 +29,40 @@ def ask(client, question):
     return request(client, "chat", question=question, knowledge=True)
 
 
+def sales_checks():
+    sales = login("sales-01")
+    lead = login("sales-lead-01")
+    # No knowledge flag. These questions must automatically use the protected route.
+    for client, question, expected, source in (
+        (sales, "Wie ist der Vertragsstatus von VT-0009?", ("VT-0009", "aktiv", "Wartungsvertrag"), "rag_contracts"),
+        (lead, "What is the status of contract VT-0009?", ("Service package", "VT-0009", "active"), "rag_contracts"),
+        (sales, "Wie lange liegen meine offenen Vertragsentwürfe schon vor?", ("Offene Vertragsentwürfe",), "rag_contracts"),
+        (sales, "Wann kann ich bei AN-0001 nachfassen?", ("Kein Versand belegt", "E-Mail", "Gültig bis"), "rag_followup"),
+        (sales, "Can I follow up on AN-9001?", ("No recorded send", "email", "Valid through"), "rag_followup"),
+    ):
+        result = request(client, "chat", question=question)
+        assert result["outcome"] == "complete" and result["response_mode"] == "local_rule", result
+        assert all(value in result["answer"] for value in expected) and not result.get("draft_text"), result
+        assert [c["source_id"] for c in result["citations"]] == [source, "sales_process_guide"]
+        for citation in result["citations"]:
+            link = "chat/sources/" + citation["ref"]
+            assert request(client, link)["excerpt"] in result["answer"]
+            request(login("sales-02"), link, 404)
+        print("PASS:", question, result["retrieval_mode"], flush=True)
+    for client, question in (
+        (sales, "Vertragsstatus VT-0002?"), (sales, "AN-0002 nachfassen?"),
+        (lead, "Wiedervorlage AN-0001?"), (login("ceo-01"), "Vertrag VT-0009?"),
+        (login("service-01"), "Open contract drafts?"),
+    ):
+        result = request(client, "chat", question=question)
+        assert result["status"] == "denied" and not result["citations"], result
+    for question in ("Wann nachfassen?", "Verträge VT-0009 und VT-0002?", "Vertragsstatus?"):
+        assert request(sales, "chat", question=question)["outcome"] == "clarification"
+    print("PASS: role, ownership, cross-session references and clarification", flush=True)
+
+
 def check():
+    sales_checks()
     sales = login("sales-01")
     q = "Darf ich bei AN-0001 einen Rabatt von 10 % anbieten? Bitte um einen Entwurf."
     result = ask(sales, q)
@@ -97,6 +130,58 @@ def database_checks():
             except rag.Restricted:
                 return
             raise AssertionError("revoked reference remained visible")
+
+        def query(question):
+            with patch.object(rag, "vectors", return_value=None):
+                return rag.respond(db, claims, question, "")
+
+        db.execute("""UPDATE crm.contracts SET status='Versand vorbereitet', signed_at=NULL, sent_at=NULL,
+            created_at=now()-interval '72 hours', drafted_at=now()-interval '4 hours',
+            offer_id='AN-9001', offer_revision=1, account_id='AC-0001' WHERE contract_id='VT-0009'""")
+        db.execute("""UPDATE crm.contracts SET status='Entwurf', signed_at=NULL, sent_at=NULL
+                      WHERE contract_id='VT-0002'""")
+        draft = query("Wie lange liegt VT-0009 in der Pipeline?")
+        assert all(t in draft["answer"] for t in ("3 T. 0 Std.", "0 T. 4 Std.", "AN-9001", "Kein Versand")), draft
+        ref = draft["citations"][0]["ref"]
+        assert rag.read_ref(db, claims, ref)["excerpt"] in draft["answer"]
+        listing = query("Offene Vertragsentwürfe?")["answer"]
+        assert "VT-0009" in listing and "VT-0002" not in listing
+        db.execute("UPDATE crm.contracts SET account_id=NULL WHERE contract_id='VT-0009'")
+        assert "AN-9001" not in query("Status VT-0009?")["answer"]
+        db.execute("UPDATE crm.contracts SET account_id='AC-0001' WHERE contract_id='VT-0009'")
+        db.execute("UPDATE crm.offers SET owner=NULL WHERE offer_id='AN-9001'")
+        must_deny(ref)
+        assert "AN-9001" not in query("Status VT-0009?")["answer"]
+        db.execute("UPDATE crm.contracts SET sent_at=now() WHERE contract_id='VT-0009'")
+        assert "VT-0009" not in query("Offene Vertragsentwürfe?")["answer"]
+        print("PASS: pipeline and draft clocks, offer link, scoped list and send state")
+
+        db.execute("""UPDATE crm.offers SET status='Versand vorbereitet',drafted_at=now(),sent_at=NULL,
+                      dispatch_count=2,valid_until=current_date+7 WHERE offer_id='AN-0001'""")
+        db.execute("""INSERT INTO governance.due_items
+            (due_at,entity,entity_id,kind,stage,recipient_kind,recipient_key,correlation_id,metadata)
+            VALUES (now()-interval '1 hour','offers','AN-0001','offer_no_reply',99,'account_owner',
+                    'AC-0001',gen_random_uuid(),'{"metadata":{"revision":1,"dispatch_count":1}}')""")
+        question = "Wann nachfassen bei AN-0001?"
+        assert "Keine offene Wiedervorlage" in query(question)["answer"]
+        db.execute("""UPDATE governance.due_items SET metadata='{"metadata":{"revision":1,"dispatch_count":2}}'
+                      WHERE entity='offers' AND entity_id='AN-0001' AND stage=99""")
+        reminder = query(question)
+        assert all(t in reminder["answer"] for t in ("Interne Prüfung fällig", "Mailpit-Entwurf", "Kein Versand"))
+        with db.transaction(force_rollback=True):
+            db.execute("UPDATE knowledge.source_registry SET active=false WHERE source_id='rag_offers'")
+            must_deny(reminder["citations"][0]["ref"])
+        with db.transaction(force_rollback=True):
+            db.execute("""UPDATE governance.policies SET visible_fields=array_remove(visible_fields,'contact_preference')
+                          WHERE resource_key='rag_followup' AND role_key='sales'""")
+            must_deny(reminder["citations"][0]["ref"])
+        db.execute("UPDATE crm.contacts SET contact_preference='Kontaktsperre' WHERE contact_id='KT-0001'")
+        must_deny(reminder["citations"][0]["ref"])
+        blocked = query(question)
+        assert "Nicht kontaktieren" in blocked["answer"] and not blocked.get("draft_text")
+        db.execute("UPDATE crm.offers SET valid_until=current_date-2 WHERE offer_id='AN-0001'")
+        must_deny(blocked["citations"][0]["ref"])
+        print("PASS: dispatch-specific reminder, unconfirmed send, contact restriction and expiry")
 
         db.execute("UPDATE knowledge.source_registry SET active=false WHERE source_id='sales_approval_guide'")
         must_deny(refs[2])
@@ -179,6 +264,8 @@ def compare_search():
 if __name__ == "__main__":
     if "--database" in sys.argv:
         database_checks()
+    elif "--sales" in sys.argv:
+        sales_checks()
     elif "--compare" in sys.argv:
         compare_search()
     else:

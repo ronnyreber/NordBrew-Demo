@@ -1,5 +1,16 @@
 [
   {
+    "source_id": "sales_process_guide",
+    "file": "sales-process.md",
+    "title": "Vertragsprüfung und Wiedervorlage",
+    "version": "1.0",
+    "department": "sales",
+    "allowed_roles": ["sales", "teamlead_sales"],
+    "valid_from": "2026-01-01",
+    "reviewer": "synthetic-demo-review",
+    "sha256": "de482bfcb7dc602eab6a1cb4852134f339300e92135f10fffa325fbbc901af13"
+  },
+  {
     "source_id": "company_knowledge",
     "file": "company.md",
     "title": "Wissensquellen",

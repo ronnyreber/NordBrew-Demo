@@ -19,6 +19,16 @@ Im Worktree für `feature/enterprise-rag` startet `./scripts/rag.sh` das eigene 
 2. Im persönlichen Wissenschat „Rabattbeispiel ausprobieren“ wählen und absenden. Für einen konkreten Vorgang „Darf ich bei AN-0001 einen Rabatt von 10 % anbieten? Bitte um einen Entwurf.“ eingeben. Der tatsächlich gespeicherte Freigabestatus und die Simulation sind getrennt. Es wird keine Änderung am Angebot vorgenommen.
 3. Die nummerierten Belege öffnen. Für eine allgemeine Richtlinienfrage „Interne Leitfäden durchsuchen“ wählen. Beispielsweise „Was muss ich vor dem Versand prüfen?“ fragen. Der Pilot hält den persönlichen Verlauf nur während des geöffneten Chats. Bei Schließen, Ausblenden der Seite oder Wechsel des Kontos wird er geleert.
 
+Weitere Fragen für S. Mertens im unveränderten Pilot
+
+| Frage | Erwartete Auskunft |
+| --- | --- |
+| Wie ist der Vertragsstatus von VT-0009? | Aktiver Wartungsvertrag. Eine freigegebene Angebotsrevision ist im importierten Datensatz nicht belegt. |
+| Wie lange liegen meine offenen Vertragsentwürfe schon vor? | Die Schaltfläche „Offene Vertragsentwürfe prüfen“ füllt die Frage aus. Der Ausgangsbestand enthält keine offenen Entwürfe. |
+| Wann kann ich bei AN-0001 nachfassen? | Kontaktpräferenz E-Mail, Angebotsfrist und letzte CRM-Änderung. Ohne Versandnachweis bleibt die Prüfung intern. |
+
+Für diese Fragen genügt die Eingabe im persönlichen Chat. Die Teamleitung darf die Vertragsauskunft im eigenen Team verwenden. Die Wiedervorlage ist auf eigene offene Angebote von Sales beschränkt. Bei abgelaufenen Angeboten, fremden Vorgängen oder fehlendem Zugriff gibt es keine Detailauskunft. Nach Änderungen an CRM-Daten oder Rechten die Frage erneut stellen.
+
 | Dienst | Port auf 127.0.0.1 |
 | --- | --- |
 | Website | 3117 |
@@ -30,12 +40,15 @@ Im Worktree für `feature/enterprise-rag` startet `./scripts/rag.sh` das eigene 
 ```bash
 ./scripts/rag.sh ps
 ./scripts/rag.sh logs --tail 30 local-provider
+python3 tests/test_rag_runtime.py --sales
 python3 tests/test_rag_runtime.py
 ./scripts/rag.sh exec -T local-provider python - --database < tests/test_rag_runtime.py
 ./scripts/rag.sh exec -T local-provider python - --compare < tests/test_rag_runtime.py
 ```
 
-Der HTTP-Test setzt die unveränderten synthetischen Testfälle, aktive Vektorsuche und lokale Inferenz voraus. Der DB-Test prüft Sperren in einer zurückgerollten Transaktion. Der Suchvergleich misst nur die Reihenfolge der Treffer. `./scripts/rag.sh stop` stoppt lediglich den Pilot und erhält seine Daten. Nach Änderungen an den freigegebenen Markdown-Dateien Prüfsumme, Fassung und Freigabe in der [lokalen Liste](../backend/local-provider/knowledge/approvals.json) prüfen und `./scripts/rag.sh restart local-provider` ausführen. Beim Start wird der kleine Index in einer Transaktion neu aufgebaut. Bei ungültiger Prüfsumme startet der Pilot-Provider nicht. Bei fehlenden Embeddings bleibt Volltext, bei fehlendem Chatmodell der freigegebene Originalabschnitt verfügbar.
+Der vollständige HTTP-Test setzt unveränderte synthetische Testfälle, aktive Vektorsuche und lokale Inferenz voraus. `--sales` prüft separat Verträge und Wiedervorlagen. Der DB-Test prüft Sperren in einer zurückgerollten Transaktion. Der Suchvergleich misst nur die Reihenfolge der Treffer. `./scripts/rag.sh stop` stoppt lediglich den Pilot und erhält seine Daten.
+
+Nach Änderungen an freigegebenen Markdown-Dateien Prüfsumme, Fassung und Freigabe in der [lokalen Liste](../backend/local-provider/knowledge/approvals.json) prüfen und `./scripts/rag.sh restart local-provider` ausführen. Beim Start wird der kleine Index in einer Transaktion neu aufgebaut. Bei ungültiger Prüfsumme startet der Pilot-Provider nicht. Bei fehlenden Embeddings bleibt Volltext verfügbar. Meldet Ollama bei der Antwortgenerierung einen Speicherfehler (HTTP 500 mit `out of memory`), versucht der Pilot einmal dieselbe Anfrage auf der CPU. Das kann länger dauern. Wenn auch dieser Versuch fehlschlägt, erscheint der freigegebene Originalabschnitt.
 
 ## 1. Zielbild
 

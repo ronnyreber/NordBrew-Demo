@@ -38,5 +38,6 @@ export async function delegation(user: Account, purpose: "ask" | "source", value
 }
 
 export function knowledgeQuestion(text: string) {
+  if (/\b(?:VT-|vertrag|verträg|vertraeg|contracts?\b|nachfass|nachhak|wiedervorlage|kontaktpräferenz|kontaktpraeferenz|kontaktsperre|follow[ -]?up|contact preference)/iu.test(text)) return true;
   return /\b(?:AN-(?:TEST-)?\d+|rabatt\w*|nachlass|freigabe\w*|richtlinie\w*|wartung\w*|quellen?\w*|workflow\w*|störung\w*|discount\w*|approval\w*|polic(?:y|ies)|sources?|maintenance|evidence)\b|\d\s*%/iu.test(text);
 }
