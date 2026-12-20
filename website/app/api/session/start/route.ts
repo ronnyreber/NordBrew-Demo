@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, findAccount } from "@/lib/session";
+import { ragCookie, ragEnabled, startRagSession } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,9 @@ export async function GET(request: Request) {
   const target = new URL(account ? "/home" : "/?anmeldung=fehlgeschlagen", origin);
   const response = NextResponse.redirect(target);
   if (account) {
+    if (ragEnabled) response.cookies.set(ragCookie, startRagSession(account), {
+      httpOnly: true, sameSite: "strict", path: "/", maxAge: 43200,
+    });
     response.cookies.set(SESSION_COOKIE, account.fixture_key, {
       httpOnly: true,
       sameSite: "lax",

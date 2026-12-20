@@ -11,6 +11,32 @@ Die technische Architektur ist vollständig in
 [`architecture-local-demo.md`](architecture-local-demo.md) beschrieben. Dieses
 Runbook konzentriert sich auf Installation, Betrieb, Tests und Reset.
 
+## Separater Wissenschat mit pgvector
+
+Im Worktree für `feature/enterprise-rag` startet `./scripts/rag.sh` das eigene Compose-Projekt `nordbrew-rag`. Es verwendet neue Volumes und das auf einen Digest festgelegte PostgreSQL-17-Image mit pgvector. Bestehende Demo-Volumes nicht umhängen. Das Skript ergänzt für diesen Worktree einen lokalen Zufallsschlüssel in der ignorierten `.env`. Zugriff auf Docker, Compose, OpenSSL und ein erreichbares lokales Ollama vorausgesetzt. Vorher mit `ollama list` die installierten Modelle prüfen. Der Pilot verwendet hier `nomic-embed-text:latest` und `mistral-nemo:latest`. Es erfolgt kein Modelldownload.
+
+1. [CRM auf Port 3117](http://127.0.0.1:3117/) öffnen und „Anmelden“ wählen. Der Pilot startet als `sales-01` (S. Mertens). Für parallele lokale Demos ein eigenes Browserprofil verwenden, da Cookies für denselben Host portübergreifend gelten.
+2. Im persönlichen Wissenschat „Rabattbeispiel ausprobieren“ wählen und absenden. Für einen konkreten Vorgang „Darf ich bei AN-0001 einen Rabatt von 10 % anbieten? Bitte um einen Entwurf.“ eingeben. Der tatsächlich gespeicherte Freigabestatus und die Simulation sind getrennt. Es wird keine Änderung am Angebot vorgenommen.
+3. Die nummerierten Belege öffnen. Für eine allgemeine Richtlinienfrage „Interne Leitfäden durchsuchen“ wählen. Beispielsweise „Was muss ich vor dem Versand prüfen?“ fragen. Der Pilot hält den persönlichen Verlauf nur während des geöffneten Chats. Bei Schließen, Ausblenden der Seite oder Wechsel des Kontos wird er geleert.
+
+| Dienst | Port auf 127.0.0.1 |
+| --- | --- |
+| Website | 3117 |
+| n8n | 4287 |
+| Local Provider | 8117 |
+| PostgreSQL | 5457 |
+| Mailpit UI und SMTP | 8057 und 1057 |
+
+```bash
+./scripts/rag.sh ps
+./scripts/rag.sh logs --tail 30 local-provider
+python3 tests/test_rag_runtime.py
+./scripts/rag.sh exec -T local-provider python - --database < tests/test_rag_runtime.py
+./scripts/rag.sh exec -T local-provider python - --compare < tests/test_rag_runtime.py
+```
+
+Der HTTP-Test setzt die unveränderten synthetischen Testfälle, aktive Vektorsuche und lokale Inferenz voraus. Der DB-Test prüft Sperren in einer zurückgerollten Transaktion. Der Suchvergleich misst nur die Reihenfolge der Treffer. `./scripts/rag.sh stop` stoppt lediglich den Pilot und erhält seine Daten. Nach Änderungen an den freigegebenen Markdown-Dateien Prüfsumme, Fassung und Freigabe in der [lokalen Liste](../backend/local-provider/knowledge/approvals.json) prüfen und `./scripts/rag.sh restart local-provider` ausführen. Beim Start wird der kleine Index in einer Transaktion neu aufgebaut. Bei ungültiger Prüfsumme startet der Pilot-Provider nicht. Bei fehlenden Embeddings bleibt Volltext, bei fehlendem Chatmodell der freigegebene Originalabschnitt verfügbar.
+
 ## 1. Zielbild
 
 Die Demo stellt eine kleine fiktive Firma dar, deren Geschäftsprozesse durch

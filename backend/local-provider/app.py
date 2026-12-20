@@ -3638,7 +3638,14 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError):
             self.send_json(400, {"error": "invalid_json"})
             return
-        if self.path == "/v1/knowledge/query":
+        if self.path == "/v1/knowledge/source" or (self.path == "/v1/knowledge/query" and body.get("delegation")):
+            if not os.getenv("NORDBREW_RAG_KEY"):
+                self.send_json(403, {"status": "denied"})
+                return
+            import rag
+            status, result = rag.handle(body, OLLAMA_MODEL, self.path.endswith("/source"))
+            self.send_json(status, result)
+        elif self.path == "/v1/knowledge/query":
             self.send_json(200, query(body))
         elif self.path == "/v1/offers/action":
             status, result = handle_offer_action(body)
@@ -3742,6 +3749,11 @@ if __name__ == "__main__":
         print("local-provider: Postgres normalized domain and compatibility snapshot ready", flush=True)
     except Exception as error:
         print(f"local-provider: Postgres unavailable, fixture fallback active: {error}", flush=True)
+    if os.getenv("NORDBREW_RAG_KEY"):
+        import rag
+        with connect_normalized_database() as rag_connection:
+            rag.install(rag_connection)
+        print("local-provider: curated RAG index ready", flush=True)
     OLLAMA_MODEL, MODEL_STATUS = discover_local_model()
     if OLLAMA_MODEL:
         print(f"Local model selected: {OLLAMA_MODEL} (inference not yet verified)", flush=True)

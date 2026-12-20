@@ -6,7 +6,26 @@ Eine Vertriebsmitarbeiterin fragt im CRM, ob sie für zwei NB Office 50 zehn Pro
 
 Dieses Beispiel bestimmt den ersten Pilot. Dieselbe Leseschnittstelle soll später auch Einkauf, Service, Geschäftsführung und n8n mit den jeweils zulässigen Informationen versorgen. Retrieval-Augmented Generation (RAG) bedeutet hier, dass ein Sprachmodell ausgewählte Belege zur Formulierung erhält. Verbindliche Werte und Entscheidungen liefert die Fachlogik.
 
-## Was heute gilt
+## Pilot auf diesem Branch
+
+Der [lokale Start und die Tests](../local-demo.md#separater-wissenschat-mit-pgvector) stehen im Runbook. Die nachfolgenden zehn Kapitel beschreiben das weitergehende Zielbild. Der aktuelle Pilot umfasst den persönlichen CRM-Chat, drei synthetisch freigegebene Leitfäden mit zehn DE/EN-Abschnitten und einen begrenzten, rein lesenden Zugriff für UC-04, UC-07 und UC-10.
+
+- Die Beispielrechnung unterstützt den Kauf von NB Office 50 mit ausdrücklich genanntem Prozentsatz. Bei einer Angebotsnummer gilt die jüngste berechtigte Revision mit Kaufgeräten. Service wird ausgeklammert. Miete, Mischfälle mit anderen Produktgruppen und unklare Vorgänge lösen keine eigenständige Rabattentscheidung aus.
+- Das Modell wählt einen vollständigen Satz aus dem besten erlaubten Dokumentabschnitt. Die App akzeptiert nur wörtlich belegte Sätze. Die optionalen Begründungen sind Textvorlagen. Es entstehen keine Freigaben, Mailentwürfe oder CRM-Änderungen.
+- Die [Freigabeliste](../../backend/local-provider/knowledge/approvals.json) ist eine lokale Demo-Vorgabe. Fachliches Vier-Augen-Review, CMS, Verarbeitung beliebiger Dokumentformate, Produktions-SSO, die übrigen Fachadapter und die komplette Abnahme aus [Kapitel 08](08-evaluation.md) bleiben offen.
+
+### Lokaler Prüflauf am 20. Dezember 2026
+
+Der API-Lauf prüfte alle acht Rollen mit jeweils einer erlaubten und einer abgelehnten Frage. Für AN-0001 lieferte der Pilot drei aufrufbare Belege, die aktuelle Revision, die simulierte Freigaberolle und einen internen Textentwurf. Die Datenbanktests entzogen in einer zurückgerollten Transaktion Quellenfreigabe, Owner und Feldrechte. Chrome zeigte die hybride Antwort und die Quellenansicht bei 1366 und 390 Pixeln Breite.
+
+| Rohe Dokumentensuche | Richtiger erster Treffer DE | Richtiger erster Treffer EN | Erwarteter Beleg unter den ersten fünf DE / EN |
+| --- | --- | --- | --- |
+| Volltext | 20/25 | 21/25 | 21/25 und 21/25 |
+| Hybrid mit `nomic-embed-text:latest` | 21/25 | 25/25 | 24/25 und 25/25 |
+
+Der [lokale Vergleich](../../tests/test_rag_runtime.py) verwendet 50 Fachfragen und zehn fachfremde Fragen. Bei beiden Verfahren hatte eine fachfremde Frage einen rohen Treffer. Der Test misst die Suche vor den zusätzlichen Prüfungen für eine Antwort. Die Ähnlichkeitsschwelle 0,55 wurde auf diesen Fragen ausgewählt. Für die unabhängige Abnahme sind ein getrenntes Fragenset, fachliche Bewertung und Latenzmessungen nach Kapitel 08 erforderlich.
+
+## Bisheriger Standard und Zielbild
 
 Der [lokale Chat](../architecture-local-demo.md) verbindet Website, n8n, Local Provider und strukturierte Daten. [UC-07](../specs.md) beschreibt den fachlichen Ausbau. Das [Decision Log](../decision-log-local-demo.md) grenzt Dokumenten-RAG ausdrücklich aus dem bisherigen MVP aus. Diese Spezifikation beschreibt den nächsten Ausbau. Sie ändert weder Installation noch Laufzeit oder Freigabestatus. Alle Beispiele sind synthetisch.
 

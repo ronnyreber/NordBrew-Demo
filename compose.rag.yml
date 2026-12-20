@@ -1,0 +1,22 @@
+# Use scripts/rag.sh to keep the pilot isolated from the existing demo.
+services:
+  postgres:
+    # Avoid the root entrypoint path that launches gosu.
+    user: postgres
+    security_opt:
+      - no-new-privileges:true
+    image: pgvector/pgvector@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+  local-provider:
+    environment:
+      NORDBREW_RAG_KEY: ${NORDBREW_RAG_KEY:?Use scripts/rag.sh}
+      RAG_EMBED_MODEL: ${RAG_EMBED_MODEL-nomic-embed-text:latest}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-mistral-nemo:latest}
+    volumes:
+      - ./backend/local-provider/rag.py:/app/rag.py:ro
+      - ./backend/local-provider/rag.sql:/app/rag.sql:ro
+      - ./backend/local-provider/knowledge:/app/knowledge:ro
+  website:
+    environment:
+      NORDBREW_RAG_KEY: ${NORDBREW_RAG_KEY:?Use scripts/rag.sh}
+      NORDBREW_PUBLIC_ORIGIN: http://127.0.0.1:3117
+      NORDBREW_DEFAULT_ACCOUNT: sales-01

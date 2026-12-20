@@ -6,6 +6,7 @@ import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { NotificationInbox } from "@/components/NotificationInbox";
 import { currentAccount, listAccounts } from "@/lib/session";
 import { currentLocale } from "@/lib/locale-server";
+import { ragEnabled } from "@/lib/rag";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,8 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
       </header>
       <main className="intern__inhalt">{children}</main>
       <ChatWidget
+        key={account.fixture_key}
+        rag={ragEnabled}
         accountKey={account.fixture_key}
         accountName={account.display_name}
         roleLabel={account.role_label}

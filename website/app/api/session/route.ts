@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, findAccount } from "@/lib/session";
+import { ragCookie, ragEnabled, startRagSession } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,9 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ ok: true, account });
+  if (ragEnabled) response.cookies.set(ragCookie, startRagSession(account), {
+    httpOnly: true, sameSite: "strict", path: "/", maxAge: 43200,
+  });
   response.cookies.set(SESSION_COOKIE, account.fixture_key, {
     httpOnly: true,
     sameSite: "lax",
@@ -35,5 +39,6 @@ export async function POST(request: Request) {
 export async function DELETE() {
   const response = NextResponse.json({ ok: true });
   response.cookies.delete(SESSION_COOKIE);
+  response.cookies.delete(ragCookie);
   return response;
 }

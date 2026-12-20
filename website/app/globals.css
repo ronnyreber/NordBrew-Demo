@@ -471,6 +471,20 @@ a {
   font-size: 18px;
 }
 
+.chat-sources, .chat-draft { margin-top: 12px; border-top: 1px solid var(--rahmen); padding-top: 10px; }
+.chat-sources { display: grid; gap: 6px; font-size: 13px; }
+.chat-sources button, .rag-example {
+  background: var(--sand); color: var(--rost); padding: 8px 10px; font: inherit;
+  text-align: left; border: 1px solid var(--rahmen); border-radius: 8px; cursor: pointer;
+}
+.chat-sources button:hover, .rag-example:hover { border-color: var(--rost); }
+.chat-sources small { display: block; color: var(--text-leise); overflow-wrap: anywhere; }
+.chat-sources dialog { width: min(410px, 90vw); margin: auto; padding: 22px; border: 0; border-radius: 14px; line-height: 1.55; }
+.chat-sources dialog p { margin: 14px 0; }
+.chat-sources dialog::backdrop { background: rgb(21 36 30 / 40%); }
+.rag-example { display: block; margin: 12px auto 0; background: var(--weiss); }
+.chat-widget__form .rag-toggle { display: flex; align-items: center; gap: 7px; grid-column: 1 / -1; cursor: pointer; }
+.rag-toggle input { accent-color: var(--rost); width: auto; }
 .chat-widget__panel {
   display: grid;
   grid-template-rows: auto minmax(150px, 1fr) auto auto auto;

@@ -2,7 +2,7 @@
   "id": "nordbrew-company-chat-local-v1",
   "name": "NordBrew · Company Chat Local Provider v1",
   "active": false,
-  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "none", "errorWorkflow": "BoQ0fZWYvmbyz0Pb"},
+  "settings": {"executionOrder": "v1", "saveDataErrorExecution": "none", "saveDataSuccessExecution": "none", "errorWorkflow": "BoQ0fZWYvmbyz0Pb"},
   "nodes": [
     {
       "parameters": {"httpMethod": "POST", "path": "nordbrew/company-chat-local", "responseMode": "responseNode", "options": {}},
@@ -15,7 +15,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? body.query ?? {};\nconst text = String(request.text ?? body.question ?? '').trim();\nreturn [{ json: { question: text, source_ids: request.source_ids ?? body.source_ids ?? [], principal: { role_key: principal.role_key ?? body.role_key ?? null, fixture_user: principal.fixture_user ?? principal.external_user_id ?? null }, source: body.source ?? 'n8n-local' } }];"
+        "jsCode": "const body = $json.body ?? $json;\nconst principal = body.principal ?? {};\nconst request = body.request ?? body.query ?? {};\nconst text = String(request.text ?? body.question ?? '').trim();\nreturn [{ json: { question: text, record: request.record ?? null, delegation: $json.headers?.[\"x-nordbrew-rag\"] ?? null, source_ids: request.source_ids ?? body.source_ids ?? [], principal: { role_key: principal.role_key ?? body.role_key ?? null, fixture_user: principal.fixture_user ?? principal.external_user_id ?? null }, source: body.source ?? 'n8n-local' } }];"
       },
       "id": "normalize-local-chat",
       "name": "Normalize Local Chat Request",

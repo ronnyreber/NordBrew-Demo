@@ -1,7 +1,17 @@
 # Entscheidungslog: lokale Demo-Firma
 
-Stand: 2026-12-14
+Stand: 2026-12-20
 Status: verbindlich für den lokalen Portfolio-Demo-Pfad
+
+## 20. Dezember 2026 · Getrennter RAG-Pilot
+
+Der bisherige Standardstart bleibt ohne Dokumentenindex. Im [optionalen Pilot](local-demo.md#separater-wissenschat-mit-pgvector) werden autorisierte Abschnitte lokal über PostgreSQL-Volltext und exakte pgvector-Ähnlichkeit gesucht. Beide Ranglisten nutzen dieselbe zuvor eingeschränkte Dokumentmenge. Das Modell wählt einen belegten Satz, die Anwendung prüft ihn gegen den Originaltext. Nur der Fachcode berechnet die Rabattsimulation. Der allgemeine Leitfaden zu Quellen wird unmittelbar wiedergegeben.
+
+Das CRM signiert kurzlebige Abfragen mit Sitzungsbindung. n8n transportiert die Delegation und speichert für diesen Workflow weder erfolgreiche noch fehlgeschlagene Ausführungsdaten regulär. Die Quellenroute prüft die Sitzung und ruft den Provider erneut auf. Datenbank, Rollenprojektion, Register, zuständiges Konto, aktuelle Fassung und Beleginhalt sind für die Ausgabe maßgeblich. Eine Referenz gilt höchstens zehn Minuten. Abgelaufene Referenzen werden beim nächsten Abruf bereinigt.
+
+Diese Entscheidung gilt für die lokale Demo mit synthetischen Identitäten. Sie erteilt keine Betriebsfreigabe. Der bisherige lokale Chatvertrag für andere Anfragen bleibt bestehen. Für externe Bereitstellung fehlen insbesondere produktive Identitätsprüfung und Diensttrennung, getrennte Datenbankzugänge, geregelte Freigabeprozesse und ein unabhängiger Qualitätstest.
+
+Der lokale Trivy-Scan des pgvector-Images am 20. Dezember meldete CVE-2025-68121 in der eingebetteten Go-Bibliothek von `gosu`. PostgreSQL startet im Pilot direkt als Benutzer `postgres` mit `no-new-privileges`. Der Einstieg als root mit anschließendem `gosu`-Aufruf entfällt. Der Befund im Image bleibt bestehen und ist vor einer Produktionsfreigabe mit einem aktualisierten Image erneut zu prüfen.
 
 ## 14. Dezember 2026 – Abnahme der lokalen Demo
 

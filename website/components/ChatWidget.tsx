@@ -2,6 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { translate, type Locale } from "@/lib/i18n";
+import { ChatSources, type Citation } from "./ChatSources";
 
 type SourceEvidence = {
   source_id?: string | null;
@@ -14,6 +15,8 @@ type SourceEvidence = {
 type MessageStatus = "answered" | "denied" | "error";
 
 type ChatMessage = {
+  citations?: Citation[];
+  draft?: string;
   id: string;
   role: "user" | "assistant";
   content: string;
@@ -23,6 +26,9 @@ type ChatMessage = {
 };
 
 type ChatResponse = {
+  retrieval_mode?: string;
+  citations?: Citation[];
+  draft_text?: string;
   response_mode?: string;
   llm_model?: string;
   answer?: unknown;
@@ -44,6 +50,7 @@ export type ChatWidgetProps = {
   roleLabel: string;
   locale: Locale;
   preview?: boolean;
+  rag?: boolean;
 };
 
 const MAX_HISTORY_MESSAGES = 100;
@@ -104,7 +111,10 @@ function responseText(body: ChatResponse, fallback: string) {
   return fallback;
 }
 
-export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview = false }: ChatWidgetProps) {
+export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview = false, rag = false }: ChatWidgetProps) {
+  const [knowledge, setKnowledge] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  const en = locale === "en";
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -114,13 +124,32 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
   const messagesBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMessages(readHistory(accountKey));
+    setMessages(rag ? [] : readHistory(accountKey));
     setNotice(null);
     setLoadedFor(accountKey);
-  }, [accountKey]);
+    return () => active.current?.abort();
+  }, [accountKey, rag]);
 
   useEffect(() => {
-    if (loadedFor !== accountKey) return;
+    if (!rag) return;
+    function flush() {
+      active.current?.abort();
+      setBusy(false);
+      setMessages([]);
+      setQuestion("");
+      setNotice(null);
+    }
+    const hide = () => { if (document.hidden) flush(); };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [rag]);
+
+  useEffect(() => {
+    if (rag || loadedFor !== accountKey) return;
     try {
       window.localStorage.setItem(
         historyKey(accountKey),
@@ -132,7 +161,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
         text: translate(locale, "chat.historyError"),
       });
     }
-  }, [accountKey, loadedFor, messages]);
+  }, [accountKey, loadedFor, messages, rag]);
 
   useEffect(() => {
     if (!open) return;
@@ -166,14 +195,18 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
     setQuestion("");
     setMessages((current) => [...current, newMessage({ role: "user", content: text })]);
     setBusy(true);
+    const controller = new AbortController();
+    active.current = controller;
 
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: text, account_key: accountKey, preview }),
+        body: JSON.stringify({ question: text, account_key: accountKey, preview, knowledge: rag && knowledge }),
+        signal: controller.signal,
       });
       const body = (await response.json().catch(() => ({}))) as ChatResponse;
+      if (controller.signal.aborted) return;
       const denied =
         body.status === "denied" ||
         body.access_decision === "deny" ||
@@ -191,10 +224,13 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
           : translate(locale, "chat.failed"),
       );
       const sourceEvidence = isSourceEvidence(body.source_evidence) ? body.source_evidence : null;
+      const method = body.retrieval_mode === "hybrid" ? "Hybrid" : body.retrieval_mode === "full_text" ? (en ? "Full text" : "Volltext") : "";
+      const label = [method, mode].filter(Boolean).join(" · ");
 
       setMessages((current) => [
         ...current,
-        newMessage({ role: "assistant", content: mode ? `${mode}\n\n${content}` : content, status, source_evidence: sourceEvidence }),
+        newMessage({ role: "assistant", content: label ? `${label}\n\n${content}` : content, status,
+          source_evidence: sourceEvidence, citations: body.citations, draft: body.draft_text }),
       ]);
       if (status === "denied") {
         setNotice({ tone: "denied", text: translate(locale, "chat.deniedNotice") });
@@ -202,6 +238,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
         setNotice({ tone: "error", text: translate(locale, "chat.failed") });
       }
     } catch {
+      if (controller.signal.aborted) return;
       setMessages((current) => [
         ...current,
         newMessage({
@@ -212,13 +249,23 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
       ]);
       setNotice({ tone: "error", text: translate(locale, "chat.unreachableShort") });
     } finally {
-      setBusy(false);
+      if (active.current === controller) setBusy(false);
     }
   }
 
   function clearHistory() {
     setMessages([]);
     setNotice(null);
+  }
+
+  function closePanel() {
+    if (rag) {
+      active.current?.abort();
+      clearHistory();
+      setQuestion("");
+      setBusy(false);
+    }
+    setOpen(false);
   }
 
   return (
@@ -228,7 +275,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
         className="chat-widget__launcher"
         aria-expanded={open}
         aria-controls="nordbrew-chat-widget-panel"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => open ? closePanel() : setOpen(true)}
       >
         <span className="chat-widget__launcher-icon" aria-hidden="true">✦</span>
         <span>{translate(locale, "chat.launcher")}</span>
@@ -252,7 +299,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
               type="button"
               className="chat-widget__close"
               aria-label={translate(locale, "chat.close")}
-              onClick={() => setOpen(false)}
+              onClick={closePanel}
             >
               ×
             </button>
@@ -262,6 +309,10 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
             {messages.length === 0 ? (
               <p className="chat-widget__empty">
                 {translate(locale, "chat.empty")}
+                {rag && <button className="rag-example" type="button" onClick={() => {
+                  setKnowledge(true);
+                  setQuestion(en ? "Can I offer a 10% discount on two NB Office 50?" : "Darf ich für zwei NB Office 50 einen Rabatt von 10 % anbieten?");
+                }}>{en ? "Try a discount question" : "Rabattbeispiel ausprobieren"}</button>}
               </p>
             ) : (
               messages.map((message) => (
@@ -272,7 +323,13 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
                   {message.status === "denied" ? <strong className="chat-widget__status">{translate(locale, "chat.denied")}</strong> : null}
                   {message.status === "error" ? <strong className="chat-widget__status">{translate(locale, "chat.error")}</strong> : null}
                   <p>{message.content}</p>
-                  {message.role === "assistant" && message.status === "answered" && message.source_evidence ? (
+                  {message.draft && <p className="chat-draft"><strong>{en ? "Draft" : "Entwurf"}</strong><br />{message.draft}</p>}
+                  {message.status === "answered" && message.citations?.length ? (
+                    <ChatSources citations={message.citations} english={en} onExpire={() => {
+                      setMessages([]);
+                      setNotice({tone: "error", text: en ? "Source unavailable. Please ask again." : "Quelle nicht mehr verfügbar. Bitte erneut fragen."});
+                    }} />
+                  ) : message.role === "assistant" && message.status === "answered" && message.source_evidence ? (
                     <small className="chat-widget__source">
                       {translate(locale, "chat.source")}: {message.source_evidence.display_name || message.source_evidence.source_id || translate(locale, "chat.unknown")}
                       <br />
@@ -291,6 +348,9 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
           ) : null}
 
           <form className="chat-widget__form" onSubmit={submit}>
+            {rag && <label className="rag-toggle"><input type="checkbox" checked={knowledge}
+              onChange={(event) => setKnowledge(event.target.checked)} />
+              {en ? "Search internal guides" : "Interne Leitfäden durchsuchen"}</label>}
             <label htmlFor="nordbrew-chat-question">{translate(locale, "chat.question")}</label>
             <textarea
               id="nordbrew-chat-question"
@@ -311,7 +371,7 @@ export function ChatWidget({ accountKey, accountName, roleLabel, locale, preview
             <button type="button" className="chat-widget__clear" onClick={clearHistory} disabled={busy || messages.length === 0}>
               {translate(locale, "chat.clear")}
             </button>
-            <small>{translate(locale, "chat.localNote")}</small>
+            <small>{rag ? (en ? "Only while open" : "Nur im offenen Chat") : translate(locale, "chat.localNote")}</small>
           </footer>
         </section>
       ) : null}

@@ -1,0 +1,50 @@
+[
+  {
+    "source_id": "company_knowledge",
+    "file": "company.md",
+    "title": "Wissensquellen",
+    "version": "1.0",
+    "department": "company",
+    "allowed_roles": [
+      "sales",
+      "teamlead_sales",
+      "ceo",
+      "admin_ai_ops",
+      "service_tech",
+      "purchasing",
+      "teamlead_customer_service",
+      "customer_service"
+    ],
+    "valid_from": "2026-01-01",
+    "reviewer": "synthetic-demo-review",
+    "sha256": "ee31f3afc0fe65e837a4b35be8c866d7ffe77e110cb4c6d78f40531b5e667317"
+  },
+  {
+    "source_id": "ops_runbook",
+    "file": "ops.md",
+    "title": "Betriebshandbuch",
+    "version": "1.0",
+    "department": "company",
+    "allowed_roles": [
+      "admin_ai_ops"
+    ],
+    "valid_from": "2026-01-01",
+    "reviewer": "synthetic-demo-review",
+    "sha256": "074c3e6bb1ac3a5964a3b8f359d542b139fb0880aa4dc5f96bd68b6029400f2b"
+  },
+  {
+    "source_id": "sales_approval_guide",
+    "file": "sales.md",
+    "title": "Vertriebsleitfaden",
+    "version": "1.0",
+    "department": "sales",
+    "allowed_roles": [
+      "sales",
+      "teamlead_sales",
+      "ceo"
+    ],
+    "valid_from": "2026-01-01",
+    "reviewer": "synthetic-demo-review",
+    "sha256": "b0982dd3df7601fe6978b6bf9f911f908940c3e195e5a6df5cf4012ad142c58d"
+  }
+]
